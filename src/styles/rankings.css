@@ -432,3 +432,56 @@ button.rnk-vacio:focus-visible { outline: 2px solid var(--gold-brand-hi); outlin
 .rnk-familia b { font-weight: 600; color: var(--text-primary); }
 .rnk-familia span { overflow: hidden; text-overflow: ellipsis; }
 .rnk-familia:focus-visible { outline: 2px solid var(--gold-brand-hi); outline-offset: 2px; }
+
+/* ══ 11 · RNK-2 · LA VENTANA «DE SIEMPRE» · «ESTA SEMANA» ═══════════════════
+   Rector: AJILEI_RNK-2_T1_v1.0.md §0 (V1 C, sellada por Victor tras la lámina
+   1-L). Normativo: Rankings v1.3 §6.11. Una segunda fila de chips bajo las
+   pestañas; las pestañas y la banda no se tocan, y lo que crece la cabecera se
+   lo quita a la lista (51–52 px en el teléfono vertical, 69 en tableta y
+   monitor: informe 1-L §2). Los dos chips llevan el piso y el contorno de oro
+   de las pestañas (no es oro macizo, INV-08) y van a su ancho; a la derecha,
+   dentro de la fila, «Cierra en…» en tenue. Su caja existe también en «De
+   siempre», vacía (O1: cambiar de ventana no mueve nada). */
+.sal-cuerpo.es-rnk .sal-chips.rnk-ventanas {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: center;
+  gap: calc(var(--u) * 2);
+}
+.sal-cuerpo.es-rnk .rnk-ventanas .sal-chip {
+  height: auto;
+  min-height: max(44px, calc(var(--u) * 9.5));
+  padding: calc(var(--u) * 0.8) calc(var(--u) * 3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.15;
+  text-align: center;
+}
+/* El rótulo: en 360 cabe el más largo («Cierra en menos de 1 h»), medido por
+   `rnk-cierra`; si un día no cupiera, cede con «…» y la puerta se pone roja. */
+.rnk-cierra {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text-muted);
+  font-size: calc(var(--u) * 2.9);
+  text-align: right;
+}
+
+/* Las dos columnas (≥ 900 × ≤ 830 y el teléfono acostado ≤ 520 × ≥ 760): la
+   fila de chips va en la columna izquierda, justo bajo las pestañas (el mismo
+   orden que en vertical), y la lista sigue de arriba abajo a la derecha. Gana a
+   §7 y §8 por el atributo. El hueco libre de la columna izquierda queda en
+   ≥ 82 px (832×384, informe 1-L §2). */
+@media (orientation: landscape) and (min-width: 900px) and (max-height: 830px),
+  (orientation: landscape) and (min-width: 760px) and (max-height: 520px) {
+  .sal.es-anclada.sal--lista-interna[data-rnk-ventana] .sal-cuerpo.es-rnk {
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  }
+  .sal.es-anclada.sal--lista-interna[data-rnk-ventana] .sal-cuerpo.es-rnk > .sal-bloque[data-ancla="rnk-ventana"] { grid-area: 2 / 1; }
+  .sal.es-anclada.sal--lista-interna[data-rnk-ventana] .sal-cuerpo.es-rnk > .rnk-sub { grid-area: 3 / 1; }
+  .sal.es-anclada.sal--lista-interna[data-rnk-ventana] .sal-cuerpo.es-rnk > .rnk-lista { grid-area: 1 / 2 / 6 / 3; }
+  .sal.es-anclada.sal--lista-interna[data-rnk-ventana] .sal-cuerpo.es-rnk > .sal-accion { grid-area: 5 / 1; }
+}

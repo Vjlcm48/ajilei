@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 // `rankings.css` DESPUÉS de la carcasa, que trae `salas.css`: así la hoja de la
 // pantalla va detrás en la cascada.
@@ -12,7 +12,11 @@ import { esPropio } from '../components/miniPerfilCore'
 import { IconoTrofeo } from '../components/IconosLobby'
 import { useIdioma } from '../hooks/useIdioma'
 import { inicialDe } from './salaEsperaCore'
-import { PESTANA_INICIAL, estadoDe, textoBanda, cifraTexto, esTu, muestraFin, debeRefrescar } from './rankingsCore'
+import { PESTANA_INICIAL, cifraTexto, esTu, muestraFin, debeRefrescar } from './rankingsCore'
+import { VENTANA_INICIAL, estadoConVentana as estadoDe, textoBandaConVentana as textoBanda, claveSub, textoCierra, desfaseDe } from './rankingsVentanaCore'
+import { conVentana } from '../lib/rankingVentanaApi'
+import { sumarTextos } from '../config/textos'
+import { TEXTOS_RNK_ES } from '../config/textos.rnk.es'
 import heptacoinUrl from '../assets/heptacoin.svg?no-inline'
 import { ENLACE_PLAY } from '../lib/sumaCore'
 import { iconoSumaMente64 as iconoSumaMente } from '../lib/sumaIconos'
@@ -58,6 +62,23 @@ import { iconoSumaMente64 as iconoSumaMente } from '../lib/sumaIconos'
 // del top 100, en las dos pestañas y para TODOS, siempre: icono · «SumaMente»
 // · «Ver en Google Play», que abre la ficha de Play en pestaña nueva. Ocupa el
 // hueco que la 1c-i dejó reservado (`.rnk-premium`), sin cambiarle el alto.
+
+// ── RNK-2 · LA VENTANA «DE SIEMPRE» · «ESTA SEMANA» ──────────────────────────
+// Rector: AJILEI_RNK-2_T1_v1.0.md §0 y §2 B.3 (Rankings v1.3 §6.11). Una
+// segunda fila de chips bajo las pestañas (el mismo `FilaChips`). Abre en «Esta
+// semana», se conserva al cambiar de pestaña y no se recuerda entre entradas.
+// Cambiar de ventana es estado de esta pantalla: no pasa por `App`, así que no
+// cuenta entrada de SumaMente (§6.7.1). La API de la ventana
+// (`lib/rankingVentanaApi.js`) envuelve la que llega por props; el mini-perfil
+// sigue con la de siempre.
+//
+// «CIERRA EN…» (V1 C), dentro de la fila, a la derecha: con el `hasta` que trae
+// `ranking_semana_mio` y la hora del servidor (`ahora()`, pedida a la vez: el
+// desfase del reloj del teléfono no cuenta), en el instante en que llegó la
+// respuesta. Sin reloj (§8.2): el rótulo cambia con cada consulta, también con
+// la del primer plano. La semana nunca se calcula aquí (INV-91). Los textos
+// viajan con el trozo (INV-84).
+sumarTextos('es', TEXTOS_RNK_ES)
 
 // El hueco de la corona Premium (O1): caja reservada e invisible detrás del
 // nombre, para que el día que exista no mueva ninguno. Geometría de la lámina.
@@ -115,6 +136,8 @@ function Fila({ puesto, username, cifra, fortunas, yo, pais = null, estado = nul
   )
 }
 
+const VENTANAS_CHIPS = ['siempre', 'semana']
+
 export default function Rankings({
   api,
   cuenta,
@@ -126,6 +149,8 @@ export default function Rankings({
 }) {
   const { t } = useIdioma()
   const [pestana, setPestana] = useState(PESTANA_INICIAL)
+  const [ventana, setVentana] = useState(VENTANA_INICIAL)
+  const vapi = useMemo(() => conVentana(api), [api])
   const [intento, setIntento] = useState(0)
   const [respuesta, setRespuesta] = useState(null)
   // RNK-1c-ii · la tarjeta abierta (`{ username, inicial, propio }`) y lo que la abrió.
@@ -133,38 +158,43 @@ export default function Rankings({
   const origen = useRef(null)
   const carcasa = useRef(null)
 
-  const clave = `${pestana}:${intento}`
+  const clave = `${pestana}:${ventana}:${intento}`
   // RNK-1d · cuándo se pidió por última vez cada pestaña (`Date.now()`).
+  // RNK-2 · por pestaña × ventana.
   const ultimaConsulta = useRef({})
+  // RNK-2 · `top`, `mio` y, en la semana, la hora del servidor, A LA VEZ.
+  const pedir = useCallback((p, v, k) => Promise.all([
+    vapi.top(p, v), vapi.mio(p, v), v === 'semana' ? vapi.ahora() : null,
+  ]).then(([top, mio, servidor]) => {
+    const recibida = Date.now()
+    return { clave: k, ranking: p, ventana: v, top, mio, recibida, desfase: desfaseDe(servidor, recibida) }
+  }), [vapi])
   useEffect(() => {
     let vigente = true
-    ultimaConsulta.current[pestana] = Date.now()
-    Promise.all([api.top(pestana), api.mio(pestana)]).then(([top, mio]) => {
-      if (vigente) setRespuesta({ clave, ranking: pestana, top, mio })
-    })
+    ultimaConsulta.current[`${pestana}:${ventana}`] = Date.now()
+    pedir(pestana, ventana, clave).then((r) => { if (vigente) setRespuesta(r) })
     return () => { vigente = false }
-  }, [api, pestana, clave])
+  }, [pedir, pestana, ventana, clave])
 
   // RNK-1d · la frescura al volver al primer plano (ver la cabecera). El
   // escucha lee la pestaña y la clave de ESTE render por referencia, para no
   // renovarse en cada cambio de pestaña.
-  const vista = useRef({ pestana, clave })
-  useEffect(() => { vista.current = { pestana, clave } })
+  const vista = useRef({ pestana, ventana, clave })
+  useEffect(() => { vista.current = { pestana, ventana, clave } })
   useEffect(() => {
     const alVolver = () => {
       if (document.visibilityState !== 'visible') return
-      const { pestana: p, clave: k } = vista.current
+      const { pestana: p, ventana: v, clave: k } = vista.current
       const ahora = Date.now()
-      if (!debeRefrescar({ ultimaConsulta: ultimaConsulta.current[p], ahora })) return
-      ultimaConsulta.current[p] = ahora
-      Promise.all([api.top(p), api.mio(p)]).then(([top, mio]) => {
-        const nueva = { clave: k, ranking: p, top, mio }
+      if (!debeRefrescar({ ultimaConsulta: ultimaConsulta.current[`${p}:${v}`], ahora })) return
+      ultimaConsulta.current[`${p}:${v}`] = ahora
+      pedir(p, v, k).then((nueva) => {
         if (vista.current.clave === k && estadoDe(nueva) !== 'sinred') setRespuesta(nueva)
       })
     }
     document.addEventListener('visibilitychange', alVolver)
     return () => document.removeEventListener('visibilitychange', alVolver)
-  }, [api])
+  }, [pedir])
 
   // La respuesta de OTRA petición (la pestaña de antes, el intento de antes)
   // no vale: mientras llega la nueva, «Cargando…».
@@ -173,7 +203,11 @@ export default function Rankings({
   const fortunas = pestana === 'fortunas'
   const usuario = cuenta?.username ?? ''
   const mio = estado === 'listo' || estado === 'vacio' ? actual.mio.mio : null
-  const banda = estado === 'listo' || estado === 'vacio' ? textoBanda({ ranking: pestana, mio }) : null
+  const banda = estado === 'listo' || estado === 'vacio' ? textoBanda({ ranking: pestana, mio, ventana }) : null
+  // RNK-2 · «Cierra en…», con la ventana que trajo `mio` (nunca calculada aquí),
+  // contada en hora del servidor en el instante en que llegó.
+  const cierra = ventana === 'semana' && (estado === 'listo' || estado === 'vacio')
+    ? textoCierra(actual.mio.semana?.hasta, actual.recibida + actual.desfase) : null
 
   const onJugador = useCallback((username, el) => {
     origen.current = el ?? null
@@ -193,6 +227,7 @@ export default function Rankings({
     { id: 'maestros', etiqueta: <><IconoTrofeo className="rnk-ico" /><span>{t('rnk.pestana.maestros')}</span></> },
     { id: 'fortunas', etiqueta: <><Moneda /><span>{t('rnk.pestana.fortunas')}</span></> },
   ]
+  const ventanas = VENTANAS_CHIPS.map((id) => ({ id, etiqueta: t(`rnk.ventana.${id}`) }))
 
   return (
     <PantallaChips
@@ -209,7 +244,7 @@ export default function Rankings({
       onLobby={onLobby}
       cta={null}
       listaInterna
-      raiz={{ 'data-ranking': pestana, 'data-rnk-estado': estado }}
+      raiz={{ 'data-ranking': pestana, 'data-rnk-ventana': ventana, 'data-rnk-estado': estado }}
       avisoRef={carcasa}
       pie={(
         <section className="rnk-tu" data-accion="rnk-tu">
@@ -243,7 +278,20 @@ export default function Rankings({
         onChange={setPestana}
       />
 
-      <p className="rnk-sub">{t(fortunas ? 'rnk.sub.fortunas' : 'rnk.sub.maestros')}</p>
+      <FilaChips
+        titulo={t('rnk.ventana')}
+        accion="rnk-ventana"
+        claseChips="rnk-ventanas"
+        opciones={ventanas}
+        valor={ventana}
+        onChange={setVentana}
+      >
+        {/* «Cierra en…» dentro de la fila, tenue a la derecha; la caja existe
+            también en «De siempre», vacía (O1). */}
+        <span className="rnk-cierra" data-accion="rnk-cierra">{cierra ? t(cierra.clave, cierra.vars) : ' '}</span>
+      </FilaChips>
+
+      <p className="rnk-sub">{t(claveSub(pestana, ventana))}</p>
 
       <div className="rnk-lista sal-desplaza" data-accion="rnk-lista">
         <div className="rnk-cab-lista" aria-hidden="true">
