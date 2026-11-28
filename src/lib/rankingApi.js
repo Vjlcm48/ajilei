@@ -116,9 +116,13 @@ export function crearRankingApi(cliente = supabase, { tope = TOPE_ESPERA_MS, rel
   }
 
   return {
-    /** El top 100: `{ ok: true, filas: [{ puesto, username, cifra, esTu }] }`, en el orden del servidor. */
-    top(ranking) {
-      return llamar('ranking_top', ranking, (data) => ({
+    /**
+     * El top 100: `{ ok: true, filas: [{ puesto, username, cifra, esTu }] }`, en el orden del servidor.
+     * RNK-2 · `nombre`: la RPC hermana de la semana (`ranking_semana_top`, las
+     * mismas filas). Solo la pasa `lib/rankingVentanaApi.js`.
+     */
+    top(ranking, nombre = 'ranking_top') {
+      return llamar(nombre, ranking, (data) => ({
         ok: true,
         filas: (Array.isArray(data) ? data : []).map(traducirFilaTop).filter(Boolean),
       }))
@@ -136,6 +140,14 @@ export function crearRankingApi(cliente = supabase, { tope = TOPE_ESPERA_MS, rel
       if (typeof username !== 'string' || !REGLA_NOMBRE.test(username)) return Promise.resolve({ ok: true, perfil: null })
       return pedir('mini_perfil', { p_username: username }, (data) => ({ ok: true, perfil: traducirPerfil(data) }))
     },
+    /**
+     * RNK-2 · la llamada cruda (`nombre`, `params`, `traducir`), con el mismo
+     * tope y el mismo `{ ok: false, motivo: 'sinred' }`. Solo la usa
+     * `lib/rankingVentanaApi.js` (`ranking_semana_mio` y `ahora`), que viaja con
+     * el trozo de Rankings: este archivo viaja en la entrada (`App.jsx`), y así
+     * la ventana no pesa en `1.8b` (medido).
+     */
+    rpc: pedir,
   }
 }
 

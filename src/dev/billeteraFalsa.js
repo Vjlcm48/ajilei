@@ -50,7 +50,7 @@ import { crearConsultaApi } from '../lib/consultaApi'
 import { crearTiendaApi } from '../lib/tiendaApi'
 import { saldoOculto } from '../lib/saldoOculto'
 import { crearBanco, VIDEO_MINIMO_S_SQL, diaChicagoSQL, sumarDias } from './bancoImitado'
-import { sembradosRanking, PUNTOS_DEL_BYPASS } from './sembradosRanking'
+import { sembradosRanking, PUNTOS_DEL_BYPASS, SEMANA_DEL_BYPASS } from './sembradosRanking'
 import { siembraAPU, entradaSembradaAPU, videoSembradoAPU } from './siembraAPU'
 import { AJILEI_CONFIG } from '../config/ajileiConfig'
 
@@ -98,6 +98,8 @@ export function bancoDelBypass() {
     })
     // …y con sus puntos queda en el puesto 7 de Maestros (banda y «· tú» a la vez).
     banco.sumarPuntos('DevLocal', PUNTOS_DEL_BYPASS)
+    // RNK-2 · …y la semana: el empate real a 4.800, gente sin fila, y DevLocal dentro.
+    sembrarSemanaDelBypass(banco)
     // El arnés lo alcanza por aquí (C6, envejecer una mesa) sin ruta propia.
     if (typeof window !== 'undefined') window.__ajileiBancoImitado = { marca: MARCA_BILLETERA_FALSA, banco }
   }
@@ -162,6 +164,20 @@ export function simulacionRanking() {
   const b = bancoDelBypass()
   if (!b) return null
   return crearRankingApi(b)
+}
+
+// ── RNK-2 · La semana del bypass ────────────────────────────────────────────
+// Rector: AJILEI_RNK-2_T1_v1.0.md §2 B.2. Los sembrados de la lámina 1-L
+// (`sembradosSemana`), con sus horas contadas hacia atrás desde que nace el
+// banco; la semana es la de verdad (`semanaChicagoSQL`), así que el lunes
+// temprano algunos quedan en la semana pasada. DevLocal entra con 8 puntos y
+// 1.700 «entrados», y suma encima lo que gane jugando en el bypass. El mando
+// `?rnk=` de la lámina se retiró: `diagDSK rnk` siembra su propio banco.
+function sembrarSemanaDelBypass(b) {
+  // Los diez de la semana ya vienen con `sembradosRanking()`; falta la cuenta del bypass.
+  const t0 = Date.now()
+  const y = SEMANA_DEL_BYPASS
+  b.sembrarSemana('DevLocal', { puntos: y.puntos, puntosEn: t0 - y.hace * 6e4, entro: y.entro, entroEn: t0 - y.hace2 * 6e4 })
 }
 
 // ── CFG-1 1c · eliminar la cuenta contra el banco imitado ──────────────────

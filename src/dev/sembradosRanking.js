@@ -69,7 +69,7 @@ function azarCon(semilla) {
   }
 }
 
-/** Los 139 jugadores sembrados, en la forma de `crearBanco({ sembrados })`. */
+/** Los 139 jugadores sembrados, en la forma de `crearBanco({ sembrados })`; diez traen su `semana`. */
 export function sembradosRanking() {
   const nombres = NOMBRES.split(/\s+/).filter(Boolean)
   const azar = azarCon(1976)
@@ -81,12 +81,38 @@ export function sembradosRanking() {
   for (let k = 0; k < SIN_PUNTOS; k++) filas.push({ username: nombres[i++], puntos: null })
 
   let ceros = 0
+  // RNK-2 · los diez de la semana llevan la suya (abajo): todo banco sembrado con
+  // éstos abre «Esta semana» con filas, como el bypass.
+  const semana = new Map(sembradosSemana().map(({ username, ...w }) => [username, Object.freeze(w)]))
   return Object.freeze(filas.map((f, k) => {
     let saldo
     if (f.username === 'ElCatire88') saldo = 48700
     else if (f.puntos === null) saldo = ceros++ < 2 ? 0 : 2500
     else saldo = Math.min(12950, Math.round((900 + f.puntos * 95 + Math.floor(azar() * 7200)) / 50) * 50)
     // Fechas distintas para que los empates los decida la fecha (Ajuste A).
-    return Object.freeze({ ...f, puntosHace: (k + 1) * 6e5, saldo, saldoHace: (k + 1) * 6e5, ...lugarDe(f.username) })
+    return Object.freeze({ ...f, puntosHace: (k + 1) * 6e5, saldo, saldoHace: (k + 1) * 6e5, ...lugarDe(f.username), semana: semana.get(f.username) ?? null })
   }))
+}
+
+// ── RNK-2 · La semana del bypass y de `diagDSK rnk` (de la lámina 1-L) ───────
+// Con la forma de los datos reales de G-3 (la ola 0, informe de la Fase 0):
+// cinco en Maestros-semana con 24 · 21 · 20 · 16 · 14 (manos de 8 y de 7) y unos
+// pocos más; en Fortunas-semana un EMPATE a 4.800 que decide «quien llegó antes»
+// (Pana_Jose llegó antes que Yulimar77), y gente con 1.500 de videos y 200 de
+// mesa. Todos los demás sembrados tienen fila en «De siempre» y NINGUNA en la
+// semana. `hace` es cuánto antes de nacer el banco cayó su última línea que contó.
+// [username, puntos de la semana, hace (min), entró en la semana, hace (min)]
+const SEMANA = `Chamo_Pro 24 50 6200 40|Bachaquero_VE 21 120 9600 30|MaracuchaBrava_ 20 200 1500 210
+  LaNegraTomasa 16 35 3100 90|Pana_Jose 14 75 4800 80|Tigrito_21 7 15 1700 20|Yulimar77 5 300 4800 60
+  Guaro_Real 2 25 200 25|Andino_Merida 0 0 1000 100|Rio_Caroni 0 0 500 45`
+
+/** La cuenta del bypass en la semana: dentro del top en las dos pestañas (6.º en Maestros, 7.º en Fortunas). */
+export const SEMANA_DEL_BYPASS = /* @__PURE__ */ Object.freeze({ puntos: 8, hace: 10, entro: 1700, hace2: 12 })
+
+/** Las filas de la semana: `[{ username, puntos, puntosHace, entro, entroHace }]` (ms). */
+export function sembradosSemana() {
+  return SEMANA.split(/[|\n]/).map((x) => x.trim()).filter(Boolean).map((x) => {
+    const [username, puntos, ph, entro, eh] = x.split(/\s+/)
+    return { username, puntos: Number(puntos), puntosHace: Number(ph) * 6e4, entro: Number(entro), entroHace: Number(eh) * 6e4 }
+  })
 }

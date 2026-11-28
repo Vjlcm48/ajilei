@@ -1291,3 +1291,106 @@ describe('TUT-1 T3 · banco imitado · el premio de la guiada', () => {
     expect(await b.rpc('premio_guiada_estado')).toEqual({ data: { estado: 'disponible', monto: 2000, tramo: 'limpio' }, error: null })
   })
 })
+
+// ── RNK-2 · la semana del banco imitado (lámina 1-L) ────────────────────────
+import { semanaChicagoSQL } from './bancoImitado'
+
+describe('RNK-2 · semanaChicagoSQL', () => {
+  it('lunes 00:00 de Chicago → lunes siguiente, en UTC (invierno: 06:00)', () => {
+    const s = semanaChicagoSQL(Date.parse('2026-11-28T12:00:00Z'))
+    expect(new Date(s.desde).toISOString()).toBe('2026-11-23T06:00:00.000Z')
+    expect(new Date(s.hasta).toISOString()).toBe('2026-11-30T06:00:00.000Z')
+  })
+  it('el lunes a las 00:30 de Chicago ya es la semana nueva; el domingo 23:59, la vieja', () => {
+    expect(new Date(semanaChicagoSQL(Date.parse('2026-11-30T06:30:00Z')).desde).toISOString()).toBe('2026-11-30T06:00:00.000Z')
+    expect(new Date(semanaChicagoSQL(Date.parse('2026-11-30T05:59:00Z')).desde).toISOString()).toBe('2026-11-23T06:00:00.000Z')
+  })
+  it('la semana del cambio de hora de marzo de 2027 dura 167 h; la de noviembre, 169', () => {
+    const m = semanaChicagoSQL(Date.parse('2027-03-10T12:00:00Z'))
+    expect(new Date(m.desde).toISOString()).toBe('2027-03-08T06:00:00.000Z')
+    expect(new Date(m.hasta).toISOString()).toBe('2027-03-15T05:00:00.000Z')
+    expect((m.hasta - m.desde) / 3.6e6).toBe(167)
+    const n = semanaChicagoSQL(Date.parse('2027-11-03T12:00:00Z'))
+    expect((n.hasta - n.desde) / 3.6e6).toBe(169)
+  })
+  it('atras = 1 es la semana pasada', () => {
+    const s = semanaChicagoSQL(Date.parse('2026-11-28T12:00:00Z'), 1)
+    expect(new Date(s.desde).toISOString()).toBe('2026-11-16T06:00:00.000Z')
+  })
+})
+
+describe('RNK-2 · ranking_semana_top / _mio', () => {
+  const T = Date.parse('2026-11-28T12:00:00Z')
+  const banco = () => {
+    const b = crearBanco({ ahora: () => T, usuario: 'Yo_Mismo', sembrados: [
+      { username: 'Uno_Uno', puntos: 30, saldo: 100 }, { username: 'Dos_Dos', puntos: 20, saldo: 100 }, { username: 'Tres_Tres', puntos: 10, saldo: 100 },
+    ] })
+    b.sembrarSemana('Uno_Uno', { puntos: 5, puntosEn: T - 1000, entro: 4800, entroEn: T - 1000 })
+    b.sembrarSemana('Dos_Dos', { puntos: 9, puntosEn: T - 2000, entro: 4800, entroEn: T - 5000 })
+    // Fuera de la ventana: no cuenta.
+    b.sembrarSemana('Tres_Tres', { puntos: 50, puntosEn: Date.parse('2026-11-20T12:00:00Z'), entro: 9000, entroEn: Date.parse('2026-11-20T12:00:00Z') })
+    return b
+  }
+  it('las filas tienen la forma de ranking_top; el empate lo decide quien llegó antes', () => {
+    const top = banco().llamar('ranking_semana_top', { p_ranking: 'fortunas' })
+    expect(top.map((f) => f.username)).toEqual(['Dos_Dos', 'Uno_Uno'])
+    expect(Object.keys(top[0]).sort()).toEqual(['cifra', 'es_tu', 'estado', 'pais', 'puesto', 'username'])
+    expect(banco().llamar('ranking_semana_top', { p_ranking: 'maestros' }).map((f) => f.cifra)).toEqual([9, 5])
+  })
+  it('mio: siempre una fila con la ventana; sin fila propia, puesto nulo', () => {
+    const b = banco()
+    const [m] = b.llamar('ranking_semana_mio', { p_ranking: 'maestros' })
+    // Como la migración: puesto, total, franja y cifra nulos; la ventana, llena.
+    expect([m.puesto, m.total, m.franja, m.cifra]).toEqual([null, null, null, null])
+    expect(m.desde).toBe('2026-11-23T06:00:00.000Z')
+    expect(m.hasta).toBe('2026-11-30T06:00:00.000Z')
+    b.sembrarSemana('Yo_Mismo', { puntos: 6, puntosEn: T - 10 })
+    const [m2] = b.llamar('ranking_semana_mio', { p_ranking: 'maestros' })
+    expect([m2.puesto, m2.total, m2.cifra]).toEqual([2, 3, 6])
+  })
+  it('p_atras: 1 es la semana pasada (aquí, Tres_Tres); negativo o un ranking desconocido, nada', () => {
+    const b = banco()
+    expect(b.llamar('ranking_semana_top', { p_ranking: 'maestros', p_atras: 1 }).map((f) => f.username)).toEqual(['Tres_Tres'])
+    const [m] = b.llamar('ranking_semana_mio', { p_ranking: 'maestros', p_atras: 1 })
+    expect(m.hasta).toBe('2026-11-23T06:00:00.000Z')
+    expect(b.llamar('ranking_semana_top', { p_ranking: 'maestros', p_atras: -1 })).toEqual([])
+    expect(b.llamar('ranking_semana_mio', { p_ranking: 'maestros', p_atras: -1 })).toEqual([])
+    expect(b.llamar('ranking_semana_mio', { p_ranking: 'otra' })).toEqual([])
+  })
+  it('ahora(): la hora del banco, como texto de instante', () => {
+    expect(banco().llamar('ahora')).toBe('2026-11-28T12:00:00.000Z')
+  })
+})
+
+describe('RNK-2 · Fortunas de la semana de la cuenta propia (semana_fortunas)', () => {
+  const T0 = Date.parse('2026-11-28T12:00:00Z')
+  it('la parte positiva del neto de cada mesa que se cierra en la semana, y los abonos sueltos', () => {
+    const reloj = { t: T0 }
+    const b = crearBanco({ saldo: 5000, ahora: () => reloj.t, usuario: 'Yo_Mismo', limites: false })
+    const ll = (n, p) => b.llamar(n, p)
+    // Mesa 1: entra 500, sale con 900 → +400.
+    const m1 = sentar(ll, 'basico', 2, 50, 500, 'tk-1').mesa_id
+    reloj.t += 60_000
+    expect(ll('salir_ia', { p_mesa: m1, p_fichas: 900, p_seq: 1 }).codigo).toBe('ok')
+    // Mesa 2: entra 500, sale con 100 → pierde: no resta.
+    reloj.t += 60_000
+    const m2 = sentar(ll, 'basico', 2, 50, 500, 'tk-2').mesa_id
+    reloj.t += 60_000
+    expect(ll('salir_ia', { p_mesa: m2, p_fichas: 100, p_seq: 1 }).codigo).toBe('ok')
+    const [m] = ll('ranking_semana_mio', { p_ranking: 'fortunas' })
+    expect([m.puesto, m.total, m.cifra]).toEqual([1, 1, 400])
+    // La «Mano actual» y las compras no cuentan; `libro` no enseña la hora.
+    expect(Object.keys(b.libro[0]).sort()).toEqual(['clave', 'monto', 'ref', 'saldo_tras', 'tipo'])
+  })
+})
+
+import { sembradosSemana } from './sembradosRanking'
+describe('RNK-2 · los sembrados de la semana', () => {
+  it('diez filas, con el empate real a 4.800 (Pana_Jose llegó antes que Yulimar77)', () => {
+    const s = sembradosSemana()
+    expect(s).toHaveLength(10)
+    const empate = s.filter((x) => x.entro === 4800)
+    expect(empate.map((x) => x.username).sort()).toEqual(['Pana_Jose', 'Yulimar77'])
+    expect(empate.find((x) => x.username === 'Pana_Jose').entroHace).toBeGreaterThan(empate.find((x) => x.username === 'Yulimar77').entroHace)
+  })
+})

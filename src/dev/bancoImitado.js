@@ -164,6 +164,25 @@ export function sumarDias(dia, n) {
  * madrugada, así que la medianoche nunca es ambigua. Se prueba la primera y, si
  * a esa hora Chicago aún no cambió de día, es la segunda.
  */
+/**
+ * RNK-2 · la semana de Chicago que contiene `ms` (lunes 00:00 → lunes siguiente
+ * 00:00, exclusivo), como instantes: el espejo de `semana_chicago`
+ * (`20261128150000_rnk2_semana.sql`). `atras` = 1 es la pasada. La
+ * medianoche se resuelve como en `videoReinicioSQL`: 05:00 o 06:00 UTC.
+ * @returns {{ desde: number, hasta: number }}
+ */
+export function semanaChicagoSQL(ms, atras = 0) {
+  const dia = diaChicagoSQL(ms)
+  const dow = new Date(`${dia}T12:00:00Z`).getUTCDay() // 0 = domingo
+  const lunes = sumarDias(dia, -((dow + 6) % 7) - 7 * atras)
+  const medianoche = (d) => {
+    const [a, m, dd] = d.split('-').map(Number)
+    const verano = Date.UTC(a, m - 1, dd, 5)
+    return diaChicagoSQL(verano) === diaChicagoSQL(verano - 1) ? Date.UTC(a, m - 1, dd, 6) : verano
+  }
+  return { desde: medianoche(lunes), hasta: medianoche(sumarDias(lunes, 7)) }
+}
+
 export function videoReinicioSQL(ms) {
   const [a, m, d] = sumarDias(diaChicagoSQL(ms), 1).split('-').map(Number)
   const verano = Date.UTC(a, m - 1, d, 5)
@@ -199,6 +218,8 @@ export function crearBanco({
   correo = 'devlocal@ajilei.test',
   // TUT-1 T5 · una cuenta con historia: la fila de `constancia` y el país del perfil al nacer.
   constancia = null, pais = null,
+  // RNK-2 · la ventana de la semana; `diagDSK rnk` la acerca al cierre para `rnk-cierra`.
+  semanaDe = semanaChicagoSQL,
 } = {}) {
   const nace = ahora()
   const b = {
@@ -242,7 +263,8 @@ export function crearBanco({
     if (b.saldo + monto < 0) return { aplicado: false, motivo: 'saldo_insuficiente' }
     b.saldo += monto
     b.saldoEn = ahora()
-    b.libro.push({ tipo, monto, saldo_tras: b.saldo, clave, ref })
+    // RNK-2 · `en` = `movimientos.creado_en`, para la semana de Fortunas (no sale por `libro`).
+    b.libro.push({ tipo, monto, saldo_tras: b.saldo, clave, ref, en: ahora() })
     return { aplicado: true, motivo: 'aplicado' }
   }
 
@@ -461,7 +483,93 @@ export function crearBanco({
     b.otros.push({
       username, saldo, saldoEn, pais, estado,
       total: puntos ? { puntos, manos: manos ?? puntos, ajileis, actualizado_en: puntosEn } : null,
+      semana: null,
     })
+  }
+
+  // ── RNK-2 · la semana (`20261128150000_rnk2_semana.sql`) ─────────────────
+  // Los demás jugadores traen su semana SEMBRADA (no tienen libro aquí): por
+  // jugador, los puntos de la semana y lo «entrado en bruto», cada cifra con la
+  // hora de la última línea que contó. La cuenta propia suma a lo sembrado sus
+  // líneas REALES dentro de la ventana, con la regla de la migración:
+  //   · Maestros, Σ `puntos_base + extra` de su libro de puntos;
+  //   · Fortunas, `semana_fortunas`: la parte positiva del neto de cada mesa
+  //     cuyo cierre cae en la ventana (todos sus movimientos de mesa, también
+  //     los de antes) y los abonos sueltos. Las listas de tipos, copia de las
+  //     de la migración (§4): si una se mueve sin la otra, lo caza la prueba.
+  function sembrarSemana(username, { puntos = 0, puntosEn = ahora(), entro = 0, entroEn = ahora() } = {}) {
+    const fila = { puntos, puntosEn, entro, entroEn }
+    if (typeof username === 'string' && username.toLowerCase() === usuario.toLowerCase()) { b.semanaYo = fila; return true }
+    const o = b.otros.find((x) => x.username === username)
+    if (!o) return false
+    o.semana = fila
+    return true
+  }
+  const CIERRES = ['salida_ia', 'abandono_ia', 'liberacion_pvp']
+  const NETO = ['entrada_ia', 'recarga_ia', 'salida_ia', 'abandono_ia', 'garantia_pvp', 'recarga_pvp', 'liberacion_pvp']
+  const SUELTOS = ['constancia', 'video', 'premio_guiada']
+  function entroPropio(dentro) {
+    const lineas = []
+    const cierres = new Map()
+    for (const l of b.libro) {
+      if (!dentro(l.en)) continue
+      if (CIERRES.includes(l.tipo) && (l.tipo !== 'liberacion_pvp' || l.clave.endsWith(':salida'))) cierres.set(l.ref, Math.max(cierres.get(l.ref) ?? -Infinity, l.en))
+      if (SUELTOS.includes(l.tipo) && l.monto > 0) lineas.push({ monto: l.monto, en: l.en })
+    }
+    for (const [ref, cerro] of cierres) {
+      const neto = b.libro.filter((l) => l.ref === ref && NETO.includes(l.tipo)).reduce((n, l) => n + l.monto, 0)
+      if (neto > 0) lineas.push({ monto: neto, en: cerro })
+    }
+    return lineas
+  }
+  function filasSemana(ranking, atras = 0) {
+    const { desde, hasta } = semanaDe(ahora(), atras)
+    const dentro = (t) => t >= desde && t < hasta
+    const yo = b.semanaYo ?? { puntos: 0, puntosEn: null, entro: 0, entroEn: null }
+    let filas
+    if (ranking === 'maestros') {
+      filas = b.otros.filter((o) => o.semana?.puntos > 0 && dentro(o.semana.puntosEn))
+        .map((o) => ({ username: o.username, cifra: o.semana.puntos, fecha: o.semana.puntosEn, yo: false, pais: o.pais, estado: o.estado }))
+      const lineas = b.puntos.filter((l) => dentro(l.creado_en))
+      const sembrada = yo.puntos > 0 && yo.puntosEn !== null && dentro(yo.puntosEn)
+      const cifra = (sembrada ? yo.puntos : 0) + lineas.reduce((n, l) => n + l.puntos_base + l.extra, 0)
+      const fecha = Math.max(sembrada ? yo.puntosEn : -Infinity, ...lineas.map((l) => l.creado_en))
+      if (cifra > 0) filas.push({ username: usuario, cifra, fecha, yo: true, pais: b.perfil.pais, estado: b.perfil.estado })
+    } else if (ranking === 'fortunas') {
+      filas = b.otros.filter((o) => o.semana?.entro > 0 && dentro(o.semana.entroEn))
+        .map((o) => ({ username: o.username, cifra: o.semana.entro, fecha: o.semana.entroEn, yo: false, pais: o.pais, estado: o.estado }))
+      const lineas = entroPropio(dentro)
+      const sembrada = yo.entro > 0 && yo.entroEn !== null && dentro(yo.entroEn)
+      const cifra = (sembrada ? yo.entro : 0) + lineas.reduce((n, l) => n + l.monto, 0)
+      const fecha = Math.max(sembrada ? yo.entroEn : -Infinity, ...lineas.map((l) => l.en))
+      if (cifra > 0) filas.push({ username: usuario, cifra, fecha, yo: true, pais: b.perfil.pais, estado: b.perfil.estado })
+    } else {
+      return null
+    }
+    return { desde, hasta, filas: filas.sort((p, q) => q.cifra - p.cifra || p.fecha - q.fecha || porNombre(p.username, q.username)) }
+  }
+  // `ranking_semana_top`: las filas con la MISMA forma que `ranking_top`. Sin
+  // sesión no hay (el banco siempre la tiene); `p_atras` negativo → nada.
+  const atrasValido = (p) => Number.isInteger(p) && p >= 0
+  function rankingSemanaTop({ p_ranking = null, p_atras = 0 } = {}) {
+    if (!atrasValido(p_atras)) return []
+    const s = filasSemana(p_ranking, p_atras)
+    if (!s) return []
+    return s.filas.slice(0, 100).map((f, i) => ({
+      puesto: i + 1, username: f.username, cifra: f.cifra, es_tu: f.yo, pais: f.pais, estado: f.estado,
+    }))
+  }
+  // `ranking_semana_mio`: SIEMPRE una fila, con la ventana; sin fila propia,
+  // puesto, total, franja y cifra nulos («Cierra en…» existe aunque la semana
+  // esté vacía). Ranking desconocido o `p_atras` negativo → cero filas.
+  function rankingSemanaMio({ p_ranking = null, p_atras = 0 } = {}) {
+    if (!atrasValido(p_atras)) return []
+    const s = filasSemana(p_ranking, p_atras)
+    if (!s) return []
+    const i = s.filas.findIndex((f) => f.yo)
+    const ventana = { desde: iso(s.desde), hasta: iso(s.hasta) }
+    if (i < 0) return [{ puesto: null, total: null, franja: null, cifra: null, ...ventana }]
+    return [{ puesto: i + 1, total: s.filas.length, franja: franjaSQL(i + 1, s.filas.length), cifra: s.filas[i].cifra, ...ventana }]
   }
   for (const j of sembrados) {
     sembrar({
@@ -469,6 +577,11 @@ export function crearBanco({
       puntosEn: nace - (j.puntosHace ?? 0), saldoEn: nace - (j.saldoHace ?? 0),
       pais: j.pais ?? null, estado: j.estado ?? null,
     })
+    // RNK-2 · el sembrado que trae su semana (`sembradosRanking`) la siembra igual.
+    if (j.semana) {
+      const w = j.semana
+      sembrarSemana(j.username, { puntos: w.puntos, puntosEn: nace - w.puntosHace, entro: w.entro, entroEn: nace - w.entroHace })
+    }
   }
 
   // El orden del Ajuste A, el mismo que `puesto_maestros` / `puesto_fortunas`
@@ -934,6 +1047,10 @@ export function crearBanco({
     ranking_top: rankingTop,
     ranking_mio: rankingMio,
     mini_perfil: miniPerfil,
+    ranking_semana_top: rankingSemanaTop,
+    ranking_semana_mio: rankingSemanaMio,
+    // SAL-A · `ahora()`: la hora del servidor (RNK-2 la pide para «Cierra en…»).
+    ahora: () => iso(ahora()),
     nombre_libre: nombreLibre,
     mi_proximo_cambio: miProximoCambio,
     consultar_mano: consultarMano,
@@ -1059,7 +1176,7 @@ export function crearBanco({
     envejecerIntentos(ms) { for (const x of b.intentos) x.en -= ms },
     // Lecturas para las pruebas y el arnés. Copias: nadie toca el estado.
     get saldo() { return b.saldo },
-    get libro() { return b.libro.map((l) => ({ ...l })) },
+    get libro() { return b.libro.map(({ en, ...l }) => (void en, l)) },
     get mesas() { return [...b.mesas.values()].map((m) => ({ ...m })) },
     get record() { return Object.fromEntries([...b.record].map(([k, v]) => [k, { ...v }])) },
     get constancia() { return b.constancia ? { ...b.constancia } : null },
@@ -1074,6 +1191,8 @@ export function crearBanco({
     envejecerManos(ms) { for (const m of b.mesas.values()) m.manos_recientes = m.manos_recientes.map((t) => t - ms) },
     /** Un jugador más para las lecturas, como las cuentas fabricadas del guion. */
     sembrarJugador(j) { sembrar(j) },
+    /** RNK-2 · la fila de la semana de un jugador (o de la cuenta propia). */
+    sembrarSemana(username, fila) { return sembrarSemana(username, fila) },
     /** Una línea del libro de OTRA cuenta (B18): su total sube y estrena fecha.
      *  RNK-1c · con el nombre de la PROPIA cuenta, su total sube igual (sin
      *  línea, como los sembrados): es lo que deja al bypass en su puesto. */
