@@ -26,6 +26,9 @@ export const GUIONES_VIGENTES = Object.freeze([
   Object.freeze({ archivo: 'mespvp8_verificacion.sql', filas: 14, migracion: '20261114120000_mespvp_sub8_consulta_pvp_manos.sql' }),
   Object.freeze({ archivo: 'med1a_verificacion.sql', filas: 36, migracion: '20261116120000_med1a_eventos.sql' }),
   Object.freeze({ archivo: 'tut1_verificacion.sql', filas: 23, migracion: '20261121150000_tut1_guiada.sql' }),
+  // RNK-2: el de Victor (no escribe: lee la semana real) y el de datos fabricados, sólo aquí.
+  Object.freeze({ archivo: 'rnk2_verificacion.sql', filas: 22, migracion: '20261128150000_rnk2_semana.sql' }),
+  Object.freeze({ archivo: 'rnk2_datos_verificacion.sql', filas: 9, migracion: '20261128150000_rnk2_semana.sql' }),
 ])
 
 /**
