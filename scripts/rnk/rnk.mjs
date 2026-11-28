@@ -38,12 +38,33 @@
 //                 consulta no pide nada; con ≥ 60 s, UNA `ranking_top` y UNA
 //                 `ranking_mio`, sin «Cargando…», sin tocar `scrollTop` ni la
 //                 pestaña, también con la tarjeta abierta (que se queda); y
-//                 `Rankings.jsx` sin `setInterval`
+//                 `Rankings.jsx` sin `setInterval`. RNK-2: la frescura es por
+//                 pestaña × ventana: en «Esta semana», < 60 s nada y ≥ 60 s UNA
+//                 `ranking_semana_top`, UNA `ranking_semana_mio` y UNA `ahora`,
+//                 ninguna de «De siempre», con el rótulo «Cierra en…» repintado
 //   rnk-bandera   CFG-1 1b: cada fila de la vista lleva la bandera de su
 //                 jugador (o el isotipo sin país), cargada, con el lugar en una
 //                 segunda línea que no hace crecer la fila; la banda, la de la
 //                 cuenta; la tarjeta de la fila 3, la pastilla llena con la
 //                 bandera y el texto del lugar
+//   rnk-ventana   RNK-2: abre en «Esta semana» (Maestros, 9 filas, «Puesto 6»)
+//                 pidiendo SOLO las hermanas semanales y `ahora`; «De siempre»
+//                 pide `ranking_top`/`ranking_mio`, trae las 100 y la lista mide
+//                 lo mismo (no salta); la ventana se conserva al cambiar de
+//                 pestaña, en las dos; salir y volver a entrar abre otra vez en
+//                 la semana (no se recuerda)
+//   rnk-semana-vacia RNK-2 (V2 A): la semana sin nadie, en Maestros y en
+//                 Fortunas: la cabecera sola, ni frase ni «fin» ni familia en la
+//                 lista, la banda con su frase en el recuadro discontinuo y
+//                 «Cierra en…» igual; y la semana con filas pero sin la tuya:
+//                 la lista llena, ninguna fila «· tú» y la frase en la banda
+//   rnk-cierra    RNK-2 (V1 C): el rótulo sale del `hasta` de la respuesta en sus
+//                 tres tramos («3 días», «5 h», «menos de 1 h»), vacío en «De
+//                 siempre»; en 360×640 el más largo cabe sin cortarse y no
+//                 empuja los chips (mismos anchos que vacío, la fila en 44);
+//                 con el reloj del teléfono dos días adelantado dice lo del
+//                 servidor (el desfase de `ahora()`); y `Rankings.jsx` sin
+//                 `setTimeout`, `setInterval` ni `requestAnimationFrame`
 //   consola       sin errores de página
 //
 // DESVIACIÓN ANOTADA (informe 1c-ii §M): la ficha pide 400 × 317 en 412×915;
@@ -53,7 +74,7 @@
 import { readFileSync } from 'node:fs'
 import { contextoCap, PERFIL_CAP } from '../cap/capMesa.mjs'
 import { crearBanco } from '../../src/dev/bancoImitado.js'
-import { sembradosRanking, PUNTOS_DEL_BYPASS } from '../../src/dev/sembradosRanking.js'
+import { sembradosRanking, PUNTOS_DEL_BYPASS, SEMANA_DEL_BYPASS } from '../../src/dev/sembradosRanking.js'
 import { PAISES } from '../../src/config/paises.js'
 import { ESTADOS_VE } from '../../src/config/estados.js'
 
@@ -101,9 +122,24 @@ const DOS_COL = { '832x384': true, '851x393': true, '915x412': true, '1366x623':
 
 // Un banco que cuenta las llamadas y que puede «perder» a un jugador para
 // `mini_perfil` (el que se renombró o se borró entre la lista y el toque).
-function bancoDe({ sembrados = sembradosRanking(), puntos = PUNTOS_DEL_BYPASS, perdido = null } = {}) {
-  const b = crearBanco({ usuario: YO, sembrados })
+// RNK-2 · `semana`: 'con' (los diez sembrados con semana y la cuenta del arnés
+// dentro, como el bypass), 'fuera' (los diez, la cuenta sin fila) o 'vacia'
+// (nadie); `cierra`: los ms hasta el cierre de la ventana (sin él, la
+// semana de Chicago de verdad).
+const DIA = 86_400_000
+function bancoDe({ sembrados = sembradosRanking(), puntos = PUNTOS_DEL_BYPASS, perdido = null, semana = 'con', cierra = null } = {}) {
+  const t0 = Date.now()
+  const ventana = cierra === null ? null : { desde: t0 + cierra - 7 * DIA, hasta: t0 + cierra }
+  const b = crearBanco({
+    // 'vacia': los sembrados sin su semana (`sembradosRanking` la trae para diez).
+    usuario: YO, sembrados: semana === 'vacia' ? sembrados.map((j) => ({ ...j, semana: null })) : sembrados,
+    semanaDe: ventana ? (ms, atras = 0) => ({ desde: ventana.desde - atras * 7 * DIA, hasta: ventana.hasta - atras * 7 * DIA }) : undefined,
+  })
   if (puntos) b.sumarPuntos(YO, puntos)
+  if (semana === 'con') {
+    const y = SEMANA_DEL_BYPASS
+    b.sembrarSemana(YO, { puntos: y.puntos, puntosEn: t0 - y.hace * 6e4, entro: y.entro, entroEn: t0 - y.hace2 * 6e4 })
+  }
   const cuenta = {}
   return {
     cuenta,
@@ -120,18 +156,36 @@ function bancoDe({ sembrados = sembradosRanking(), puntos = PUNTOS_DEL_BYPASS, p
 
 const TAMANOS = [[360, 640], [412, 915], [915, 412], [744, 1100], [1366, 623], [1920, 1080], [832, 384], [851, 393]]
 
-async function abrirRankings(browser, base, w, h, banco, errores, antes = null) {
+// RNK-2 · Rankings abre en «Esta semana». Las puertas de RNK-1 miden «De
+// siempre» (100 filas, la banda, el podio…): `ventana: 'siempre'` (lo de
+// siempre) toca su chip tras abrir. `abrio` es la ventana con la que abrió.
+const EN_SEMANA = 'main.sal[data-ranking="maestros"][data-rnk-ventana="semana"]:is([data-rnk-estado="listo"], [data-rnk-estado="vacio"])'
+async function aVentana(page, v) {
+  await page.click(`.rnk-ventanas .sal-chip:nth-child(${v === 'siempre' ? 1 : 2})`)
+  await page.waitForSelector(`main.sal[data-rnk-ventana="${v}"]:is([data-rnk-estado="listo"], [data-rnk-estado="vacio"])`, { timeout: 10000 })
+  await page.waitForTimeout(200)
+}
+async function entrarARankings(page) {
+  await page.waitForSelector('[data-accion="rankings"]', { timeout: 30000 })
+  await page.click('[data-accion="rankings"]')
+  await page.waitForSelector('main.sal[data-ranking="maestros"]:is([data-rnk-estado="listo"], [data-rnk-estado="vacio"])', { timeout: 15000 })
+  return page.$eval('main.sal', (m) => m.dataset.rnkVentana ?? null)
+}
+async function abrirRankings(browser, base, w, h, banco, errores, antes = null, { ventana = 'siempre' } = {}) {
   const { ctx, page } = await contextoCap(browser, { w, h, dpr: 1, movil: false }, base, { billetera: { banco } })
   page.on('pageerror', (e) => errores.push(`${w}x${h} pageerror: ${e.message}`))
   page.on('console', (m) => { if (m.type() === 'error') errores.push(`${w}x${h} console: ${m.text()}`) })
   if (antes) await antes(page)
   await page.goto(base)
-  await page.waitForSelector('[data-accion="rankings"]', { timeout: 30000 })
-  await page.click('[data-accion="rankings"]')
-  await page.waitForSelector('main.sal[data-ranking="maestros"][data-rnk-estado="listo"]', { timeout: 15000 })
+  const abrio = await entrarARankings(page)
+  await page.waitForSelector(EN_SEMANA, { timeout: 5000 })
+  if (ventana === 'siempre') {
+    await aVentana(page, 'siempre')
+    await page.waitForSelector('main.sal[data-ranking="maestros"][data-rnk-estado="listo"]', { timeout: 15000 })
+  }
   await page.waitForTimeout(300)
   await page.mouse.move(2, 2)
-  return { ctx, page }
+  return { ctx, page, abrio }
 }
 
 const MEDIR = () => {
@@ -233,7 +287,8 @@ export async function runRnk(browser, { base }) {
     if (!ok) x.fallos.push(`${quien} ${valor}`)
   }
   const espera = (k, n) => { p(k).esperadas += n }
-  for (const [k, n] of Object.entries({ 'rnk-abre': 2, 'rnk-fila': 3, 'rnk-banda': 6, 'rnk-desplaza': 2, 'rnk-fin': 2, 'rnk-2col': 6, 'rnk-oro': 1, 'rnk-vino': 1, 'rnk-perfil': 3, 'rnk-propio': 2, 'rnk-uuid': 1, 'rnk-escala': 1, 'rnk-nohay': 1, 'rnk-fresco': 4, 'rnk-bandera': 5 })) espera(k, n)
+  for (const [k, n] of Object.entries({ 'rnk-abre': 2, 'rnk-fila': 3, 'rnk-banda': 6, 'rnk-desplaza': 2, 'rnk-fin': 2, 'rnk-2col': 6, 'rnk-oro': 1, 'rnk-vino': 1, 'rnk-perfil': 3, 'rnk-propio': 2, 'rnk-uuid': 1, 'rnk-escala': 1, 'rnk-nohay': 1, 'rnk-fresco': 6, 'rnk-bandera': 5,
+    'rnk-ventana': 4, 'rnk-semana-vacia': 3, 'rnk-cierra': 5 })) espera(k, n)
 
   for (const [w, h] of TAMANOS) {
     const clave = `${w}x${h}`
@@ -245,10 +300,10 @@ export async function runRnk(browser, { base }) {
       errores.push(`${clave} no llegó a Rankings: ${String(e.message).split('\n')[0]}`)
       continue
     }
-    const { ctx, page } = sesion
+    const { ctx, page, abrio } = sesion
     try {
       const m = await page.evaluate(MEDIR)
-      if (clave === '360x640' || clave === '1920x1080') anota('rnk-abre', m.ranking === 'maestros', clave, `ranking=${m.ranking}`)
+      if (clave === '360x640' || clave === '1920x1080') anota('rnk-abre', m.ranking === 'maestros' && abrio === 'semana', clave, `ranking=${m.ranking} ventana al abrir=${abrio}`)
       if (['360x640', '412x915', '1920x1080'].includes(clave)) {
         // CFG-1 1b · rnk-bandera en la fila (espera a que carguen las de la vista).
         await page.waitForFunction(() => [...document.querySelectorAll('.rnk-lugar img.cfg-band')].every((i) => i.complete), null, { timeout: 5000 }).catch(() => {})
@@ -367,7 +422,7 @@ export async function runRnk(browser, { base }) {
     const SIN_PUNTOS = 'Rio_Caroni'
     const todos = sembradosRanking()
     const pocos = [...todos.filter((j) => j.puntos).slice(0, 5), todos.find((j) => j.username === SIN_PUNTOS)]
-    const { banco } = bancoDe({ sembrados: pocos, puntos: 0 })
+    const { banco } = bancoDe({ sembrados: pocos, puntos: 0, semana: 'fuera' })
     try {
       const { ctx, page } = await abrirRankings(browser, base, 412, 915, banco, errores)
       const m = await page.evaluate(MEDIR)
@@ -479,6 +534,22 @@ export async function runRnk(browser, { base }) {
       const [t3, m3] = [cuenta.ranking_top ?? 0, cuenta.ranking_mio ?? 0]
       anota('rnk-fresco', t3 === t2 + 1 && m3 === m2 + 1 && v.tarjeta && s1 > 0 && v.scrollTop === s1, '412x915 tarjeta abierta',
         `top ${t2}→${t3} mio ${m2}→${m3} tarjeta=${v.tarjeta} scrollTop ${s1}→${v.scrollTop}`)
+      // RNK-2 · por pestaña × ventana: en «Esta semana», su propia última consulta.
+      await page.keyboard.press('Escape')
+      await aVentana(page, 'semana')
+      const semanales = () => [cuenta.ranking_semana_top ?? 0, cuenta.ranking_semana_mio ?? 0, cuenta.ahora ?? 0, cuenta.ranking_top ?? 0, cuenta.ranking_mio ?? 0]
+      const rotulo = () => page.$eval('.rnk-cierra', (e) => e.textContent.trim())
+      let a0 = semanales()
+      v = await irYVolver(page, 122 + 59)
+      let a1 = semanales()
+      anota('rnk-fresco', a1.join() === a0.join() && v.estado === 'listo', '412x915 semana 59 s', `semana_top/semana_mio/ahora/top/mio ${a0.join('/')}→${a1.join('/')}`)
+      a0 = semanales()
+      v = await irYVolver(page, 122 + 61)
+      a1 = semanales()
+      const r1 = await rotulo()
+      anota('rnk-fresco', a1[0] === a0[0] + 1 && a1[1] === a0[1] + 1 && a1[2] === a0[2] + 1 && a1[3] === a0[3] && a1[4] === a0[4]
+        && v.estado === 'listo' && v.cargo === 0 && /^Cierra en /.test(r1), '412x915 semana 61 s',
+        `semana_top/semana_mio/ahora/top/mio ${a0.join('/')}→${a1.join('/')} cargando=${v.cargo} rótulo="${r1}"`)
       await ctx.close()
     } catch (e) {
       errores.push(`412x915 fresco: ${String(e.message).split('\n')[0]}`)
@@ -486,6 +557,142 @@ export async function runRnk(browser, { base }) {
     // Sin reloj mientras se ve.
     const fuente = readFileSync(new URL('../../src/screens/Rankings.jsx', import.meta.url), 'utf8')
     anota('rnk-fresco', !/setInterval/.test(fuente), 'Rankings.jsx', `setInterval=${/setInterval/.test(fuente)}`)
+  }
+
+  // ── RNK-2 · rnk-ventana ──────────────────────────────────────────────────
+  {
+    const { banco, cuenta } = bancoDe()
+    try {
+      const { ctx, page, abrio } = await abrirRankings(browser, base, 412, 915, banco, errores, null, { ventana: 'semana' })
+      const foto = () => page.evaluate(() => {
+        const q = (s) => document.querySelector(s)
+        const chips = [...document.querySelectorAll('.rnk-ventanas .sal-chip')]
+        return {
+          ventana: q('main.sal').dataset.rnkVentana, ranking: q('main.sal').dataset.ranking,
+          pulsado: chips.map((c) => c.getAttribute('aria-pressed')).join('/'),
+          filas: document.querySelectorAll('.rnk-filas .rnk-fila').length,
+          lista: Math.round(q('.rnk-lista').getBoundingClientRect().height * 10) / 10,
+          banda: q('.rnk-tu-l strong')?.textContent ?? null,
+        }
+      })
+      const c = () => ({ st: cuenta.ranking_semana_top ?? 0, sm: cuenta.ranking_semana_mio ?? 0, ah: cuenta.ahora ?? 0, t: cuenta.ranking_top ?? 0, m: cuenta.ranking_mio ?? 0 })
+      const f0 = await foto(); const c0 = c()
+      anota('rnk-ventana', abrio === 'semana' && f0.ventana === 'semana' && f0.pulsado === 'false/true' && f0.filas === 9 && f0.banda === 'Puesto 6'
+        && c0.st === 1 && c0.sm === 1 && c0.ah === 1 && c0.t === 0 && c0.m === 0, '412x915 abre',
+        `${JSON.stringify(f0)} llamadas ${JSON.stringify(c0)}`)
+      await aVentana(page, 'siempre')
+      const f1 = await foto(); const c1 = c()
+      await aVentana(page, 'semana')
+      const f2 = await foto()
+      anota('rnk-ventana', f1.ventana === 'siempre' && f1.filas === 100 && c1.t === 1 && c1.m === 1 && c1.st === 1 && c1.sm === 1
+        && Math.abs(f1.lista - f0.lista) <= 0.5 && Math.abs(f2.lista - f0.lista) <= 0.5 && f2.filas === 9, '412x915 de siempre y vuelta',
+        `siempre=${JSON.stringify(f1)} llamadas ${JSON.stringify(c1)} · lista semana/siempre/semana ${f0.lista}/${f1.lista}/${f2.lista}`)
+      await page.click('.rnk-pestanas .sal-chip:nth-child(2)')
+      await page.waitForSelector('main.sal[data-ranking="fortunas"][data-rnk-estado="listo"]', { timeout: 10000 })
+      const f3 = await foto()
+      await aVentana(page, 'siempre')
+      await page.click('.rnk-pestanas .sal-chip:nth-child(1)')
+      await page.waitForSelector('main.sal[data-ranking="maestros"][data-rnk-estado="listo"]', { timeout: 10000 })
+      const f4 = await foto()
+      anota('rnk-ventana', f3.ventana === 'semana' && f3.ranking === 'fortunas' && f3.filas === 11 && f3.banda === 'Puesto 7' && f4.ventana === 'siempre' && f4.filas === 100,
+        '412x915 la ventana se conserva', `semana→Fortunas ${JSON.stringify(f3)} · siempre→Maestros ${JSON.stringify(f4)}`)
+      await page.click('[data-accion="volver"]')
+      const otra = await entrarARankings(page)
+      anota('rnk-ventana', otra === 'semana', '412x915 no se recuerda', `salió en «De siempre» y volvió a entrar en «${otra}»`)
+      await ctx.close()
+    } catch (e) {
+      errores.push(`412x915 ventana: ${String(e.message).split('\n')[0]}`)
+    }
+  }
+
+  // ── RNK-2 · rnk-semana-vacia ─────────────────────────────────────────────
+  const VISTA_SEMANA = () => {
+    const q = (s) => document.querySelector(s)
+    const lista = q('.rnk-lista')
+    const vacio = q('.rnk-tu .rnk-vacio')
+    return {
+      estado: q('main.sal').dataset.rnkEstado, cab: !!lista.querySelector('.rnk-cab-lista'),
+      filas: document.querySelectorAll('.rnk-filas .rnk-fila').length, yo: !!q('.rnk-filas .rnk-fila.es-yo'),
+      frasesEnLista: [...lista.querySelectorAll('.rnk-estado, .rnk-fin, .rnk-familia')].length,
+      banda: vacio?.textContent ?? null, borde: vacio ? getComputedStyle(vacio).borderTopStyle : null,
+      cierra: q('.rnk-cierra')?.textContent.trim() ?? null,
+    }
+  }
+  for (const [caso, semana] of [['vacía', 'vacia'], ['sin la tuya', 'fuera']]) {
+    const { banco } = bancoDe({ semana })
+    try {
+      const { ctx, page } = await abrirRankings(browser, base, 412, 915, banco, errores, null, { ventana: 'semana' })
+      const m = await page.evaluate(VISTA_SEMANA)
+      await page.click('.rnk-pestanas .sal-chip:nth-child(2)')
+      await page.waitForSelector('main.sal[data-ranking="fortunas"][data-rnk-ventana="semana"]:is([data-rnk-estado="listo"], [data-rnk-estado="vacio"])', { timeout: 10000 })
+      await page.waitForTimeout(200)
+      const f = await page.evaluate(VISTA_SEMANA)
+      const banda = (x, frase) => x.banda === frase && x.borde === 'dashed' && /^Cierra en /.test(x.cierra)
+      if (semana === 'vacia') {
+        const sola = (x) => x.estado === 'vacio' && x.cab && x.filas === 0 && x.frasesEnLista === 0
+        anota('rnk-semana-vacia', sola(m) && banda(m, 'Gana una mano esta semana para entrar'), '412x915 vacía Maestros', JSON.stringify(m))
+        anota('rnk-semana-vacia', sola(f) && banda(f, 'Aún no sumaste esta semana'), '412x915 vacía Fortunas', JSON.stringify(f))
+      } else {
+        anota('rnk-semana-vacia', m.estado === 'listo' && m.filas === 8 && !m.yo && banda(m, 'Gana una mano esta semana para entrar')
+          && f.estado === 'listo' && f.filas === 10 && !f.yo && banda(f, 'Aún no sumaste esta semana'), '412x915 sin la tuya',
+        `Maestros ${JSON.stringify(m)} · Fortunas ${JSON.stringify(f)}`)
+      }
+      await ctx.close()
+    } catch (e) {
+      errores.push(`412x915 semana ${caso}: ${String(e.message).split('\n')[0]}`)
+    }
+  }
+
+  // ── RNK-2 · rnk-cierra ───────────────────────────────────────────────────
+  const CIERRA = () => {
+    const q = (s) => document.querySelector(s)
+    const c = q('.rnk-cierra')
+    const chips = [...document.querySelectorAll('.rnk-ventanas .sal-chip')]
+    const r2 = (x) => Math.round(x * 100) / 100
+    return {
+      texto: c.textContent.trim(), corta: c.scrollWidth > c.clientWidth + 0.5, ancho: r2(c.getBoundingClientRect().width),
+      chips: chips.map((b) => r2(b.getBoundingClientRect().width)).join('/'),
+      chipsH: chips.map((b) => r2(b.getBoundingClientRect().height)).join('/'),
+      chipCorta: chips.some((b) => b.scrollWidth > b.clientWidth + 0.5),
+      fila: r2(q('.rnk-ventanas').getBoundingClientRect().height),
+    }
+  }
+  const HORA = 3_600_000
+  for (const [caso, cierra, esperado] of [['3 días', 3 * DIA - 60_000, 'Cierra en 3 días'], ['5 h', 5 * HORA - 60_000, 'Cierra en 5 h'], ['40 min', 40 * 60_000, 'Cierra en menos de 1 h']]) {
+    const { banco } = bancoDe({ cierra })
+    try {
+      const { ctx, page } = await abrirRankings(browser, base, 360, 640, banco, errores, null, { ventana: 'semana' })
+      const s = await page.evaluate(CIERRA)
+      await aVentana(page, 'siempre')
+      const v = await page.evaluate(CIERRA)
+      const base_ = s.texto === esperado && v.texto === '' && !s.corta
+      if (caso !== '40 min') {
+        anota('rnk-cierra', base_, `360x640 ${caso}`, `semana="${s.texto}" siempre="${v.texto}" corta=${s.corta}`)
+      } else {
+        // El más largo: cabe, y los chips son los de la fila vacía (no los empuja).
+        anota('rnk-cierra', base_ && !s.chipCorta && s.chips === v.chips && s.fila === v.fila && s.chipsH.split('/').every((x) => Math.abs(Number(x) - 44) <= 0.5) && Math.abs(s.fila - 44) <= 0.5,
+          '360x640 el más largo', `"${s.texto}" celda ${s.ancho} px corta=${s.corta} · chips ${s.chips} (vacía ${v.chips}) alto ${s.chipsH} · fila ${s.fila} (vacía ${v.fila})`)
+      }
+      await ctx.close()
+    } catch (e) {
+      errores.push(`360x640 cierra ${caso}: ${String(e.message).split('\n')[0]}`)
+    }
+  }
+  {
+    // El teléfono con el reloj dos días adelantado: sin el desfase diría «24 h».
+    const { banco } = bancoDe({ cierra: 3 * DIA - 60_000 })
+    const adelantado = (page) => page.addInitScript((ms) => { const ahora = Date.now.bind(Date); Date.now = () => ahora() + ms }, 2 * DIA)
+    try {
+      const { ctx, page } = await abrirRankings(browser, base, 412, 915, banco, errores, adelantado, { ventana: 'semana' })
+      const s = await page.evaluate(CIERRA)
+      anota('rnk-cierra', s.texto === 'Cierra en 3 días', '412x915 reloj +2 días', `"${s.texto}" (sin el desfase sería «Cierra en 24 h»)`)
+      await ctx.close()
+    } catch (e) {
+      errores.push(`412x915 cierra desfase: ${String(e.message).split('\n')[0]}`)
+    }
+    const fuente = readFileSync(new URL('../../src/screens/Rankings.jsx', import.meta.url), 'utf8')
+    const relojes = fuente.match(/setInterval|setTimeout|requestAnimationFrame/g) ?? []
+    anota('rnk-cierra', relojes.length === 0, 'Rankings.jsx', `relojes=${JSON.stringify(relojes)}`)
   }
 
   // Una puerta con menos medidas de las esperadas no es verde (un verde mide lo que dice).

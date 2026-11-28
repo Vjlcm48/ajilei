@@ -17,7 +17,7 @@
 // LAS PUERTAS (cada una mide lo que dice; una puerta con menos medidas de las
 // esperadas no es verde):
 //   suma-contador  n = 6 → Rankings directo (n = 7) y cambiar de pestaña no
-//                  cuenta; n = 7 → el intersticial (n = 0, día = hoy); n = 7 con
+//                  cuenta; RNK-2: cambiar de ventana tres veces tampoco; n = 7 → el intersticial (n = 0, día = hoy); n = 7 con
 //                  el día gastado → Rankings directo y n = 0; Premium: la
 //                  decisión con `premium` (núcleo) y la constante única de App;
 //                  tras el video, n = 0 y día = hoy
@@ -51,7 +51,7 @@ import { readFileSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { contextoCap } from '../cap/capMesa.mjs'
 import { crearBanco } from '../../src/dev/bancoImitado.js'
-import { sembradosRanking, PUNTOS_DEL_BYPASS } from '../../src/dev/sembradosRanking.js'
+import { sembradosRanking, PUNTOS_DEL_BYPASS, SEMANA_DEL_BYPASS } from '../../src/dev/sembradosRanking.js'
 import { PERFIL_CAP } from '../cap/capMesa.mjs'
 import { decidir, diaChicago, ENLACE_PLAY, CADA_ENTRADAS } from '../../src/lib/sumaCore.js'
 
@@ -69,6 +69,10 @@ const lateralDe = (w, h) => w > h && h <= 830
 function bancoDe({ sembrados = sembradosRanking(), puntos = PUNTOS_DEL_BYPASS } = {}) {
   const b = crearBanco({ usuario: PERFIL_CAP.username, sembrados })
   if (puntos) b.sumarPuntos(PERFIL_CAP.username, puntos)
+  // RNK-2 · Rankings abre en «Esta semana»: los diez sembrados traen su semana; la cuenta, dentro.
+  const t0 = Date.now()
+  const y = SEMANA_DEL_BYPASS
+  b.sembrarSemana(PERFIL_CAP.username, { puntos: y.puntos, puntosEn: t0 - y.hace * 6e4, entro: y.entro, entroEn: t0 - y.hace2 * 6e4 })
   return { get saldo() { return b.saldo }, llamar: (n, p) => b.llamar(n, p) }
 }
 
@@ -120,6 +124,12 @@ async function abrirLobby(browser, base, w, h, errores, { n = 0, dia = null, rat
 
 const leerClave = (page) => page.evaluate((k) => { try { return JSON.parse(localStorage.getItem(k)) } catch { return 'basura' } }, CLAVE)
 const enRankings = (page) => page.waitForSelector('main.sal[data-ranking][data-rnk-estado="listo"]', { timeout: 15000 })
+// RNK-2 · la línea de la familia se mide con las 100 de «De siempre» (la semana trae pocas).
+async function aSiempre(page) {
+  await page.click('.rnk-ventanas .sal-chip:nth-child(1)')
+  await page.waitForSelector('main.sal[data-rnk-ventana="siempre"][data-rnk-estado="listo"]', { timeout: 10000 })
+  await page.waitForTimeout(150)
+}
 const estadoSuma = (page, e, ms = 15000) => page.waitForSelector(`main.sm[data-suma-estado="${e}"]`, { timeout: ms })
 
 // Las medidas de la pantalla (las de la lámina, `pantalla.html` `medidas()`).
@@ -200,7 +210,7 @@ export async function runSuma(browser, { base }) {
     if (!ok) x.fallos.push(`${quien} ${valor}`)
   }
   for (const [k, n] of Object.entries({
-    'suma-contador': 5, 'suma-abre': 1, 'suma-omitir': 1, 'suma-fin': 2, 'suma-caja': 6,
+    'suma-contador': 6, 'suma-abre': 1, 'suma-omitir': 1, 'suma-fin': 2, 'suma-caja': 6,
     'suma-sonido': 1, 'suma-atras': 1, 'suma-linea': 4, 'suma-escala': 2,
   })) p(k).esperadas = n
   const hoy = diaChicago()
@@ -220,6 +230,13 @@ export async function runSuma(browser, { base }) {
     const sinSuma = !(await page.$('main.sm'))
     anota('suma-contador', sinSuma && k1?.n === 7 && k1?.dia === null && k2?.n === 7, 'n=6',
       `rankings directo=${sinSuma} clave=${JSON.stringify(k1)} tras cambiar de pestaña=${JSON.stringify(k2)}`)
+    // RNK-2 · cambiar de ventana es estado de la pantalla: no cuenta entrada.
+    for (const v of [1, 2, 1]) {
+      await page.click(`.rnk-ventanas .sal-chip:nth-child(${v})`)
+      await page.waitForSelector(`main.sal[data-rnk-ventana="${v === 1 ? 'siempre' : 'semana'}"][data-rnk-estado="listo"]`, { timeout: 10000 })
+    }
+    const k3 = await leerClave(page)
+    anota('suma-contador', k3?.n === 7 && k3?.dia === null && !(await page.$('main.sm')), 'n=7 tras cambiar de ventana tres veces', `clave=${JSON.stringify(k3)}`)
     await ctx.close()
   })
 
@@ -412,6 +429,7 @@ export async function runSuma(browser, { base }) {
     const { ctx, page } = await abrirLobby(browser, base, 412, 915, errores, { n: 0 })
     await page.click('[data-accion="rankings"]')
     await enRankings(page)
+    await aSiempre(page)
     await linea(page, '412x915 Maestros 100')
     if (FOTOS) await page.screenshot({ path: join(FOTOS, 'linea_maestros_412x915.png') })
     await page.click('.rnk-pestanas .sal-chip:nth-child(2)')
@@ -426,6 +444,7 @@ export async function runSuma(browser, { base }) {
     const { ctx, page } = await abrirLobby(browser, base, 360, 640, errores, { n: 0, banco: bancoDe({ sembrados: pocos }) })
     await page.click('[data-accion="rankings"]')
     await enRankings(page)
+    await aSiempre(page)
     await linea(page, '360x640 Maestros pocos')
     await page.click('.rnk-pestanas .sal-chip:nth-child(2)')
     await page.waitForSelector('main.sal[data-ranking="fortunas"][data-rnk-estado="listo"]', { timeout: 10000 })

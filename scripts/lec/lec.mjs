@@ -43,6 +43,9 @@ export const LEC_PISOS = Object.freeze({
   '.sal-esp-compartir': { T1: 12.9, T2: 14, T3: 12.9 },
   '.sal-esp-salir': { T1: 12.9, T2: 14, T3: 12.9 },
   '.rnk-cab-lista': { T1: 14, T2: 15.1, T3: 14 },
+  // RNK-2 (2026-11-28): «Cierra en…» de la fila de ventanas, medido en la tanda y visto por
+  // Victor en el teléfono; piso propio sellado en el tramo C.
+  '.rnk-cierra': { T1: 10.4, T2: 11.3, T3: 10.4 },
   '.rnk-fin': { T1: 11, T2: 11.9, T3: 11 },
   '.rnk-lugar': { T1: 11, T2: 11.9, T3: 11 },
   '.rnk-medalla': { T1: 12.9, T2: 14, T3: 12.9 },
@@ -135,6 +138,8 @@ async function pantallas(page, base, tam, inyecta, alPaso) {
       await ir(`${base}/`, 'main.lobby'); await toca(`[data-accion="${acc}"]`); await quieto(1500)
       if (inyecta) await page.addStyleTag({ content: inyecta })
       await alPaso(nom)
+      // RNK-2 · Rankings abre en «Esta semana»: «De siempre» (las 100 filas, `.rnk-fin`) se mide también.
+      if (nom === 'rankings' && await toca('.rnk-ventanas .sal-chip:nth-child(1)')) { await quieto(900); await alPaso('rankings de siempre') }
       const pest = nom === 'retar' ? 0 : await page.evaluate(() => document.querySelectorAll('[role=tab]').length)
       for (let i = 1; i < Math.min(pest, 4); i++) { await page.evaluate((k) => document.querySelectorAll('[role=tab]')[k]?.click(), i); await quieto(400); await alPaso(`${nom} ${i}`) }
     }
