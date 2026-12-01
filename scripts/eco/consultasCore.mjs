@@ -8,8 +8,8 @@
 // Como con los guiones, LA LISTA ES EL CONTRATO: un `.sql` que nadie declara aquí
 // no se corre, y lo que no se corre parece verde.
 
-const consulta = (nn, slug, pregunta) => Object.freeze({
-  nn, archivo: `med_${nn}_${slug}.sql`, nombre: `MED · ${nn} · ${pregunta}`,
+const consulta = (nn, slug, pregunta, familia = 'med') => Object.freeze({
+  nn, archivo: `${familia}_${nn}_${slug}.sql`, nombre: `${familia.toUpperCase()} · ${nn} · ${pregunta}`,
 })
 
 export const CONSULTAS_MED = Object.freeze([
@@ -29,14 +29,24 @@ export const CONSULTAS_MED = Object.freeze([
   consulta('14', 'generador', 'Generador: nuevos por cada 100 activos'),
 ])
 
+// NOC-1 · T1 §D · las consultas de la Noche. Misma carpeta, misma cabecera y la misma
+// pasada; la única diferencia es que la auditoría lleva DOS FECHAS que se cambian a mano
+// (el CTE `parametros`). Con las de ejemplo corre igual: vacía, pero corre.
+export const CONSULTAS_NOC = Object.freeze([
+  consulta('01', 'auditoria', 'Auditoría de una Noche', 'noc'),
+])
+
+/** Todas las que corre `med_consultas`. */
+export const CONSULTAS = Object.freeze([...CONSULTAS_MED, ...CONSULTAS_NOC])
+
 /** Compara la carpeta con la lista. */
 export function clasificarConsultas(archivos) {
   const hay = new Set(archivos)
-  const declaradas = new Set(CONSULTAS_MED.map((c) => c.archivo))
+  const declaradas = new Set(CONSULTAS.map((c) => c.archivo))
   return {
-    vigentes: CONSULTAS_MED.filter((c) => hay.has(c.archivo)),
+    vigentes: CONSULTAS.filter((c) => hay.has(c.archivo)),
     sinDeclarar: archivos.filter((a) => !declaradas.has(a)).sort(),
-    faltan: CONSULTAS_MED.filter((c) => !hay.has(c.archivo)).map((c) => c.archivo),
+    faltan: CONSULTAS.filter((c) => !hay.has(c.archivo)).map((c) => c.archivo),
   }
 }
 
@@ -52,7 +62,7 @@ export function leerCabecera(sql) {
     if (!l.startsWith('--')) break
     comentarios.push(l)
   }
-  const out = { nombre: comentarios[0]?.match(/^-- (MED · \d\d · .+)$/)?.[1] ?? null }
+  const out = { nombre: comentarios[0]?.match(/^-- ((?:MED|NOC) · \d\d · .+)$/)?.[1] ?? null }
   let clave = null
   for (const l of comentarios.slice(1)) {
     const m = l.match(/^-- (Contesta|Definiciones|Lee|Ventana|Columnas): (.+)$/)
@@ -145,4 +155,72 @@ export const PRUEBAS_CON_DATOS = Object.freeze([
       ]
     },
   }),
+  // NOC-1 · la auditoría, con la Noche de ejemplo (sáb 12-dic-2026, 22:00Z–02:00Z más 2 h).
+  // La pareja A–B juega dos partidas (cuatro manos a 10 s y dos a 30 s) y A, B y C una
+  // de 3 (dos manos a 60 s). Fuera: una mano sin Noche, una antes y otra después de la
+  // holgura. Una fila por grupo: el de 2 primero (60 puntos contra 24).
+  Object.freeze({
+    archivo: 'noc_01_auditoria.sql',
+    siembra: siembraNoc(),
+    comprobar(filas) {
+      if (filas.length !== 2) return [`devolvió ${filas.length} filas y se esperaba 2 (la pareja y el trío)`]
+      const [p, t] = filas
+      const partes = (x) => String(x ?? '').split(' | ').sort()
+      return [
+        ...distinto('pareja · grupo', [].concat(p.grupo ?? []).join(','), 'nocaud_a,nocaud_b'),
+        ...distinto('pareja · asientos', num(p.asientos), 2),
+        ...distinto('pareja · partidas', num(p.partidas), 2),
+        ...distinto('pareja · manos_noche (sin la de noche 0 ni las de fuera)', num(p.manos_noche), 6),
+        ...distinto('pareja · puntos_totales (base + extra + noche)', num(p.puntos_totales), 60),
+        ...distinto('pareja · seg_mediana_mas_rapida', num(p.seg_mediana_mas_rapida), 10),
+        ...distinto('pareja · ganadores', partes(p.ganadores_por_partida).join(' | '), 'nocaud_a:2 | nocaud_a:3, nocaud_b:1'),
+        ...distinto('trío · grupo', [].concat(t.grupo ?? []).join(','), 'nocaud_a,nocaud_b,nocaud_c'),
+        ...distinto('trío · asientos', num(t.asientos), 3),
+        ...distinto('trío · manos_noche', num(t.manos_noche), 2),
+        ...distinto('trío · puntos_totales', num(t.puntos_totales), 24),
+        ...distinto('trío · seg_mediana_mas_rapida', num(t.seg_mediana_mas_rapida), 60),
+        ...distinto('trío · ganadores', t.ganadores_por_partida, 'nocaud_c:2'),
+      ]
+    },
+  }),
 ])
+
+function siembraNoc() {
+  const uid = (x) => `e1a3a000-0000-4000-8000-00000000a00${x}`
+  const sala = (x) => `e1a3a000-0000-4000-8000-00000000b00${x}`
+  const [A, B, C] = [uid(1), uid(2), uid(3)]
+  const [S1, S2, S3] = [sala(1), sala(2), sala(3)]
+  // jugador, instante UTC, sentados, noche (0 o la tabla), sala, mano
+  const linea = (j, en, n, noche, s, mano) => `('${j}', '${en}', 'humanos', null, ${n}, ${n + 3}, 0, 0, ${noche}, '${s}', ${mano})`
+  const seg = (base, k) => new Date(Date.parse(base) + k * 1000).toISOString()
+  return `
+    insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
+                            created_at, updated_at, raw_app_meta_data, raw_user_meta_data)
+    select u.id::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+           'noc01.' || u.n || '@example.invalid', '', now(), now(), '{}', '{}'
+      from (values ('${A}', 'a'), ('${B}', 'b'), ('${C}', 'c')) as u(id, n);
+    insert into public.profiles (id, username) values ('${A}', 'nocaud_a'), ('${B}', 'nocaud_b'), ('${C}', 'nocaud_c');
+    insert into public.salas (id, tipo, jugadores, apuesta, anfitrion_id, estado)
+    values ('${S1}', 'abierta', 2, 100, '${A}', 'terminada'), ('${S2}', 'abierta', 2, 100, '${A}', 'terminada'),
+           ('${S3}', 'abierta', 3, 100, '${C}', 'terminada');
+    insert into public.partidas (sala_id, estado, version, correspondencia)
+    values ('${S1}', '{}', 0, '{}'), ('${S2}', '{}', 0, '{}'), ('${S3}', '{}', 0, '{}');
+    insert into public.partida_asientos (sala_id, asiento, uid, entrada, pila)
+    values ('${S1}', 0, '${A}', 100, 100), ('${S1}', 1, '${B}', 100, 100),
+           ('${S2}', 0, '${A}', 100, 100), ('${S2}', 1, '${B}', 100, 100),
+           ('${S3}', 0, '${A}', 100, 100), ('${S3}', 1, '${B}', 100, 100), ('${S3}', 2, '${C}', 100, 100);
+    insert into public.libro_puntos (jugador_id, creado_en, origen, nivel, sentados, puntos_base, ajilei, extra, noche, mesa_id, mano)
+    values ${[
+    linea(A, seg('2026-12-12T22:10:00Z', 0), 2, 5, S1, 1),
+    linea(B, seg('2026-12-12T22:10:00Z', 10), 2, 5, S1, 2),
+    linea(A, seg('2026-12-12T22:10:00Z', 20), 2, 5, S1, 3),
+    linea(A, seg('2026-12-12T22:10:00Z', 30), 2, 5, S1, 4),
+    linea(B, seg('2026-12-12T22:10:00Z', 40), 2, 0, S1, 5),
+    linea(A, seg('2026-12-12T22:30:00Z', 0), 2, 5, S2, 1),
+    linea(A, seg('2026-12-12T22:30:00Z', 30), 2, 5, S2, 2),
+    linea(B, '2026-12-12T21:59:00Z', 2, 5, S2, 9),
+    linea(C, seg('2026-12-12T23:00:00Z', 0), 3, 6, S3, 1),
+    linea(C, seg('2026-12-12T23:00:00Z', 60), 3, 6, S3, 2),
+    linea(C, '2026-12-13T04:00:00Z', 3, 6, S3, 3),
+  ].join(',\n           ')};`
+}

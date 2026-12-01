@@ -1,3 +1,5 @@
+> Sustituido por v1.4 — 2026-12-01
+
 # AJILEI · Rankings · Normativo v1.3
 
 **Estado:** v1.3 sellada por Victor el 2026-11-28 (v1.2: 2026-10-28; v1.1: 2026-10-26; v1.0: 2026-10-24) · **Decisor:** Victor · **Rector:** Claude (chat) · **Ejecutor:** Claude Code

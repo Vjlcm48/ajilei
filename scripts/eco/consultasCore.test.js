@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { RAIZ } from '../arnes/fuente.mjs'
 import {
-  CONSULTAS_MED, PRUEBAS_CON_DATOS,
+  CONSULTAS, CONSULTAS_MED, CONSULTAS_NOC, PRUEBAS_CON_DATOS,
   clasificarConsultas, leerCabecera, fallosDeCabecera, fallosDeColumnas,
 } from './consultasCore.mjs'
 
@@ -23,12 +23,20 @@ describe('MED-1a T3 · la lista de consultas es el contrato', () => {
   })
 
   it('un archivo sin declarar y uno que falta se nombran', () => {
-    const c = clasificarConsultas([...CONSULTAS_MED.slice(1).map((x) => x.archivo), 'med_99_nueva.sql'])
+    const c = clasificarConsultas([...CONSULTAS.slice(1).map((x) => x.archivo), 'med_99_nueva.sql'])
     expect(c.sinDeclarar).toEqual(['med_99_nueva.sql'])
-    expect(c.faltan).toEqual([CONSULTAS_MED[0].archivo])
+    expect(c.faltan).toEqual([CONSULTAS[0].archivo])
   })
 
-  it.each(CONSULTAS_MED.map((c) => [c.archivo, c]))('%s trae su cabecera completa y es un solo select', (archivo, c) => {
+  it('NOC-1 · la auditoría de la Noche va en la misma lista, con su prefijo', () => {
+    expect(CONSULTAS_NOC.map((c) => [c.archivo, c.nombre])).toEqual([
+      ['noc_01_auditoria.sql', 'NOC · 01 · Auditoría de una Noche'],
+    ])
+    expect(CONSULTAS).toEqual([...CONSULTAS_MED, ...CONSULTAS_NOC])
+    expect(clasificarConsultas(['noc_01_auditoria.sql']).vigentes).toEqual(CONSULTAS_NOC)
+  })
+
+  it.each(CONSULTAS.map((c) => [c.archivo, c]))('%s trae su cabecera completa y es un solo select', (archivo, c) => {
     const sql = sqlDe(archivo)
     const cabecera = leerCabecera(sql)
     expect(fallosDeCabecera(c, cabecera)).toEqual([])
@@ -39,7 +47,7 @@ describe('MED-1a T3 · la lista de consultas es el contrato', () => {
 
   it('el README da el nombre exacto de cada una para el SQL Editor', () => {
     const readme = readFileSync(join(CARPETA, 'README.md'), 'utf8')
-    for (const c of CONSULTAS_MED) {
+    for (const c of CONSULTAS) {
       expect(readme, c.nombre).toContain(c.nombre)
       expect(readme, c.archivo).toContain(c.archivo)
     }
@@ -89,9 +97,26 @@ describe('MED-1a T3 · fallosDeColumnas', () => {
 describe('MED-1a T3 · las pruebas con filas fabricadas', () => {
   const de = (archivo) => PRUEBAS_CON_DATOS.find((p) => p.archivo === archivo)
 
-  it('son la 11 y la 13, y cada una apunta a una consulta declarada', () => {
-    expect(PRUEBAS_CON_DATOS.map((p) => p.archivo)).toEqual(['med_11_pausa_anuncio.sql', 'med_13_vigilancia.sql'])
-    for (const p of PRUEBAS_CON_DATOS) expect(CONSULTAS_MED.some((c) => c.archivo === p.archivo)).toBe(true)
+  it('son la 11, la 13 y la auditoría de la Noche, y cada una apunta a una consulta declarada', () => {
+    expect(PRUEBAS_CON_DATOS.map((p) => p.archivo)).toEqual(['med_11_pausa_anuncio.sql', 'med_13_vigilancia.sql', 'noc_01_auditoria.sql'])
+    for (const p of PRUEBAS_CON_DATOS) expect(CONSULTAS.some((c) => c.archivo === p.archivo)).toBe(true)
+  })
+
+  const pareja = {
+    grupo: ['nocaud_a', 'nocaud_b'], asientos: '2', partidas: '2', manos_noche: '6', puntos_totales: '60',
+    seg_mediana_mas_rapida: '10.0', ganadores_por_partida: 'nocaud_a:3, nocaud_b:1 | nocaud_a:2',
+  }
+  const trio = {
+    grupo: ['nocaud_a', 'nocaud_b', 'nocaud_c'], asientos: '3', partidas: '1', manos_noche: '2', puntos_totales: '24',
+    seg_mediana_mas_rapida: '60.0', ganadores_por_partida: 'nocaud_c:2',
+  }
+  it('NOC-1 · la auditoría acepta lo esperado (en cualquier orden de partidas) y señala la línea de fuera que se coló', () => {
+    const p = de('noc_01_auditoria.sql')
+    expect(p.comprobar([pareja, trio])).toEqual([])
+    expect(p.comprobar([{ ...pareja, ganadores_por_partida: 'nocaud_a:2 | nocaud_a:3, nocaud_b:1' }, trio])).toEqual([])
+    expect(p.comprobar([{ ...pareja, manos_noche: '7', puntos_totales: '70' }, trio])).toHaveLength(2)
+    expect(p.comprobar([trio])).toHaveLength(1)
+    expect(p.siembra).toContain("'2026-12-12T21:59:00Z'")
   })
 
   const bien11 = {

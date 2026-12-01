@@ -1,6 +1,6 @@
 # Consultas de medición (MED-1a)
 
-Las abre Victor en el SQL Editor de Supabase. Son texto de solo lectura: no crean ningún objeto en la base ni piden permisos. Cada pestaña se llama como dice la tabla y su texto es idéntico al del archivo. Ninguna lleva parámetros que editar.
+Las abre Victor en el SQL Editor de Supabase. Son texto de solo lectura: no crean ningún objeto en la base ni piden permisos. Cada pestaña se llama como dice la tabla y su texto es idéntico al del archivo. Ninguna lleva parámetros que editar, salvo la auditoría de la Noche (abajo).
 
 | Nombre en el SQL Editor | Archivo | Qué devuelve |
 |---|---|---|
@@ -19,6 +19,14 @@ Las abre Victor en el SQL Editor de Supabase. Son texto de solo lectura: no crea
 | MED · 13 · Vigilancia de la medición | `med_13_vigilancia.sql` | `medicion_invalida`, filas por tipo, última fila y tamaños |
 | MED · 14 · Generador: nuevos por cada 100 activos | `med_14_generador.sql` | Por mes: cuentas nuevas, activos y nuevos por cada 100 activos |
 
+## La Noche (NOC-1)
+
+La auditoría de una Noche es la única consulta de la carpeta **con parámetros**: las dos fechas del CTE `parametros`, arriba del todo, en hora de pared de Chicago. Se corre el domingo tras cada Noche (`docs/AJILEI_Noche_v1.0.md` §9).
+
+| Nombre en el SQL Editor | Archivo | Qué devuelve |
+|---|---|---|
+| NOC · 01 · Auditoría de una Noche | `noc_01_auditoria.sql` | Por grupo de sentados: partidas, manos y puntos de Noche, el ritmo más rápido (mediana de segundos entre manos) y quién ganó cuántas |
+
 ## Las definiciones
 
 - **Día y semana:** los de Chicago, como la constancia (`public.dia_chicago`). La semana va de lunes a domingo.
@@ -35,7 +43,7 @@ Las abre Victor en el SQL Editor de Supabase. Son texto de solo lectura: no crea
 ## Cómo se añade una consulta
 
 1. Crea `med_nn_<slug>.sql` con un solo `select` y la cabecera de las demás: el nombre en la primera línea, y `Contesta`, `Definiciones`, `Lee`, `Ventana` y `Columnas`.
-2. Declárala en `CONSULTAS_MED`, en `scripts/eco/consultasCore.mjs`, con ese mismo nombre, y añádela a la tabla de arriba.
+2. Declárala en `CONSULTAS_MED` (o en `CONSULTAS_NOC`, con el prefijo `noc_` y el nombre `NOC · nn · …`), en `scripts/eco/consultasCore.mjs`, con ese mismo nombre, y añádela a la tabla de arriba.
 3. Corre `npm run guiones`: la pasada `med_consultas` la ejecuta de solo lectura y exige las columnas que promete.
 4. Guárdala en el SQL Editor con su nombre.
 
