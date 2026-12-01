@@ -711,3 +711,11 @@ body.lobby-activa #root {
   .lobby .lob-marca { padding-bottom: calc(var(--u) * 2.5); gap: calc(var(--u) * 1.2); }
   .lobby .lob-accion { gap: calc(var(--u) * 2); }
 }
+
+/* ── NOC-1 · La ranura de la franja de la Noche (T1 §C.2) ────────────────────
+   Lo ÚNICO de la Noche que viaja en la entrada, con el cargador de `Lobby.jsx`.
+   Absoluta dentro de `.lob-accion` desde el primer cuadro: vacía, con la franja o
+   sin ella, el lobby mide lo mismo. Su sitio y su letra van en `noche.css`, con el
+   trozo `noche`. */
+.lobby .lob-accion { position: relative; }
+.lobby .noc-ranura { position: absolute; }

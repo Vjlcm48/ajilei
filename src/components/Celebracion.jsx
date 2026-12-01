@@ -10,8 +10,13 @@ import { SoundButton } from './SoundButton'
 import { frasePara, recuerdaFrase } from '../config/frasesVictoria'
 import { fraseForzadaCEL } from '../dev/siembraCEL'
 import { useIdioma } from '../hooks/useIdioma'
+import { sumarTextos, t as traducir } from '../config/textos'
+import { TEXTOS_NOC_ES } from '../config/textos.noc.es'
 import '../styles/celebracion.css'
 import { aPropios, escalaActual } from '../lib/escala'
+
+// NOC-1 · el sello «×2» de «Puntos obtenidos» (INV-84: viaja con la mesa).
+sumarTextos('es', TEXTOS_NOC_ES)
 
 // ── DSK-VC2 · Superficies de la celebración ─────────────────────────────────
 // Documento rector: docs/AJILEI_Victory_Celebration_v1.0.md §3.
@@ -299,7 +304,13 @@ export function TarjetaResumen({ sesion, netas, saldo, puntos, numeros = NUMEROS
             En móvil horizontal la tarjeta reparte estas filas en dos columnas
             (CEL-1); el orden de entrada sigue siendo éste, el lógico, aunque la
             geometría los ponga de dos en dos. */}
-        <div className="cel-linea-alta cel-rubro" style={{ '--rubro-i': 0 }}><dt>Puntos obtenidos</dt><dd>{puntos}</dd></div>
+        {/* NOC-1 · si alguna mano ganada fue de Noche, la cifra ya llega doblada (`puntosDeMano`)
+            y lleva el sello «×2» a su izquierda (V3-B, D-11), fuera de la caja de la cifra: no se
+            mueve nada. Sin manos de Noche, la fila es la de siempre. */}
+        <div className="cel-linea-alta cel-rubro" style={{ '--rubro-i': 0 }}>
+          <dt>Puntos obtenidos</dt>
+          <dd>{puntos}{sesion.manosNoche > 0 && <span className="noc-sello">{traducir('noc.sello')}</span>}</dd>
+        </div>
         <div className="cel-rubro" style={{ '--rubro-i': 1 }}><dt>Manos jugadas</dt><dd>{sesion.manosJugadas}</dd></div>
         <div className="cel-rubro" style={{ '--rubro-i': 2 }}><dt>Manos ganadas</dt><dd>{sesion.manosGanadas}</dd></div>
         <div className="cel-rubro" style={{ '--rubro-i': 3 }}>

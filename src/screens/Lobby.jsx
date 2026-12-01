@@ -114,10 +114,14 @@ export default function Lobby({ cuenta, billetera = null, aviso = null, onAvisoF
   // login) viaja en el trozo de la guiada, pedido al aterrizar: la entrada sólo lleva
   // esta ranura.
   // Sin el trozo (sin red) no hay oferta, y el lobby sigue igual.
+  // NOC-1 · y la franja de la Noche, en su trozo (`trozos.noche`), pedida en el mismo
+  // momento. Sin el trozo, o con la Noche apagada, la ranura se queda vacía.
   const [Puerta, setPuerta] = useState(null)
+  const [Franja, setFranja] = useState(null)
   useEffect(() => {
     let vivo = true
     trozos.guiada.cargar().then((m) => { if (vivo) setPuerta(() => m.PuertaGuiada) }).catch(() => {})
+    trozos.noche.cargar().then((m) => { if (vivo) setFranja(() => m.default) }).catch(() => {})
     return () => { vivo = false }
   }, [])
 
@@ -259,6 +263,9 @@ export default function Lobby({ cuenta, billetera = null, aviso = null, onAvisoF
             <IconoPersonas className="lob-cta-ico" />
             <span>{t('lob.cta.pvp')}</span>
           </SoundButton>
+          {/* NOC-1 · la ranura de la franja de la Noche (D-9): absoluta bajo los CTA
+              (`lobby.css`), mide lo mismo vacía que llena. Nunca es hija de `main.lobby`. */}
+          <div className="noc-ranura">{Franja && <Franja />}</div>
         </div>
       </section>
 

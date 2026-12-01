@@ -1,0 +1,45 @@
+/* ── NOC-1 · La franja de la Noche en el lobby (D-9: V1-A con A′) ──────────────
+   Rector: AJILEI_NOC-1_T1_v1.0.md §C.2 (la lámina 1-L §3 V1). Hoja aditiva: viaja
+   con el trozo de la franja (`components/NocheFranja.jsx`), no en la entrada, y no
+   toca ninguna regla de `lobby.css`. Sin `!important`.
+
+   LA FRANJA NO ESTÁ EN EL FLUJO. La ranura (`.noc-ranura`) la reserva el lobby
+   absoluta dentro de `.lob-accion` (las dos líneas de `lobby.css` que viajan en la
+   entrada); aquí se coloca bajo los CTA. Llegar la respuesta, cambiar de grano o
+   desaparecer no mueve ni un píxel del lobby (`diagDSK noc`, noc-franja). Piso de
+   la letra en `LEC_PISOS` (11 px). */
+
+.lobby .noc-ranura {
+  left: 0;
+  right: 0;
+  top: calc(100% + var(--u) * 1.6);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.lobby .noc-franja {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+  font-size: max(11px, calc(var(--u) * 3));
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  color: rgba(var(--gold-brand-rgb), 0.92);
+}
+.lobby .noc-franja[data-noc-tramo="dentro"],
+.lobby .noc-franja[data-noc-tramo="cierra"] { color: var(--gold-brand-hi, var(--gold-brand)); font-weight: 600; }
+
+/* A′ · la banda de los 768 de alto en apaisado (1024×768, 1366×768): entre «Jugar contra
+   jugadores» y el filete de la barra de abajo quedan 17,5 px (AJF-1). La franja baja a su
+   piso de 11 px y se ciñe al hueco: 13,8 de alto con unos 1,8 px por encima y por debajo.
+   Sin tocar nada sellado del lobby. */
+@media (orientation: landscape) and (min-height: 750px) and (max-height: 900px) {
+  .lobby .noc-ranura { top: calc(100% + 1.8px); }
+  .lobby .noc-ranura .noc-franja { font-size: 11px; line-height: 1.25; }
+}

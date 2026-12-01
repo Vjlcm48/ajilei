@@ -38,6 +38,9 @@ export const trozos = Object.freeze({
   // entrada (`1.8b`, medido: +0,3 KiB). Así el lobby lo pide al aterrizar y la guiada, la
   // pantalla de las tres tarjetas y la primera mesa real lo encuentran ya en la caché.
   guiada: trozo(() => import('../screens/Guiada')),
+  // NOC-1 · la franja de la Noche del lobby: su componente, su API, su núcleo, sus textos y
+  // su hoja. El lobby lo pide al montarse; de la entrada solo viaja el cargador y la ranura.
+  noche: trozo(() => import('../components/NocheFranja')),
 })
 
 // §3-B · lo que se abre desde el lobby, en el mismo momento que la mesa. Las

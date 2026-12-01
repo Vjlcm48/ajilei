@@ -14,6 +14,7 @@ import { cargarMesa, fabricaMesa } from '../lib/cargarMesa'
 import { CLASE_DESCARTE, CLASE_ELECCION, CLASE_PAUSA_ANUNCIO, CLASE_TURNO } from '../lib/partidaCliente'
 import SorteoMesa from './SorteoMesa'
 import MensajesMesa from './MensajesMesa'
+import NochePastilla from '../components/NochePastilla'
 import { AVISO_RELOJ_S } from '../lib/sorteoMesaCore'
 import RecargaPvP from './RecargaPvP'
 import { AnuncioSimulado, EsperaAnuncio } from './AnuncioPvP'
@@ -226,6 +227,8 @@ function MesaViva({ sala, partida, cuenta, billetera, tapetes, apiRanking, apiCo
       {/* L-M 2 · §2 · los mensajes; durante tu pausa de anuncio no se pintan (Reglas v1.9 §8.6).
           v1.3 · en la mesa real llegan por la foto (`partidaCliente.mensajes`). */}
       <MensajesMesa partida={partida ?? foto} oculta={escena === 'anuncio'} />
+      {/* NOC-1 · la marca de la mano de Noche, congelada al barajar (`vista.noche`). */}
+      <NochePastilla activa={escena === 'mesa' && !!foto.vista?.noche} mano={game.handCount} />
       {import.meta.env.DEV && medir && <MarcaPrimerCuadro />}
       {import.meta.env.DEV && medir && <Suspense fallback={null}><PanelArranque desfase={desfase} /></Suspense>}
     </Suspense>
