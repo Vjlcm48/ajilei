@@ -69,6 +69,10 @@
 //            entera), sus «Salir» y la tarjeta que con el ✓ del 2 va directa a la mesa
 //            (tut.ruta, tut.salir, tut.mazo, tut.red, tut.delta, tut.44, tut.contraste,
 //            tut.lineas, tut.solape; `scripts/tut/ruta.mjs`).
+//   noc    → NOC-1 T1: la Noche (INV-92). La franja del lobby contra el bundle real y el
+//            banco imitado (noc-franja, noc-temporizador, en 8 celdas) y la pastilla y la
+//            victoria contra 5173 (`?pvp=…&noc=mano`: noc-pastilla, noc-victoria, noc-sin).
+//            `NOC_CONTROL=<control>`, los controles rojos. Ver `scripts/noc/noc.mjs`.
 //   tienda → TIE-1 1a: la tienda (estantes, lista, vitrina, ventana de compra)
 //            en seis tamaños, la puerta vitrina ↔ mesa (9 valores × 11 casos),
 //            los cuatro estados de la ventana, «No te alcanza», el ojito y lo
@@ -373,6 +377,7 @@ import { PISO_WCAG as TINTA_PISO, QUIETA_CSS as TINTA_QUIETA, TEXTOS as TINTA_TE
 import { runTienda } from './tie/tienda.mjs'
 import { PARTES_PVP, runPvp } from './pvp/pvp.mjs'
 import { runLec } from './lec/lec.mjs'
+import { runNoc } from './noc/noc.mjs'
 import { runTut } from './tut/tut.mjs'
 import { runTutGuiada } from './tut/guiada.mjs'
 import { runTutPuerta } from './tut/puerta.mjs'
@@ -490,7 +495,8 @@ const VC_SIN_RESERVA = (() => {
 // RNK-1 1e · y `suma`: el intersticial de SumaMente y la línea de la familia.
 // CFG-1 1a · y `cfg`: la hoja del ⚙, el ojito y los tocables de 44 fuera de la mesa.
 // TIE-1 1a · y `tienda`: la tienda, la vitrina y la ventana de compra.
-const MODOS_PREVIEW = ['lob', 'msg', 'saldo', 'mesaia', 'constancia', 'video', 'tam', 'webkit', 'tab', 'rnk', 'suma', 'cfg', 'tienda']
+// NOC-1 T1 · y `noc`: la franja contra el bundle real; la mesa, en su 5173 auxiliar.
+const MODOS_PREVIEW = ['lob', 'msg', 'saldo', 'mesaia', 'constancia', 'video', 'tam', 'webkit', 'tab', 'rnk', 'suma', 'cfg', 'tienda', 'noc']
 const BASE_PROD = MODOS_PREVIEW.includes(process.argv[2])
   ? (EXTERNO ? (process.env.AJILEI_BASE || 'http://localhost:4173') : `http://localhost:${OPC.puerto || 4173}`)
   : (EXTERNO ? (process.env.AJILEI_BASE_PROD || 'http://localhost:4173') : `http://localhost:${OPC.puertoAux || 4173}`)
@@ -15466,7 +15472,7 @@ try {
   // ECO-1g · `video` también: sus tres mandos (`?apu=video:`) sólo existen en
   // desarrollo con bypass, y los comprueba su punto auxiliar.
   // CFG-1 1e · y `cfg`: el caso «contra humanos» de cfg.menu (`?cfg=mesa-humanos`).
-  if (!EXTERNO && (MODE === 'saldo' || MODE === 'mesaia' || MODE === 'video' || MODE === 'cfg')) {
+  if (!EXTERNO && (MODE === 'saldo' || MODE === 'mesaia' || MODE === 'video' || MODE === 'cfg' || MODE === 'noc')) {
     await servidorArnes({ tipo: 'dev', puerto: OPC.puertoAux || 5173, bypass: true })
   }
   if (!EXTERNO && (MODE === 'luz' || MODE === 'rev')) {
@@ -15619,6 +15625,10 @@ try {
   // LEC-1 1-c · `lec`: los pisos de la letra en el mapa de la Fase 0 (T1, T2, T3 y la mesa en
   // T6), las excepciones con su cifra y nada bajo 9 px fuera de ellas (`scripts/lec/lec.mjs`).
   // Contra 5173 (`?sal=`, `?pvp=`). La vara es `lec.mapa`.
+  // NOC-1 T1 · `noc`: la franja en el bundle real (4173) y la mesa y la victoria en 5173.
+  if (MODE === 'noc') {
+    report.noc = await runNoc(browser, { base: BASE_PROD, baseDev: BASE_SALDO_DEV })
+  }
   if (MODE === 'lec') {
     report.lec = await runLec(browser, { base: BASE })
   }

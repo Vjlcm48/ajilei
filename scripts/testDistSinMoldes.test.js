@@ -93,6 +93,12 @@ const PROHIBIDAS = [
   // TUT-1 tanda 6 · 6-b · la caja del registro de los capítulos (`VITE_TUT_DIAG`, del STOP-T de
   // la tanda 5 al de la 6) salió del código: su id no vuelve a producción.
   'tut-diag',
+  // NOC-1 · Fase 1-L · el mando `?noc=` de la lámina (`src/dev/montarLaminaNoc.jsx`, su
+  // enganche de `main.jsx` y la siembra de la victoria de `useSesion`). SE BORRA EN LA TANDA
+  // con el mando; las huellas se quedan prohibidas para que no vuelva.
+  'ajilei:lamina-noc',
+  'vic-noche',
+  'mesa-noche',
 ]
 
 // TUT-1 tanda 1 · las otras seis marcas que la lámina buscó en `dist/`: las de la capa, la

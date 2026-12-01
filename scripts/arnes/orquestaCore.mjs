@@ -53,6 +53,8 @@ const SUELTOS_DSK = Object.freeze({
   b1: 15, p1: 15, p2: 15, r1: 15, r2: 15, o1: 15, f1: 25, z1: 15, o2: 15, a2: 22, u1: 23,
   'menu-movil': 15, u2: 15, u3: 15, vc: 15, msg: 25, tapetes: 15, vuelo: 29, luz: 29, rev: 15, rec: 25, congelado: 15,
   saldo: 15, mesaia: 15, revive: 15, constancia: 15, video: 15, tam: 15, webkit: 20,
+  // NOC-1 T1 · la Noche: la franja en 4173 y la mesa y la victoria en 5173.
+  noc: 10,
 })
 
 /** Modos de `diagPUE` en `completo`. `todo` lleva dentro lo que no entra por su nombre. */

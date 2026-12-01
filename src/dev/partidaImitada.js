@@ -58,7 +58,7 @@ function mulberry32(s) {
 
 // ── La mesa de guion ────────────────────────────────────────────────────────
 
-function nuevaMesa({ n, asiento, nombres, ahora, saldo = SALDO_LAMINA, ritmo = 'normal' }) {
+function nuevaMesa({ n, asiento, nombres, ahora, saldo = SALDO_LAMINA, ritmo = 'normal', noche = false }) {
   const sillas = Array.from({ length: n }, (_, i) => ({
     asiento: i, uid: `imitado-${i}`, nombre: nombres === 'largo' ? NOMBRE_LARGO : NOMBRES[i],
   }))
@@ -70,6 +70,9 @@ function nuevaMesa({ n, asiento, nombres, ahora, saldo = SALDO_LAMINA, ritmo = '
     muerta: false,
     // v1.3-b · el saldo de cada asiento, el que la función leería con `leer_partida`.
     saldos: Array.from({ length: n }, (_, i) => (i === asiento ? saldo : SALDO_RIVAL)),
+    // NOC-1 · el `noche_min` que la función leería con `leer_partida` (Contrato v1.7): con
+    // `noche`, 2, y el árbitro congela cada mano como de Noche al barajar; sin él, null.
+    nocheMin: noche ? 2 : null,
     e: crearPartida({ apuesta: APUESTA, entrada: 'corta', ritmo }, sillas, ahora),
   }
 }
@@ -81,7 +84,7 @@ function cobrarRecargas(m, efectos) {
 
 function intenta(m, i, accion, campos = {}) {
   const peticion = { uid: `imitado-${i}`, version: m.e.version, accion, ...campos }
-  const r = aplicarAccion(m.e, peticion, { ahora: m.t, saldos: m.saldos })
+  const r = aplicarAccion(m.e, peticion, { ahora: m.t, saldos: m.saldos, nocheMin: m.nocheMin })
   if (r.respuesta.ok) {
     m.e = r.estado
     cobrarRecargas(m, r.efectos)
@@ -398,6 +401,28 @@ for (const e of Object.values(ESCENAS_LM2)) {
   if (e.enPasos) e.jugar = (m) => { e.antes(m); hasta(m, (x) => e.enPasos.llega(x, m), e.enPasos.guion) }
 }
 
+// ── NOC-1 · La victoria vista desde la mesa ─────────────────────────────────
+// `final-todas` llega a la victoria de una vez: la mesa no ve el pago de ninguna mano y la
+// sesión sale en 0. `final-paso` es la misma partida (los rivales con una sola apuesta, que
+// pierden contra ti) jugada paso a paso CON LA MESA MONTADA (`enPasos`): la mesa ve el pago
+// y la sesión anota la mano como la de verdad (`finDeMano` → `puntosDeMano`). Con `noc=mano`
+// es la cadena de la victoria de Noche entera (`diagDSK noc`, noc-victoria y noc-sin).
+const ESCENAS_NOC = {
+  'final-paso': {
+    maximo: 2,   // la mesa de T3 del túnel; con más, la partida a 150 ms por paso no cabe en la vara
+    antes: (m) => m.e.asientos.forEach((_a, i) => { if (i !== m.yo) pila(m, i, APUESTA) }),
+    enPasos: {
+      guion: {},
+      llega: (e, m) => {
+        if (!partidaTerminada(e)) return false
+        exige(e.motor.players.every((p, i) => i === m.yo || p.chips === 0))
+        return true
+      },
+    },
+  },
+}
+for (const e of Object.values(ESCENAS_NOC)) e.jugar = (m) => { e.antes(m); hasta(m, (x) => e.enPasos.llega(x, m), e.enPasos.guion) }
+
 // ── L-M 3 · Entre una mano y otra ───────────────────────────────────────────
 // Ficha AJILEI_MES-PvP_LM-3_v1.0.md. Árbitro v1.3-b: la recarga PvP ya es del árbitro real (la
 // oferta, sentado fuera, el pedido, la retención de 15 s): el imitado solo le pasa los saldos y
@@ -591,6 +616,7 @@ const ESCENAS = {
   },
   ...ESCENAS_LM2,
   ...ESCENAS_LM3,
+  ...ESCENAS_NOC,
   // Un rival entra con una sola apuesta, la pierde y sale; la mesa sigue. Con dos no cabe:
   // quedaría un solo vivo y la partida terminaría.
   'aviso-salida': {
@@ -618,6 +644,10 @@ export function crearPartidaImitada({
   escena, n = 2, asiento = 0, nombres = null, semilla = 1, ahora = Date.now, vivo = false, corte = null, momento = null,
   msj = null, msjMs = 1200, abierta = null, premium = null, saldo = null, lento = null,
   ritmo = 'normal', desc = null, descyo = null, tarde = null, retira = null,
+  // NOC-1 · `noche`: las manos de la escena son de Noche. No se pinta encima de la vista: el
+  // árbitro la congela al barajar con el `nocheMin` que se le pasa (v1.7). Sin el mando, la
+  // vista trae `noche: false`, como la de producción fuera de la Noche.
+  noche = false,
 }) {
   if (!ESCENAS[escena]) throw new Error(`MES-PvP 2 · escena desconocida: ${escena}`)
   if (!escenaCabeEn(escena, n)) throw new Error(`MES-PvP 2 · «${escena}» no cabe en una mesa de ${n}`)
@@ -631,7 +661,7 @@ export function crearPartidaImitada({
   for (let s = semilla; s < semilla + TOPE_SEMILLAS && !m; s++) {
     rng = mulberry32(s)
     setRng(rng)
-    const intento = nuevaMesa({ n, asiento, nombres, ahora: ahora(), saldo: saldoPropio, ritmo })
+    const intento = nuevaMesa({ n, asiento, nombres, ahora: ahora(), saldo: saldoPropio, ritmo, noche })
     try {
       ESCENAS[escena].jugar(intento)
       m = intento
@@ -650,7 +680,7 @@ export function crearPartidaImitada({
   if (vivo && deLamina) {
     rng = mulberry32(semillaBuena)
     setRng(rng)
-    m = nuevaMesa({ n, asiento, nombres, ahora: ahora(), saldo: saldoPropio, ritmo })
+    m = nuevaMesa({ n, asiento, nombres, ahora: ahora(), saldo: saldoPropio, ritmo, noche })
     guionVivo = ESCENAS[escena].guion?.(m) ?? {}
     resetRng()
   }
@@ -661,7 +691,7 @@ export function crearPartidaImitada({
   if (golpe || enPasos) {
     rng = mulberry32(semillaBuena)
     setRng(rng)
-    m = nuevaMesa({ n, asiento, nombres, ahora: ahora(), saldo: saldoPropio, ritmo })
+    m = nuevaMesa({ n, asiento, nombres, ahora: ahora(), saldo: saldoPropio, ritmo, noche })
     ESCENAS[escena].antes(m)
     resetRng()
   }
@@ -947,7 +977,7 @@ export function crearPartidaImitada({
         return { ok: false, motivo: MOTIVOS.PARTIDA_TERMINADA, version: m.e.version, ahora: m.t }
       }
       m.t = Math.max(m.t, ahora() + foto.desfase)
-      const r = aplicarAccion(m.e, { uid: `imitado-${asiento}`, version: foto.version, accion, ...campos }, { ahora: m.t, saldos: m.saldos })
+      const r = aplicarAccion(m.e, { uid: `imitado-${asiento}`, version: foto.version, accion, ...campos }, { ahora: m.t, saldos: m.saldos, nocheMin: m.nocheMin })
       m.e = r.estado
       cobrarRecargas(m, r.efectos)
       poner(r.respuesta.ok ? {} : { rechazo: { accion, motivo: r.respuesta.motivo } })
@@ -1003,5 +1033,7 @@ export function leerMandoPvP(search = globalThis.location?.search ?? '') {
     ritmo: q.get('ritmo') === 'rapido' ? 'rapido' : 'normal', desc: entero('desc'), descyo: entero('descyo'), tarde: entero('tarde'),
     // 7a · `retira=<k>`: el asiento real k se retira en `BET_1` (en vivo).
     retira: entero('retira'),
+    // NOC-1 · `noc=mano`: todas las manos de la escena son de Noche (el árbitro con `nocheMin` 2).
+    ...(q.get('noc') === 'mano' ? { noche: true } : {}),
   }
 }

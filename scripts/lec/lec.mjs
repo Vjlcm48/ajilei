@@ -62,6 +62,12 @@ export const LEC_PISOS = Object.freeze({
   '.game-table-screen .game-message:not(.msg-action):not(:has(> .voz2-texto))': { T3: 10, T6: 18.2 },
   '.game-table-screen .game-message:not(.msg-action):has(> .voz2-texto)': { T3: 11, T6: 19.5 },
   '.game-table-screen .comodin-note': { T1: 9, T6: 14.3 },
+  // NOC-1 T1 (2026-11-30): la franja del lobby, la pastilla de la mesa y el sello de la victoria,
+  // con la cifra de la ficha (§C.4); sellados tras ver la comprobación en rojo con 99 (medido:
+  // franja 11 · 11,7 · 11; pastilla 10,5 y 13,65 en T6; sello 11 y 14,3 en T6).
+  '.lobby .noc-franja': { T1: 11, T2: 11, T3: 11 },
+  '.game-table-screen .noc-pastilla': { T1: 10.5, T2: 10.5, T3: 10.5, T6: 10.5 },
+  '.cel-detalle .noc-sello': { T1: 11, T2: 11, T3: 11, T6: 11 },
 })
 
 // Lo que no subió (ficha §0), con su cifra de hoy: bajar de ella también es rojo, y es lo
@@ -144,8 +150,17 @@ async function pantallas(page, base, tam, inyecta, alPaso) {
       for (let i = 1; i < Math.min(pest, 4); i++) { await page.evaluate((k) => document.querySelectorAll('[role=tab]')[k]?.click(), i); await quieto(400); await alPaso(`${nom} ${i}`) }
     }
     for (const e of SAL) { await ir(`${base}/?sal=${e}`, '.sal'); await quieto(900); await alPaso(`sal ${e}`) }
+    // NOC-1 T1 · la franja de la Noche, en su tramo más largo de los de dentro (`?noc=`, bypass).
+    await ir(`${base}/?noc=dentro`, 'main.lobby .noc-franja'); await quieto(500); await alPaso('lobby noche')
   }
   for (const [e, n] of MESA) { await ir(`${base}/?pvp=${e}&n=${n}`, '[data-clavada]'); await quieto(800); await alPaso(`mesa ${n} ${e}`) }
+  // NOC-1 T1 · la Noche: la pastilla en una mano de Noche y el sello de la victoria (`final-paso`,
+  // la partida jugada delante de la mesa, que tarda unos segundos en llegar).
+  await ir(`${base}/?pvp=turno-propio&n=2&noc=mano`, '.noc-pastilla'); await quieto(800); await alPaso('mesa 2 noche')
+  await page.goto(`${base}/?pvp=final-paso&n=2&noc=mano`, { waitUntil: 'networkidle' })
+  await page.waitForSelector('.cel-detalle .noc-sello', { timeout: 40000 }); if (inyecta) await page.addStyleTag({ content: inyecta })
+  await page.mouse.click(2, 2)   // sin audio la coreografía no avanza: el toque la lleva a `fin`
+  await quieto(1500); await alPaso('victoria noche')
 }
 
 export async function runLec(browser, { base }) {

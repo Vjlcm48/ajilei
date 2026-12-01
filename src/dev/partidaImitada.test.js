@@ -43,6 +43,10 @@ const ESPERADO = {
   'final-cero': ['final', (v) => v.phase === 'GAME_OVER' && propio(v).cobrado === 1500 && v.handCount === 0],
   'final-todas': ['final', (v) => v.phase === 'GAME_OVER' && propio(v).cobrado > 1500
     && v.players.every((p, i) => i === v.asiento || (p.eliminated && !p.abandonado))],
+  // NOC-1 · la misma partida que `final-todas`, jugada con la mesa montada (`enPasos`): llega
+  // al sorteo sin empezar, con los rivales en una sola apuesta; el resto lo ve la mesa.
+  'final-paso': ['sorteo', (v) => v.sorteo.etapa === 'barajado' && v.sorteo.ronda === 1 && v.handCount === 0
+    && v.players.every((p, i) => i === v.asiento || p.chips === 100)],
   muerta: ['muerta', (v) => v.phase === 'BET_1' && v.activePlayerIndex !== v.asiento],
   'aviso-salida': ['mesa', (v) => clase(v) === 'aviso_salida' && v.players.some((p, i) => i !== v.asiento && p.eliminated) && v.players.filter((p) => !p.eliminated).length >= 2],
   // L-M 1 · el sorteo sobre la mesa (lámina): cada escena congelada, desde cada asiento.
@@ -91,7 +95,7 @@ const mesasDe = (escena) => [2, 3, 4, 5].filter((n) => escenaCabeEn(escena, n))
 describe('MES-PvP 2 · las escenas', () => {
   it('la lista es la del §I.2, con `reposicion` y `aviso-salida`, `descarte-propio` (MES-PvP 3) y los tres fines de la 3-A', () => {
     expect([...ESCENAS_PVP].sort()).toEqual(Object.keys(ESPERADO).sort())
-    expect(ESCENAS_PVP).toHaveLength(57)
+    expect(ESCENAS_PVP).toHaveLength(58)   // NOC-1 · + `final-paso`
     expect(mesasDe('abandono')).toEqual([3, 4, 5])
     expect(mesasDe('aviso-salida')).toEqual([3, 4, 5])
     expect(mesasDe('sorteo-empate-3')).toEqual([3, 4, 5])
