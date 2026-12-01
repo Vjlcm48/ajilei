@@ -54,9 +54,12 @@ export function ajileiDe(cards, handRules) {
  *                     que `niveles.js` prohíbe, porque no recuenta asientos.
  *   extra             0 · 1 · 2 por AJILEI 0 · 51 · 52.
  */
-export function puntosDeMano({ origen, nivel, sentados, ajilei = 0 }) {
+export function puntosDeMano({ origen, nivel, sentados, ajilei = 0, noche = false }) {
   const base = origen === 'humanos' ? sentados + 3 : puntosDe(nivel)
   const extra = EXTRA_AJILEI[ajilei] ?? 0
+  // NOC-1 · la Noche dobla la mano COMPLETA (tabla + extra), solo entre personas: es el
+  // espejo del `check` del libro (`noche = puntos_base + extra`). Contra las IAS no existe.
+  if (noche && origen === 'humanos') return { base, extra, noche: base + extra, total: 2 * (base + extra) }
   return { base, extra, total: base + extra }
 }
 
@@ -67,6 +70,6 @@ export function puntosDeMano({ origen, nivel, sentados, ajilei = 0 }) {
  */
 export function puntosDelFin({ fin, nivel, contraHumanos = false }) {
   return fin
-    ? puntosDeMano({ origen: contraHumanos ? 'humanos' : 'ias', nivel, sentados: fin.vivos, ajilei: fin.ajilei }).total
+    ? puntosDeMano({ origen: contraHumanos ? 'humanos' : 'ias', nivel, sentados: fin.vivos, ajilei: fin.ajilei, noche: !!fin.noche }).total
     : 0
 }

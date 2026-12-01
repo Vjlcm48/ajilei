@@ -29,10 +29,13 @@ export function sesionInicial() {
 // RNK-1b · `puntos` y `ajilei` llegan ya calculados del MISMO fin de mano que
 // viaja al servidor (`finDeMano` → `puntosDeMano`, en `GameTable`): la sesión
 // suma, no decide. Sólo cuentan en una mano ganada, como en el libro (§2.1).
-export function anotarMano(sesion, { handCount, gano, puntos = 0, ajilei = 0, score }) {
+export function anotarMano(sesion, { handCount, gano, puntos = 0, ajilei = 0, noche = false, score }) {
   if (sesion.ultimaManoContada === handCount) return sesion
   const mejor = mejorDe(sesion.mejorMano, score)
+  // NOC-1 · cuántas manos ganadas fueron de Noche: la nota «Noche ×2» de la victoria.
+  const manosNoche = (sesion.manosNoche ?? 0) + (gano && noche ? 1 : 0)
   return {
+    ...(manosNoche > 0 ? { manosNoche } : {}),
     manosJugadas: sesion.manosJugadas + 1,
     manosGanadas: sesion.manosGanadas + (gano ? 1 : 0),
     puntos: sesion.puntos + (gano ? puntos : 0),

@@ -220,6 +220,8 @@ export function crearBanco({
   constancia = null, pais = null,
   // RNK-2 · la ventana de la semana; `diagDSK rnk` la acerca al cierre para `rnk-cierra`.
   semanaDe = semanaChicagoSQL,
+  // NOC-1 · la fila de `noche_estado()` en ms (`() => fila`), o null: el interruptor apagado.
+  noche = null,
 } = {}) {
   const nace = ahora()
   const b = {
@@ -1032,6 +1034,17 @@ export function crearBanco({
     return { estado: 'pagado', monto, tramo, saldo: b.saldo }
   }
 
+  // ── NOC-1 · `noche_estado()`: lo que lee la franja del lobby ──────────────
+  // La ventana la calcula el servidor (INV-92); aquí no se calcula: el mando la da hecha
+  // (`dev/nocheImitada.js`). Sin mando, la de producción al nacer: apagada, todo nulo
+  // salvo `ahora`. UNA fila, como PostgREST con `returns table`.
+  let filaNoche = noche
+  function nocheEstado() {
+    const f = filaNoche?.() ?? { activa: false, desde: null, hasta: null, proxima_desde: null, ahora: ahora() }
+    const t = (ms) => (ms === null || ms === undefined ? null : iso(ms))
+    return [{ activa: f.activa === true, desde: t(f.desde), hasta: t(f.hasta), proxima_desde: t(f.proxima_desde), ahora: t(f.ahora) }]
+  }
+
   const RPC = {
     mi_billetera: () => b.saldo,
     marcar_ingreso: marcarIngreso,
@@ -1060,6 +1073,7 @@ export function crearBanco({
     elegir_tono: elegirTono,
     mi_inventario: miInventario,
     premio_guiada_estado: premioGuiadaEstado,
+    noche_estado: nocheEstado,
     cobrar_guiada: cobrarGuiada,
   }
 
@@ -1084,6 +1098,8 @@ export function crearBanco({
     nombreCambiadoHace(ms) { b.perfil.cambiadoEn = ahora() - ms },
     /** Mando del bypass: `nombre_libre` y el `update` contestan 'ocupado', 'vedado' o 'libre' (null = lo que diga el banco). */
     forzarNombre(que) { b.perfil.forzar = que },
+    /** NOC-1 · Mando del bypass y del arnés: la fila de `noche_estado()` (`() => fila` en ms, o null = apagada). */
+    fijarNoche(f) { filaNoche = f },
     get perfil() { return { ...filaPerfil(), nombre_cambiado_en: b.perfil.cambiadoEn === null ? null : iso(b.perfil.cambiadoEn) } },
     // ── CFG-1 1d · el cambio de correo ─────────────────────────────────────
     correoUsuario: usuarioAuth,

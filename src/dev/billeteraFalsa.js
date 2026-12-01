@@ -53,6 +53,7 @@ import { crearBanco, VIDEO_MINIMO_S_SQL, diaChicagoSQL, sumarDias } from './banc
 import { sembradosRanking, PUNTOS_DEL_BYPASS, SEMANA_DEL_BYPASS } from './sembradosRanking'
 import { siembraAPU, entradaSembradaAPU, videoSembradoAPU } from './siembraAPU'
 import { AJILEI_CONFIG } from '../config/ajileiConfig'
+import { ESTADOS_NOC } from './nocheImitada'
 
 // La huella que busca la guardia sobre `dist/`. Si algún día aparece en el
 // bundle de producción, la puerta se ha roto.
@@ -156,6 +157,23 @@ export function simulacionVideo() {
   const b = bancoDelBypass()
   if (!b) return null
   return crearVideoApi(b)
+}
+
+/**
+ * NOC-1 · el CLIENTE de `noche_estado()` del bypass (el banco imitado), o `null` fuera de
+ * desarrollo con bypass. Lo envuelve `crearNocheApi` dentro del trozo de la franja: este
+ * archivo no importa `lib/nocheApi` (la entrada no lo arrastra). El mando `?noc=<estado>`
+ * (`dev/nocheImitada.js`: lejos, manana, horas, minutos, ya, dentro, cierra, forzada,
+ * despues, apagada) fija la fila; sin mando, apagada, como en producción al nacer.
+ */
+export function clienteNocheImitado() {
+  if (!import.meta.env.DEV) return null
+  const b = bancoDelBypass()
+  if (!b) return null
+  let estado
+  try { estado = new URLSearchParams(window.location.search).get('noc') } catch { estado = null }
+  b.fijarNoche(ESTADOS_NOC[estado] ?? null)
+  return b
 }
 
 /** RNK-1c · los rankings contra el banco imitado, o `null` fuera de desarrollo con bypass. */

@@ -29,7 +29,7 @@ export function useSesion({ phase, handCount, fin, puntos, humanScore, enPayout 
     faseAnteriorRef.current = phase
     if (antes === phase) return
     if (!enPayout || !fin) return
-    anotar({ handCount, gano: fin.ganoHumano, puntos, ajilei: fin.ajilei, score: humanScore })
+    anotar({ handCount, gano: fin.ganoHumano, puntos, ajilei: fin.ajilei, noche: !!fin.noche, score: humanScore })
   }, [phase, enPayout, handCount, fin, puntos, humanScore])
 
   return sesion

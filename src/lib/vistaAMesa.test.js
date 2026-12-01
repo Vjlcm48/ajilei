@@ -300,3 +300,40 @@ describe('MES-PvP 2 · estadoDeAsiento: uno solo, en este orden', () => {
     expect(estadoDeAsiento({ ultima }).texto).toBe(texto)
   })
 })
+
+// NOC-1 · T1 §C.3 · la marca de la mano de Noche: la congela el árbitro al barajar (v1.7) y el
+// adaptador la pasa a la mesa tal cual; sin ella, la mesa no lleva `noche` y la cadena de la
+// victoria (`finDeMano` → `puntosDeMano`) cuenta la mano como siempre.
+describe('NOC-1 · la marca de Noche llega a la mesa', () => {
+  function hastaLaPrimeraMano(nocheMin) {
+    setRng(semilla(7))
+    const azar = semilla(7002)
+    let e = crearPartida({ apuesta: 100, entrada: 'corta', ritmo: 'normal' }, SILLAS.slice(0, 2), 0)
+    let ahora = 0
+    for (let pasos = 0; e.motor.handCount < 1 || e.sorteo.etapa !== ETAPAS.CERRADO; pasos++) {
+      expect(pasos, 'no llega a la primera mano').toBeLessThan(20000)
+      const peticion = accionAlAzar(e, azar)
+      if (peticion.accion === 'abandonar') continue
+      if (peticion.accion === 'reclamar_vencimiento') ahora = Math.max(ahora, e.vencimiento.hora)
+      const r = aplicarAccion(e, peticion, { ahora, nocheMin })
+      if (r.respuesta.ok) e = r.estado
+    }
+    return e
+  }
+
+  it('una mano de Noche: la vista dice `noche: true` y la mesa también, desde cada asiento', () => {
+    const e = hastaLaPrimeraMano(2)
+    for (const a of [0, 1]) {
+      const vista = JSON.parse(JSON.stringify(vistaDe(e, a)))
+      expect(vista.noche).toBe(true)
+      expect(vistaAMesa(vista, null, SALA).noche).toBe(true)
+    }
+  })
+
+  it('fuera de la Noche: la vista dice `noche: false` y la mesa no lleva la marca', () => {
+    const e = hastaLaPrimeraMano(null)
+    const vista = JSON.parse(JSON.stringify(vistaDe(e, 0)))
+    expect(vista.noche).toBe(false)
+    expect('noche' in vistaAMesa(vista, null, SALA)).toBe(false)
+  })
+})

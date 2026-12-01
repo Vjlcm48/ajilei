@@ -130,6 +130,8 @@ export function vistaAMesa(vista, previa, sala) {
     pieIndex: rotar(vista.pieIndex),
     handRules: vista.handRules,
     handCount: vista.handCount,
+    // NOC-1 · la marca de Noche de la mano, congelada al barajar por el árbitro.
+    ...(vista.noche ? { noche: true } : {}),
     winner: enPago ? rotar(vista.resultado.ganador) : enFin && ganadorDelFin >= 0 ? ganadorDelFin : null,
     vencimiento: vista.vencimiento,
     // MES-PvP 3 · las esperas de animación que la mesa pinta: el barajado y la reposición.

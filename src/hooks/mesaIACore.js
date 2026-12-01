@@ -191,6 +191,8 @@ export function finDeMano(state) {
     ganoHumano,
     mano: state.handCount,
     ajilei: ganoHumano ? ajileiDe(state.players[0]?.cards, state.handRules) : 0,
+    // NOC-1 · la marca de la mano de Noche (solo entre personas: la trae la vista).
+    ...(state.noche ? { noche: true } : {}),
   }
 }
 
