@@ -10,6 +10,8 @@
 // (`{ ahora, saldos }`) y nunca se guarda. Si el saldo bajó entre la lectura y la escritura,
 // `aplicar_efectos` lanza `saldo_insuficiente`, la jugada entera se deshace y se repite UNA vez con
 // saldos frescos: el árbitro cancela entonces la recarga con `'saldo'`.
+// v1.7 · la Noche: `leer_partida` trae `noche_min`, que va al árbitro con la hora y el saldo
+// (`{ ahora, saldos, nocheMin }`) y tampoco se guarda. El árbitro congela `manoNoche` al barajar.
 //
 // UNA VERSIÓN POR LLAMADA. `guardar_jugada` solo admite un estado con la versión leída
 // + 1, y `abandonarPorServidor` y `aplicarAccion` suben una cada uno. Si en la misma
@@ -172,7 +174,8 @@ function aplicarAbandonos(estado, { uid }, abandonos, reloj) {
 // El cliente dice qué versión cree vigente, y esa es la leída: los abandonos que se
 // aplican aquí no se la pueden dejar vieja.
 function jugar(fila, peticion, { ahora, azar }) {
-  const reloj = { ahora: ahora(), saldos: fila.saldos ?? null }
+  // v1.7 · `noche_min` (NOC-1): el árbitro lo compara con los sentados al barajar. Nulo: no es Noche.
+  const reloj = { ahora: ahora(), saldos: fila.saldos ?? null, nocheMin: fila.noche_min ?? null }
   setRng(azar)
   const previo = aplicarAbandonos(fila.estado, peticion, fila.abandonos, reloj)
   const version = peticion.version === fila.version ? previo.estado.version : null

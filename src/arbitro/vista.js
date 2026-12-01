@@ -115,6 +115,8 @@ export function vistaDe(estado, asiento) {
     pieIndex: abierto ? null : motor.pieIndex,
     handRules: motor.handRules,
     handCount: motor.handCount,
+    // v1.7 (NOC-1) · la mano se barajó en la Noche: lo congeló `empezarMano` (D-6).
+    noche: !!estado.manoNoche,
     vencimiento,
     descarte: {
       yaDescartaron: descarte.flatMap((d, i) => (d === null ? [] : [i])),

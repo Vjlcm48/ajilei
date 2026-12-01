@@ -91,6 +91,8 @@ export function vistaProvisional({ sillas, apuesta, entrada = 'corta' }) {
     pieIndex: null,
     handRules: makeHandRules(n),
     handCount: 0,
+    // v1.7 (NOC-1) · antes de la primera mano no hay Noche: la congela el árbitro al barajar.
+    noche: false,
     vencimiento: null,
     descarte: { yaDescartaron: [], cuantas: null },
     sorteo: { ronda: 1, etapa: 'barajado', participan: todos, posiciones: [], yaEligieron: [], elegidas: todos.map(() => null), rondas: [] },

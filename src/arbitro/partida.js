@@ -40,6 +40,10 @@
 //     rotación lo salta) y conserva su residuo: `empezarMano` no lo liquida y `sentados()` lo cuenta
 //     (R2). La vista lo publica `eliminated: false`, `folded: true` y sin cartas.
 //   · El saldo no está en el estado: llega con la llamada (`{ ahora, saldos }`) y nunca se guarda.
+//
+// v1.7 (NOC-1 · la Noche): `nocheMin` llega con la llamada como el saldo (de `leer_partida`) y
+//   tampoco se guarda. `empezarMano` congela `estado.manoNoche` = los sentados de la mano llegan a
+//   `nocheMin`; la vista lo publica como `noche` y `mano_cerrada` lo lleva al libro.
 //   · El dinero: pilas + pozo + cobrado es constante MÁS lo recargado. Cada recarga emite el efecto
 //     `recarga { asiento, monto, mano }`, que la base aplica después de `mano_cerrada` con la clave
 //     `recarga_pvp:<sala>:<uid>:<mano>`: un asiento recarga a lo sumo una vez por pausa.
@@ -239,6 +243,9 @@ function cerrarMano(estado, ahora) {
     sentados: motor.handRules.ruleN,
     ajilei: ajileiDe(motor.players[ganador].cards, motor.handRules),
     pilas: liquidado.motor.players.map((p) => p.chips),
+    // v1.7 (NOC-1) · la Noche se congeló al barajar: una mano repartida a las 19:59 es de Noche
+    // aunque cierre a las 20:01, y la ventana que cierra a mitad de mano no se la quita.
+    noche: !!estado.manoNoche,
   }
   // v1.3 · las pilas del cierre van sin la recarga: el efecto `recarga` la suma después.
   const { estado: recargado, efectos: recargas } = resolverPedidos(liquidado)
@@ -294,7 +301,7 @@ function empezarMano(estado, motorPrevio, ahora) {
   if (motor.phase === PHASES.GAME_OVER) {
     const { estado: fin, efectos } = liquidar(base, () => true)
     return {
-      estado: { ...fin, vencimiento: null },
+      estado: { ...fin, vencimiento: null, manoNoche: false },
       efectos: [...efectos, { tipo: 'partida_terminada', ganador: motor.winner }],
     }
   }
@@ -305,7 +312,11 @@ function empezarMano(estado, motorPrevio, ahora) {
   const vencimiento = salenAhora
     ? en(CLASES.AVISO_SALIDA, ahora + ESPERA_AVISO_SALIDA_MS)
     : en(CLASES.BARAJADO, ahora + ESPERA_BARAJADO_MS)
-  return { estado: { ...conEliminados, vencimiento }, efectos }
+  // v1.7 (NOC-1, D-6) · la Noche se decide AL BARAJAR, con el `nocheMin` que la función leyó de
+  // `leer_partida` en esta llamada (nulo: no es Noche). Se guarda en el estado: la reconexión y
+  // el cierre la leen de ahí, aunque la ventana ya haya cerrado.
+  const manoNoche = estado.nocheMin != null && motor.handRules.ruleN >= estado.nocheMin
+  return { estado: { ...conEliminados, vencimiento, manoNoche }, efectos }
 }
 
 // ── La pausa de anuncio ─────────────────────────────────────────────────────
@@ -774,12 +785,18 @@ const MANEJADORES = {
   anular_recarga: anularRecarga,
 }
 
-// El saldo leído entra con la llamada y sale antes de guardar: el estado nunca lo lleva.
-const conSaldos = (estado, saldos) => (saldos ? { ...estado, saldos } : estado)
+// El saldo leído y (v1.7) el `nocheMin` de `leer_partida` entran con la llamada y salen antes
+// de guardar: el estado nunca los lleva. Lo que sí se guarda es `manoNoche`, que `empezarMano`
+// congela al barajar con ese `nocheMin` (D-6).
+const conSaldos = (estado, saldos, nocheMin = null) => {
+  const conS = saldos ? { ...estado, saldos } : estado
+  return nocheMin != null ? { ...conS, nocheMin } : conS
+}
 function sinSaldos(hecho) {
-  if (!('saldos' in hecho.estado)) return hecho
+  if (!('saldos' in hecho.estado) && !('nocheMin' in hecho.estado)) return hecho
   const estado = { ...hecho.estado }
   delete estado.saldos
+  delete estado.nocheMin
   return { ...hecho, estado }
 }
 
@@ -796,10 +813,11 @@ function cuentaACero(hecho, asiento) {
  *
  * @param {object} estado el de `crearPartida`, o el que devolvió la llamada anterior
  * @param {{ uid: string|null, version: number, accion: string }} peticion y los campos de cada acción
- * @param {{ ahora: number, saldos?: number[] }} reloj la hora del servidor, en ms, y (v1.3) el saldo
- *   de cada asiento según `leer_partida`, para la recarga. No se guarda.
+ * @param {{ ahora: number, saldos?: number[], nocheMin?: number|null }} reloj la hora del servidor, en ms,
+ *   (v1.3) el saldo de cada asiento según `leer_partida`, para la recarga, y (v1.7) `nocheMin`, el
+ *   mínimo de sentados para que la mano que se baraje sea de Noche (nulo: no lo es). No se guardan.
  */
-export function aplicarAccion(estado, peticion, { ahora, saldos = null }) {
+export function aplicarAccion(estado, peticion, { ahora, saldos = null, nocheMin = null }) {
   const { uid, version, accion } = peticion
   if (!uid) return rechazo(estado, M.NO_AUTENTICADO)
   const asiento = estado.asientos.findIndex((a) => a.uid === uid)
@@ -809,7 +827,7 @@ export function aplicarAccion(estado, peticion, { ahora, saldos = null }) {
   if (!SIMULTANEAS.includes(accion) && version !== estado.version) return rechazo(estado, M.VERSION_VIEJA)
   if (!ACCIONES_ARBITRO.includes(accion)) return rechazo(estado, M.DESCONOCIDA)
 
-  const hecho = MANEJADORES[accion](conSaldos(estado, saldos), asiento, peticion, ahora)
+  const hecho = MANEJADORES[accion](conSaldos(estado, saldos, nocheMin), asiento, peticion, ahora)
   if (typeof hecho === 'string') return rechazo(estado, hecho)
   return confirmar(sinSaldos(PROPIAS.includes(accion) ? cuentaACero(hecho, asiento) : hecho))
 }
@@ -818,12 +836,12 @@ export function aplicarAccion(estado, peticion, { ahora, saldos = null }) {
  * El abandono por la regla de una partida por cuenta (§7). Lo marca el servidor, sin
  * versión del cliente, así que no puede chocar con ella.
  */
-export function abandonarPorServidor(estado, uid, { ahora, saldos = null }) {
+export function abandonarPorServidor(estado, uid, { ahora, saldos = null, nocheMin = null }) {
   const asiento = estado.asientos.findIndex((a) => a.uid === uid)
   if (asiento < 0) return rechazo(estado, M.NO_ES_DE_ESTA_MESA)
   if (partidaTerminada(estado)) return rechazo(estado, M.PARTIDA_TERMINADA)
   if (estado.asientos[asiento].abandonado) return rechazo(estado, M.ASIENTO_ABANDONADO)
-  return confirmar(sinSaldos(marcarAbandono(conSaldos(estado, saldos), asiento, ahora)))
+  return confirmar(sinSaldos(marcarAbandono(conSaldos(estado, saldos, nocheMin), asiento, ahora)))
 }
 
 /**

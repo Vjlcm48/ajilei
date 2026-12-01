@@ -50,7 +50,8 @@ function montar({ n = 2, sala = SALA, sillas = SILLAS.slice(0, n), sinPartida = 
     b.orden.push(nombre)
     // v1.3 · con el saldo de cada asiento, como `leer_partida` de la segunda migración.
     if (nombre === 'leer_partida') {
-      return b.fila ? [{ ...b.fila, abandonos: b.abandonos, saldos: b.saldos ?? b.fila.estado.asientos.map(() => 5000) }] : []
+      // v1.7 · y `noche_min` (NOC-1): nulo salvo que la prueba ponga `b.nocheMin`.
+      return b.fila ? [{ ...b.fila, abandonos: b.abandonos, saldos: b.saldos ?? b.fila.estado.asientos.map(() => 5000), noche_min: b.nocheMin ?? null }] : []
     }
     if (nombre === 'crear_partida') {
       if (b.fila) return { ok: true, creada: false, version: b.fila.version }
@@ -1075,5 +1076,37 @@ describe('v1.3-b · la recarga en la función', () => {
     expect(r.status).toBe(500)
     expect(m.b.orden.filter((x) => x === 'guardar_jugada')).toHaveLength(2)
     expect(m.b.guardados).toEqual([])
+  })
+})
+
+// Ficha AJILEI_NOC-1_T1_v1.0.md, Tramo B: `noche_min` de `leer_partida` llega al árbitro con la
+// hora y el saldo, la mano se congela al barajar y `nocheMin` nunca se guarda.
+describe('v1.7 · la Noche en la función', () => {
+  const enTurno = (e) => e.motor.phase === 'BET_1' && e.vencimiento?.clase === CLASES.TURNO
+  const enPausa = (e) => e.vencimiento?.clase === CLASES.MANO_SIGUIENTE
+  // `hasta` vacía `guardados`; las llamadas al rpc falso quedan todas.
+  const guardadas = (m) => m.rpc.mock.calls.filter(([n]) => n === 'guardar_jugada').map(([, a]) => a)
+
+  it('noche_min 2: la primera mano es de Noche en el estado y en las vistas; cerrada con la ventana ya cerrada, mano_cerrada lleva noche', async () => {
+    const m = montar({ n: 2 })
+    m.b.nocheMin = 2
+    await hasta(m, enTurno)
+    const { estado } = m.b.fila
+    expect(estado.manoNoche).toBe(true)
+    expect(guardadas(m).at(-1).p_vistas.map((x) => x.vista.noche)).toEqual([true, true])
+    expect(JSON.stringify(guardadas(m).map((g) => g.p_estado))).not.toMatch(/nocheMin/)
+    m.b.nocheMin = null
+    await hasta(m, enPausa)
+    const cierre = guardadas(m).flatMap((g) => g.p_efectos).find((x) => x.tipo === 'mano_cerrada')
+    expect(cierre.noche).toBe(true)
+    await hasta(m, (e) => e.motor.handCount === 2 && enTurno(e))
+    expect(m.b.fila.estado.manoNoche).toBe(false)
+  })
+
+  it('sin noche_min: la mano no es de Noche y la vista lo dice', async () => {
+    const m = montar({ n: 2 })
+    await hasta(m, enTurno)
+    expect(m.b.fila.estado.manoNoche).toBe(false)
+    expect(guardadas(m).at(-1).p_vistas.map((x) => x.vista.noche)).toEqual([false, false])
   })
 })

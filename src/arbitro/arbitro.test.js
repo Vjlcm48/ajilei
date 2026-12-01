@@ -1966,3 +1966,85 @@ describe('v1.3-b · la recarga PvP', () => {
     expect(partidaTerminada(fin.estado)).toBe(true)
   })
 })
+
+// ── NOC-1 · la Noche (Contrato v1.7) ────────────────────────────────────────
+// Ficha AJILEI_NOC-1_T1_v1.0.md, Tramo B. `nocheMin` llega con la llamada, como el saldo; la
+// mano se decide AL BARAJAR (`empezarMano`, D-6) y el estado guarda `manoNoche`.
+describe('NOC-1 · la Noche se congela al barajar (v1.7)', () => {
+  const reclamaCon = (e, nocheMin) => aplicarAccion(
+    e, { uid: 'u0', version: e.version, accion: 'reclamar_vencimiento' }, { ahora: e.vencimiento?.hora ?? 0, nocheMin },
+  ).estado
+  // `hastaLaMano`, con el mismo `nocheMin` en cada llamada (la primera mano nace del sorteo).
+  function hastaLaManoCon(n, nocheMin) {
+    let e = reclamaCon(reclamaCon(crear(n), nocheMin), nocheMin)
+    e = { ...e, sorteo: { ...e.sorteo, cartas: e.sorteo.cartas.map((c, i) => c.map(() => carta(i === 0 ? 12 : 2))) } }
+    e = reclamaCon(e, nocheMin)
+    return reclamaCon(e, nocheMin)
+  }
+  // Cierra la mano por retirada del que tiene el turno, con el reloj que se diga.
+  function cerrarCon(e, nocheMin) {
+    const x = hastaFase(e, PHASES.BET_1)
+    const activo = x.motor.activePlayerIndex
+    return aplicarAccion(x, { uid: `u${activo}`, version: x.version, accion: 'apostar', tipo: 'retirarse' }, { ahora: 5000, nocheMin })
+  }
+  // De la pausa entre manos al barajado de la siguiente.
+  function siguienteManoCon(e, nocheMin) {
+    let x = e
+    const mano = x.motor.handCount
+    for (let i = 0; i < 10 && x.motor.handCount === mano; i++) x = aCero(reclamaCon(x, nocheMin))
+    expect(x.motor.handCount).toBe(mano + 1)
+    return x
+  }
+  const vistas = (e) => e.asientos.map((_, i) => vistaDe(e, i).noche)
+
+  it('mesa de 2 con nocheMin 2: la mano es de Noche en el estado, en las dos vistas y en mano_cerrada', () => {
+    const e = hastaLaManoCon(2, 2)
+    expect(e.manoNoche).toBe(true)
+    expect(vistas(e)).toEqual([true, true])
+    const r = cerrarCon(e, 2)
+    expect(r.efectos.find((x) => x.tipo === 'mano_cerrada').noche).toBe(true)
+  })
+
+  it('la ventana cierra a mitad de mano: la mano conserva la Noche y la siguiente ya no lo es', () => {
+    const e = hastaLaManoCon(2, 2)
+    const r = cerrarCon(e, null)
+    expect(r.estado.manoNoche).toBe(true)
+    expect(r.efectos.find((x) => x.tipo === 'mano_cerrada').noche).toBe(true)
+    const otra = siguienteManoCon(r.estado, null)
+    expect(otra.manoNoche).toBe(false)
+    expect(vistas(otra)).toEqual([false, false])
+    expect(cerrarCon(otra, null).efectos.find((x) => x.tipo === 'mano_cerrada').noche).toBe(false)
+  })
+
+  it('la ventana abre a mitad de mano: esa mano sigue sin Noche y la siguiente sí', () => {
+    const e = hastaLaManoCon(2, null)
+    expect(e.manoNoche).toBe(false)
+    const r = cerrarCon(e, 2)
+    expect(r.efectos.find((x) => x.tipo === 'mano_cerrada').noche).toBe(false)
+    expect(siguienteManoCon(r.estado, 2).manoNoche).toBe(true)
+  })
+
+  it('nocheMin 3 con 2 sentados: no; con 3 sentados: sí', () => {
+    expect(hastaLaManoCon(2, 3).manoNoche).toBe(false)
+    expect(hastaLaManoCon(3, 3).manoNoche).toBe(true)
+  })
+
+  it('sin nocheMin (o la llamada de antes de la v1.7): todo false, y la vista lleva siempre la clave', () => {
+    const e = hastaLaMano(2)
+    expect(e.manoNoche).toBe(false)
+    expect(vistas(e)).toEqual([false, false])
+    expect(vistaDe(crear(2), 0).noche).toBe(false)
+    expect(cerrarCon(e, null).efectos.find((x) => x.tipo === 'mano_cerrada').noche).toBe(false)
+  })
+
+  it('la reconexión la conserva: el estado guardado lleva manoNoche y nunca nocheMin', () => {
+    const guardado = JSON.parse(JSON.stringify(hastaLaManoCon(2, 2)))
+    expect(guardado).not.toHaveProperty('nocheMin')
+    expect(guardado).not.toHaveProperty('saldos')
+    expect(guardado.manoNoche).toBe(true)
+    expect(vistas(guardado)).toEqual([true, true])
+    // El abandono por el servidor tampoco lo deja en el estado.
+    const r = abandonarPorServidor(guardado, 'u1', { ahora: 1, nocheMin: 2 })
+    expect(r.estado).not.toHaveProperty('nocheMin')
+  })
+})

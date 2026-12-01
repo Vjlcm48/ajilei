@@ -1,4 +1,4 @@
-# AJILEI · MOT-1 · Contrato del árbitro · v1.6
+# AJILEI · MOT-1 · Contrato del árbitro · v1.7
 
 - **Normativo de MOT-1.** Las fichas 1b–1f se escriben contra este documento: lo que no esté aquí no se construye.
 - **Base:** `main` en `1f5cb14`. Toda cita `archivo:líneas` es de ese árbol.
@@ -16,6 +16,7 @@
 - **Al día con MES-PvP, sub-tanda 8 (2026-11-14):** v1.5, la del árbitro que se despliega con ella (la función `partida`) y la migración `sub8`. Recoge la **pausa de anuncio** de las Reglas de APU-1 v1.12 §8.6 (después de las manos 7, 15, 22, 30, 37…, hasta 30 s; §6), los **puntos contra humanos encendidos**, **«Mano actual» entre personas**, `partida_asientos.manos` y el **tope de las sentadas** (§7), y cierra las filas de la 7a, la 7b y la 8 (§9). Diseño: el informe de la Fase 0 de la sub-tanda 8 (`docs/reportes/AJILEI_MES-PvP_Sub8_Fase0_Informe_v1.0.md`). Las citas de lo nuevo son del árbol del STOP-C de la 8.
 - **Al día con MES-PvP, sub-tanda 9 (2026-11-15):** sin versión nueva, porque el árbitro no cambia. El §9 cierra `vuelo` sin semilla.
 - **Al día con MED-1a, tanda 1 (2026-11-16):** v1.6, la del árbitro que se despliega con ella (la función `partida`) **después** de la migración `med1a`. La pausa de anuncio se **mide**, sin cambiar: tres efectos sin dinero, `anuncio_inicio`, `anuncio_omitido` y `anuncio_vuelto` (§2 `volver_anuncio`, §6 «Publicidad», §7 «Los efectos de medición»). **Regla nueva: la medición nunca tumba la mesa.** Diseño: el informe de la Fase 0 de MED-1a (`docs/reportes/AJILEI_MED-1a_Fase0_Informe_v1.0.md`, §B.2). Las Reglas de APU-1 no cambian (v1.12). Las citas de lo nuevo son del árbol del STOP-C de la T1.
+- **Al día con NOC-1, tanda T1 (2026-11-30):** v1.7, la del árbitro que se despliega con ella (la función `partida`) **después** de la migración `noc1`. **La Noche de AJILEI:** los sábados de 16:00 a 20:00 de Chicago, las manos entre personas suman el doble en el libro (D-2, D-3). **La mano se decide al barajar** (D-6, G-α): `leer_partida` trae `noche_min` (la ventana la calcula SQL, `noche_ventana`, INV-92), la función se lo pasa al árbitro con la hora y el saldo (`{ ahora, saldos, nocheMin }`, sin guardarlo), y `empezarMano` congela `estado.manoNoche`: los sentados de la mano llegan a `noche_min`. La vista lo publica como `noche` (§4) y `mano_cerrada` lo lleva al libro (§7). Una mano repartida a las 19:59 es de Noche aunque cierre a las 20:01; la que se reparte a las 20:00 ya no. Diseño: el informe de la Fase 0 de NOC-1 (`docs/reportes/AJILEI_NOC-1_Fase0_Informe_v1.0.md`); la Noche entera, en `docs/AJILEI_Noche_v1.0.md`. Las Reglas de APU-1 no cambian. Las citas de lo nuevo son del árbol del STOP-C de la T1.
 
 **Abreviaturas de migraciones** (`supabase/migrations/`):
 
@@ -38,6 +39,7 @@
 | `sub7a` | `20261113150000_mespvp_sub7a_duracion_sala.sql` |
 | `sub8` | `20261114120000_mespvp_sub8_consulta_pvp_manos.sql` |
 | `med1a` | `20261116120000_med1a_eventos.sql` |
+| `noc1` | `20261129160000_noc1_noche.sql` |
 
 ---
 
@@ -296,6 +298,7 @@ La arma `vistaDe(estado, asiento)` en la 1b. Lo que no esté en la primera tabla
 | Fin por retirada de los demás | Ganador, sin cartas de nadie | Sí (`gameEngine.js:198-207`) |
 | `players[i].recarga`, v1.3 | La marca pública de la recarga, de todos: `'decide'` en la pausa entre manos (quebró, o se saltó la mano y decide), `'fuera'` mientras se salta la mano, o `null`. Es lo que pinta «Recargando» y «Fuera de esta mano» | No: árbitro (`vista.js:22-46`) |
 | Sentado fuera, v1.3 | Quien se salta la mano va **`eliminated: false`**, `folded: true` y sin cartas (`numCartas: 0`), aunque el motor lo lleve eliminado. **Obligatorio por el cliente ya publicado**, que con `eliminated` enseña la pantalla final | No: árbitro |
+| `noche`, v1.7 | `true` si la mano en curso (o la que acaba de cerrar) se barajó en la Noche, de todos por igual; `false` si no, también en el sorteo y antes de la primera mano. Se congela al barajar (`empezarMano`) y no cambia hasta el barajado siguiente, aunque la ventana cierre a mitad: es lo que enciende la pastilla «Noche ×2» y dobla la victoria en el cliente. Siempre presente, nunca nulo | No: árbitro (`vista.js`, `estado.manoNoche`) |
 | `recarga`, v1.3, solo el asiento propio | `{ monto, oferta, pedida, cancelada, recargas }`: `monto = entrada − pila`; `oferta`, si decide (quebró o está fuera); `pedida`; `cancelada`, `null` o `{ motivo: 'saldo', mano }`, la mano en que el árbitro canceló un pedido por saldo (la versión no sirve: la función la reescribe cuando aplica abandonos en la misma llamada); `recargas`, la suma recargada, también tras cobrar (la pantalla final la necesita). **El saldo no va en la vista.** Sin recarga en la partida (R-4), `null` (`vista.js:49-61`) | No: árbitro |
 
 ### Lo que no sale nunca del servidor
@@ -581,6 +584,8 @@ Regla de ECO-1, en todos los modos. Todo esto va a la 1d-ii.
 | `ajilei` y `extra` | Los del ganador de la mano. Sin cinco cartas no hay AJILEI, y el 52 exige cinco sentados | Rankings v1.2 `:104-108` |
 | Ganador de la mano | La capa 0, no `state.winner`, que tras el pago es la capa superior | `gameEngine.js:285, :292` · `mesaIACore.js:186-197` |
 | Doble escritura | `unique (origen, mesa_id, mano)`, con `mano = handCount` | `rnk1a:125` |
+| `noche`, v1.7 | `mano_cerrada` lleva `noche` (`{ tipo, mano, ganador, sentados, ajilei, pilas, noche }`), el `manoNoche` que el árbitro congeló al barajar. `aplicar_efectos` lo pasa a `anotar_puntos_humanos(…, p_noche)`, que anota `noche = puntos_base + extra` (el doble: D-3) o 0. Se lee como booleano JSON: sin la clave, o mal formado, es `false` y la jugada sigue. El `check` `libro_puntos_noche_chk` lo escribe en la base, y las dos sumas vivas (`libro_puntos_suma_total`, `semana_maestros`) lo incluyen | `partida.js` (`cerrarMano`) · `noc1` §6–§8 · guiones `noc1_verificacion` y `noc1_datos_verificacion` |
+| `noche_min`, v1.7 | La columna de `leer_partida`: el mínimo de sentados si la Noche está activa, o si está forzada y TODOS los asientos son probadores; nulo si no. Lo que no se guarda en el estado, como el saldo. Con la migración puesta y la función de antes, `mano_cerrada` llega sin `noche` → `false` en la mesa y en el libro a la vez | `noc1` §5 · `nucleo.js` (`jugar`) |
 
 ---
 
@@ -652,6 +657,7 @@ Regla de ECO-1, en todos los modos. Todo esto va a la 1d-ii.
 | Las cifras provisionales del §6 | `src/config/esperas.js` | La ola 0, con los teléfonos (P-6 de la 8) |
 | Modo guion | `gameEngine.js:560` · `deck.js:59` · `repartoGanador.js:143, :235-244` | Sin edición del motor; TUT-1/GUI-1 |
 | `vuelo` sin semilla | `diagDSK.mjs`, modo `vuelo` | Hecho: MES-PvP 9 (`VUELO_SEMILLAS`, INV-82) |
+| **La Noche de AJILEI** (v1.7): `noche_min` en `leer_partida`, `manoNoche` congelado al barajar, `noche` en la vista y en `mano_cerrada`, y la columna `noche` del libro | `partida.js` · `vista.js` · `nucleo.js` · `noc1` | Hecho: NOC-1, tanda T1 (migración antes del deploy) |
 | **Medir la pausa de anuncio** (v1.6): `anuncio_inicio`, `anuncio_omitido`, `anuncio_vuelto` en `eventos`, y la regla «la medición nunca tumba la mesa» | `partida.js` · `med1a` | Hecho: MED-1a, tanda 1 (migración antes del deploy) |
 | Reglas v1.4: motivos con otro nombre y «`pozos.js` no protegido» | Reglas v1.4 `:143` | Hecho: Reglas v1.5, MES-PvP 0 |
 | Protegidos §7.1, fila E-4: dice que el pozo deja de ser escalar | Protegidos §7.1 · `pozos.js:243` | Hecho: MES-PvP 0 |
