@@ -29,6 +29,9 @@ export const GUIONES_VIGENTES = Object.freeze([
   // RNK-2: el de Victor (no escribe: lee la semana real) y el de datos fabricados, sólo aquí.
   Object.freeze({ archivo: 'rnk2_verificacion.sql', filas: 22, migracion: '20261128150000_rnk2_semana.sql' }),
   Object.freeze({ archivo: 'rnk2_datos_verificacion.sql', filas: 9, migracion: '20261128150000_rnk2_semana.sql' }),
+  // NOC-1: el de Victor (no fabrica cuentas; lo que toca de la Noche lo deshace) y el de datos, sólo aquí.
+  Object.freeze({ archivo: 'noc1_verificacion.sql', filas: 22, migracion: '20261129160000_noc1_noche.sql' }),
+  Object.freeze({ archivo: 'noc1_datos_verificacion.sql', filas: 9, migracion: '20261129160000_noc1_noche.sql' }),
 ])
 
 /**

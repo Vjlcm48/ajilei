@@ -688,7 +688,7 @@ begin
     select count(*) into n1
       from public.puntos_totales t
       cross join lateral (
-        select coalesce(sum(l.puntos_base + l.extra), 0) as puntos, count(*) as manos,
+        select coalesce(sum(l.puntos_base + l.extra + l.noche), 0) as puntos, count(*) as manos,
                count(*) filter (where l.ajilei > 0) as ajileis
           from public.libro_puntos l where l.jugador_id = t.jugador_id) s
      where t.puntos <> s.puntos or t.manos <> s.manos or t.ajileis <> s.ajileis;

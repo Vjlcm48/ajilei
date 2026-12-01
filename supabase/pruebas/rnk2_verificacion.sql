@@ -225,7 +225,7 @@ begin
     select coalesce(array_agg(format('%s|%s|%s', x.puesto, x.username, x.cifra) order by x.puesto), '{}') into a1
       from public.ranking_semana_top('maestros', v_atras) x;
     with sumas as (
-      select l.jugador_id, sum(l.puntos_base + l.extra)::bigint as cifra, max(l.creado_en) as llego
+      select l.jugador_id, sum(l.puntos_base + l.extra + l.noche)::bigint as cifra, max(l.creado_en) as llego
         from public.libro_puntos l
        where l.creado_en >= v_desde and l.creado_en < v_hasta
        group by l.jugador_id
