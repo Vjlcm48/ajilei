@@ -37,6 +37,8 @@ import { consultaApi } from './lib/consultaApi'
 import { tiendaApi } from './lib/tiendaApi'
 import { crearControlTapetes } from './lib/controlTapetes'
 import { crearAlmacenTapetes } from './hooks/useTapetes'
+import { crearControlReversos } from './lib/controlReversos'
+import { crearAlmacenReversos } from './hooks/useReversos'
 // ECO-1c · la mesa contra las IAS vive en el servidor: la API, la marca del
 // dispositivo (P-4) y la entrada que siembran los moldes de humano en desarrollo
 // (P-6). PES-1 · el canal de cada mesa llega con `trozos.controlMesa`, al sentarse.
@@ -392,9 +394,17 @@ function App() {
   // los tres tienen que decir lo mismo. La API es la del banco imitado (con los
   // mandos `?tie=` del bypass) o la real; la copia del aparato pinta la mesa
   // antes de que conteste el servidor.
+  // TIE-1b 1b-i · y el de los reversos (`lib/controlReversos`), la otra instancia de la
+  // misma fábrica: lo leen la tienda y la mesa contra las IAS. Los dos comparten la API
+  // (una sola llamada al interruptor del banco imitado, que siembra los mandos `?tie=`).
+  const [apiTienda] = useState(() => simulacionTienda() ?? tiendaApi)
   const [tapetes] = useState(() => crearControlTapetes({
-    api: simulacionTienda() ?? tiendaApi,
+    api: apiTienda,
     almacen: crearAlmacenTapetes(),
+  }))
+  const [reversos] = useState(() => crearControlReversos({
+    api: apiTienda,
+    almacen: crearAlmacenReversos(),
   }))
   const [controlMesa, setControlMesa] = useState(null)
   const controlRef = useRef(null)
@@ -580,7 +590,7 @@ function App() {
   useEffect(() => { video.cuenta(uidCompleto) }, [video, uidCompleto])
   // TIE-1 1a · al entrar con sesión, el inventario del servidor (INV-76). Otra
   // cuenta en la misma carga de página relee el suyo.
-  useEffect(() => { if (uidCompleto) tapetes.refrescar() }, [tapetes, uidCompleto])
+  useEffect(() => { if (uidCompleto) { tapetes.refrescar(); reversos.refrescar() } }, [tapetes, reversos, uidCompleto])
 
   // MED-1a T2 · el latido de sesión, con la condición de `marcar_ingreso` (la
   // cuenta con perfil y billetera). Con el bypass, y con él la simulación, no
@@ -1115,6 +1125,7 @@ function App() {
         apiRanking={apiRanking}
         apiConsulta={apiConsulta}
         tapetes={tapetes}
+        reversos={reversos}
         onSaldo={tomarSaldo}
         // CFG-1 1e · esta mesa es contra las IAS (INV-70). `?cfg=mesa-humanos`
         // (sólo con el bypass) la monta como lo hará MES-PvP, para el arnés.
@@ -1201,6 +1212,7 @@ function App() {
         aviso={avisoSaldo}
         onAvisoFin={finAviso}
         control={tapetes}
+        reversos={reversos}
         estanteInicial={tienda.estante}
         onVolver={() => setScreen(tienda.desde === 'tienda' ? 'lobby' : tienda.desde)}
         onLobby={() => setScreen('lobby')}

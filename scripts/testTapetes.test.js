@@ -331,7 +331,8 @@ describe('8. TIE-1 1a · tiendaApi y el espejo de precios', () => {
     expect(r('comprar_articulo', { p_tipo: 'tapete', p_articulo: 'tricolor', p_tono: 'claro' })).toBe('sin_tono')
     expect(r('comprar_articulo', { p_tipo: 'tapete', p_articulo: 'azul', p_tono: 'rosa' })).toBe('tono_invalido')
     expect(r('comprar_articulo', { p_tipo: 'tapete', p_articulo: 'verde' })).toBe('no_existe')
-    expect(r('comprar_articulo', { p_tipo: 'reverso', p_articulo: 'negro' })).toBe('tipo_invalido')
+    // TIE-1b 1b-i · el banco atiende `reverso` (`testReversos.test.js`); un tipo que no vende, no.
+    expect(r('comprar_articulo', { p_tipo: 'sombrero', p_articulo: 'negro' })).toBe('tipo_invalido')
     expect(r('comprar_articulo', { p_tipo: 'tapete', p_articulo: 'azul' })).toBe('ok')
     expect(r('mi_inventario', { p_tipo: 'tapete' }).map((f) => `${f.articulo}:${f.tono}:${f.en_uso ? 1 : 0}`).sort())
       .toEqual(['azul:actual:1', 'grafito:claro:0'])

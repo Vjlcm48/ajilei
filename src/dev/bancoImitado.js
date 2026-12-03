@@ -80,12 +80,19 @@ export const LIMITE_CONSULTA_SQL = 30
 // `precio_articulo`, `articulo_con_tonos`, `articulo_gratis`) y el tope por
 // minuto de `comprar_articulo`, en `limite_dinero` desde la 1d-ii como el de la 1e.
 // El espejo los lee de `20261031150000_tie1a_inventario.sql`.
-export const TIPOS_INVENTARIO_SQL = /* @__PURE__ */ Object.freeze(['tapete'])
+// TIE-1b 1b-i · el reverso, de `20261203150000_tie1b_tienda.sql` (A.1–A.4): verde 3.000 ·
+// negro 5.000 · azul 7.500 · tricolor 25.000, tonos en verde y azul, el oficial gratis. El
+// avatar (también en `tie1b`) entra con la 1b-ii: hasta entonces aquí es `tipo_invalido`.
+export const TIPOS_INVENTARIO_SQL = /* @__PURE__ */ Object.freeze(['tapete', 'reverso'])
 export const PRECIOS_ARTICULO_SQL = /* @__PURE__ */ Object.freeze({
   tapete: /* @__PURE__ */ Object.freeze({ grafito: 10000, azul: 15000, vinotinto: 25000, tricolor: 50000 }),
+  reverso: /* @__PURE__ */ Object.freeze({ verde: 3000, negro: 5000, azul: 7500, tricolor: 25000 }),
 })
-export const CON_TONOS_SQL = /* @__PURE__ */ Object.freeze({ tapete: /* @__PURE__ */ Object.freeze(['grafito', 'azul', 'vinotinto']) })
-export const GRATIS_SQL = /* @__PURE__ */ Object.freeze({ tapete: 'verde' })
+export const CON_TONOS_SQL = /* @__PURE__ */ Object.freeze({
+  tapete: /* @__PURE__ */ Object.freeze(['grafito', 'azul', 'vinotinto']),
+  reverso: /* @__PURE__ */ Object.freeze(['verde', 'azul']),
+})
+export const GRATIS_SQL = /* @__PURE__ */ Object.freeze({ tapete: 'verde', reverso: 'oficial' })
 export const TONOS_SQL = /* @__PURE__ */ Object.freeze(['claro', 'actual', 'oscuro'])
 export const LIMITE_COMPRA_SQL = 30
 // CFG-1 1b · el freno del nombre (`freno_nombre_hasta`: 30 días en UTC, que no
