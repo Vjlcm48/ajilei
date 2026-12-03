@@ -12,6 +12,7 @@ import {
 import { TEXTOS_ES } from './textos.es.js'
 import { TEXTOS_PVP_ES } from './textos.pvp.es.js'
 import { TEXTOS_TUT_ES } from './textos.tut.es.js'
+import { TEXTOS_TIE_ES } from './textos.tie.es.js'
 
 // ── IDI-0 · Contrato del diccionario ────────────────────────────────────────
 // Documento rector: AJILEI_LOB1_Fase1_v1.1.md §2.4.
@@ -461,6 +462,40 @@ describe('MES-PvP 3 · los textos que viajan con la partida (INV-84)', () => {
 
   it('el sorteo ya no vive en el diccionario: sus textos son los de `TEXTOS_SORTEO` (L-M tanda 2)', () => {
     expect(Object.keys(TEXTOS_PVP_ES).filter((c) => c.startsWith('pvp.sorteo.'))).toEqual([])
+  })
+})
+
+describe('TIE-1b 1b-i · los textos de la tienda viajan con su trozo (INV-84)', () => {
+  it('todos son `tie.`, en minúscula, sin vacíos y no están también en la entrada', () => {
+    for (const [clave, valor] of Object.entries(TEXTOS_TIE_ES)) {
+      expect(clave, clave).toMatch(/^tie\.[a-z0-9_.]+$/)
+      expect(typeof valor === 'string' && valor.length > 0, clave).toBe(true)
+      expect(TEXTOS_ES[clave], clave).toBeUndefined()
+    }
+  })
+
+  it('ningún texto repetido, ni entre ellos ni con el diccionario de la entrada', () => {
+    const vistos = new Map(Object.entries(TEXTOS_ES).map(([k, v]) => [v, k]))
+    const repetidos = []
+    for (const [clave, valor] of Object.entries(TEXTOS_TIE_ES)) {
+      if (vistos.has(valor)) repetidos.push(`${vistos.get(valor)} = ${clave}`)
+      else vistos.set(valor, clave)
+    }
+    expect(repetidos).toEqual([])
+  })
+
+  it('en la entrada quedan solo las seis que leen sus pantallas (la fila del ⚙ y el aviso de la sala)', () => {
+    expect(clavesDe('es').filter((c) => c.startsWith('tie.')).sort()).toEqual([
+      'tie.cfg.fuera', 'tie.cfg.valor', 'tie.estante.tapetes', 'tie.tono.actual', 'tie.tono.claro', 'tie.tono.oscuro',
+    ])
+  })
+
+  it('sumados, `t()` los resuelve con sus huecos', () => {
+    sumarTextos('es', TEXTOS_TIE_ES)
+    for (const [clave, crudo] of Object.entries(TEXTOS_TIE_ES)) {
+      const vars = Object.fromEntries([...crudo.matchAll(/\{([a-z0-9_]+)\}/g)].map(([, n]) => [n, 'X']))
+      expect(t(clave, vars), clave).not.toContain('⟦')
+    }
   })
 })
 

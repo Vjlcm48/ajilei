@@ -12,9 +12,17 @@ import { useSounds } from '../hooks/useSounds'
 import { useVideo } from '../hooks/useVideo'
 import { useTapetes } from '../hooks/useTapetes'
 import { estaComprado } from '../hooks/tapetesCore'
-import { ESTANTES, normalizarEstante, vistaArticulo, trasCompra, teQuedaran, TOPE_COMPRA_MS } from '../hooks/tiendaCore'
+import { ESTANTES, normalizarEstante, vistaArticulo, vistaReverso, filasReversos, trasCompra, teQuedaran, TOPE_COMPRA_MS } from '../hooks/tiendaCore'
 import { TAPETES, TONOS, conTonos, montoTexto } from '../config/tapetes'
 import { saldoOculto as ojitoGuardado } from '../lib/saldoOculto'
+import VitrinaReverso, { MiniReverso, SelectorTonoReverso } from '../components/VitrinaReverso'
+import { useReversos } from '../hooks/useReversos'
+import { reversoConTonos } from '../config/reversos'
+import { sumarTextos } from '../config/textos'
+import { TEXTOS_TIE_ES } from '../config/textos.tie.es'
+
+// TIE-1b 1b-i · los textos de la tienda viajan con su trozo (INV-84).
+sumarTextos('es', TEXTOS_TIE_ES)
 
 // ── TIE-1 1a · La tienda ─────────────────────────────────────────────────────
 // Rector: AJILEI_TIE-1_Fase1a_v1.0.md §3.4; lámina `laminas/tie1a`, sellada
@@ -36,6 +44,13 @@ import { saldoOculto as ojitoGuardado } from '../lib/saldoOculto'
 // Las dos filas de «Conseguir monedas» (`HojaMonedas`, retirada), con sus
 // clases `vid-*` y sus textos `video.*`: el video por el contexto del video
 // (`MarcoVideo` envuelve esta pantalla) y los paquetes, «Pronto».
+//
+// ── TIE-1b 1b-i · LOS REVERSOS ──────────────────────────────────────────────
+// Segundo estante vivo, con su canal (`lib/controlReversos`, misma fábrica que el de
+// los tapetes). La fila lleva la minicarta del reverso como disco; tocarla abre
+// `VitrinaReverso`: la carta grande sobre el tapete EN USO del jugador (D-8), con los
+// tonos si los tiene. La ventana de compra es la misma, con el nombre y el precio del
+// artículo abierto. `abierto` = `{ tipo: 'tapete' | 'reverso', id }`.
 //
 // ── EL OJITO (INV-69, redactado de nuevo en la 1a) ──────────────────────────
 // La píldora de esta barra tapa la cifra si el jugador la tapó, y deja
@@ -174,9 +189,47 @@ function SelectorTono({ tapete, tono, onElegir }) {
   )
 }
 
+// TIE-1b 1b-i · la lista de reversos (molde de `ListaTapetes`): minicarta, nombre, lo
+// que cuesta o «Gratis» / «Comprado», y a la derecha «✓ En uso», «Usar» o «Comprar».
+function ListaReversos({ foto, ocupado, onAbrir, onUsar }) {
+  const { t } = useIdioma()
+  return (
+    <div className="tie-lista" data-accion="tie-lista-reversos">
+      {filasReversos(foto).map((v) => (
+        <div key={v.id} className={`tie-art tie-art-rev${v.enUso ? ' is-enuso' : ''}`} data-rev={v.id}>
+          <button type="button" className="tie-art-abre" data-accion="tie-art" onClick={() => onAbrir(v.id)}>
+            <MiniReverso reverso={v.id} tono={v.tono} className="tie-minicarta" />
+            <span className="tie-art-txt">
+              <b>{t(`tie.rev.nombre.${v.id}`)}</b>
+              {v.gratis
+                ? <small>{t('tie.gratis')}</small>
+                : v.comprado
+                  ? <small>{t('tie.comprado')}</small>
+                  : <small className="tie-precio"><ChipToken size="icon" />{montoTexto(v.precio)} HC</small>}
+            </span>
+          </button>
+          {v.enUso
+            ? <span className="tie-enuso" data-accion="tie-enuso">✓ {t('tie.en_uso')}</span>
+            : v.comprado
+              ? (
+                <button type="button" className="sal-chip tie-usar" data-accion="tie-usar" disabled={ocupado} onClick={() => onUsar(v.id)}>
+                  {t('tie.usar')}
+                </button>
+              )
+              : (
+                <button type="button" className="sal-chip tie-usar tie-rev-comprar" data-accion="tie-rev-comprar" onClick={() => onAbrir(v.id)}>
+                  {t('tie.rev.comprar')}
+                </button>
+              )}
+        </div>
+      ))}
+    </div>
+  )
+}
+
 // V5-A · molde de la ventana de «Eliminar cuenta»: velo, tarjeta, título,
 // cifras y dos botones de 48. `estado`: 'confirmar' · 'comprando' · 'error'.
-function Ventana({ estado, tap, saldo, onNo, onSi }) {
+function Ventana({ estado, art, saldo, onNo, onSi }) {
   const { t } = useIdioma()
   const titulo = useRef(null)
   const comprando = estado === 'comprando'
@@ -191,11 +244,11 @@ function Ventana({ estado, tap, saldo, onNo, onSi }) {
     <div className="tie-ven-raiz">
       <div className="tie-ven-velo" aria-hidden="true" onClick={comprando ? undefined : onNo} />
       <div className="tie-ven" role="alertdialog" aria-modal="true" aria-labelledby="tie-ven-t" data-accion="tie-ventana" data-estado={estado}>
-        <h2 id="tie-ven-t" className="tie-ven-t" tabIndex={-1} ref={titulo}>{antes}<b>{tap.nombre}</b>{despues}</h2>
+        <h2 id="tie-ven-t" className="tie-ven-t" tabIndex={-1} ref={titulo}>{antes}<b>{art.nombre}</b>{despues}</h2>
         <dl className="tie-ven-cifras">
-          <div><dt>{t('tie.compra.precio')}</dt><dd><ChipToken size="icon" />{montoTexto(tap.precio)} HC</dd></div>
+          <div><dt>{t('tie.compra.precio')}</dt><dd><ChipToken size="icon" />{montoTexto(art.precio)} HC</dd></div>
           <div><dt>{t('tie.compra.saldo')}</dt><dd data-accion="tie-ven-saldo">{montoTexto(saldo ?? 0)} HC</dd></div>
-          <div className="tie-ven-queda"><dt>{t('tie.compra.queda')}</dt><dd data-accion="tie-ven-queda">{montoTexto(teQuedaran(saldo, tap.precio))} HC</dd></div>
+          <div className="tie-ven-queda"><dt>{t('tie.compra.queda')}</dt><dd data-accion="tie-ven-queda">{montoTexto(teQuedaran(saldo, art.precio))} HC</dd></div>
         </dl>
         {/* O1 · la línea del error tiene su sitio siempre. */}
         <p className={`tie-ven-error${estado === 'error' ? ' is-on' : ''}`} role="status">
@@ -228,6 +281,7 @@ export default function Tienda({
   aviso = null,
   onAvisoFin,
   control,
+  reversos = null,
   estanteInicial,
   onVolver,
   onLobby,
@@ -235,8 +289,9 @@ export default function Tienda({
   const { t } = useIdioma()
   const { play } = useSounds()
   const foto = useTapetes(control)
+  const fotoRev = useReversos(reversos)
   const [estante, setEstante] = useState(() => normalizarEstante(estanteInicial))
-  const [articulo, setArticulo] = useState(null)      // id del tapete abierto, o null
+  const [abierto, setAbierto] = useState(null)        // { tipo, id } del artículo abierto, o null
   const [previa, setPrevia] = useState(null)          // tono de vista previa (no comprado)
   const [ventana, setVentana] = useState(null)        // null · 'confirmar' · 'comprando' · 'error'
   const [listo, setListo] = useState(false)
@@ -249,11 +304,24 @@ export default function Tienda({
   useEffect(() => {
     vivo.current = true
     control?.refrescar()
+    reversos?.refrescar()
     return () => { vivo.current = false; clearTimeout(relojListo.current) }
-  }, [control])
+  }, [control, reversos])
 
   const saldo = billetera?.saldo ?? null
-  const vista = articulo ? vistaArticulo({ id: articulo, foto, saldo, previa }) : null
+  const articulo = abierto?.id ?? null
+  const esReverso = abierto?.tipo === 'reverso'
+  const canal = esReverso ? reversos : control
+  // La vista del artículo abierto, con la misma forma para los dos tipos: `nombre`,
+  // `precio`, `descripcion`, `tonos` (si tiene) y lo de `vistaArticulo` / `vistaReverso`.
+  let vista = null
+  if (esReverso) {
+    const v = vistaReverso({ id: articulo, foto: fotoRev, saldo, previa })
+    if (v) vista = { ...v, nombre: t(`tie.rev.nombre.${articulo}`), descripcion: t('tie.rev.nota'), tonos: reversoConTonos(articulo) }
+  } else if (abierto) {
+    const v = vistaArticulo({ id: articulo, foto, saldo, previa })
+    if (v) vista = { ...v, nombre: v.tap.nombre, precio: v.tap.precio, descripcion: v.tap.descripcion, tonos: conTonos(articulo) }
+  }
 
   const alternarOjito = () => {
     const nuevo = !oculto
@@ -261,8 +329,8 @@ export default function Tienda({
     setOculto(nuevo)
   }
 
-  const abrir = (id) => { play('buttonClick'); setArticulo(id); setPrevia(null); setListo(false) }
-  const cerrarArticulo = () => { setArticulo(null); setPrevia(null); setListo(false); setVentana(null) }
+  const abrirDe = (tipo) => (id) => { play('buttonClick'); setAbierto({ tipo, id }); setPrevia(null); setListo(false) }
+  const cerrarArticulo = () => { setAbierto(null); setPrevia(null); setListo(false); setVentana(null) }
   const irAEstante = (id) => { cerrarArticulo(); setEstante(id) }
 
   const cambiar = useCallback(async (llamada) => {
@@ -272,10 +340,10 @@ export default function Tienda({
     setOcupado(false)
     if (motivo !== 'ok') avisoRef.current?.avisar('tie.cambio.error')
   }, [])
-  const usar = (id) => { play('buttonClick'); cambiar(() => control.usar(id)) }
+  const usarDe = (c) => (id) => { play('buttonClick'); cambiar(() => c.usar(id)) }
   const elegirTono = (tn) => {
     play('buttonClick')
-    if (vista?.comprado) cambiar(() => control.elegirTono(articulo, tn))
+    if (vista?.comprado) cambiar(() => canal.elegirTono(articulo, tn))
     else setPrevia(tn)
   }
 
@@ -285,7 +353,7 @@ export default function Tienda({
     setVentana('comprando')
     let reloj
     const tope = new Promise((ok) => { reloj = setTimeout(() => ok(null), TOPE_COMPRA_MS) })
-    const motivo = await Promise.race([control.comprar(articulo, vista?.tono ?? null), tope])
+    const motivo = await Promise.race([canal.comprar(articulo, vista?.tono ?? null), tope])
     clearTimeout(reloj)
     if (!vivo.current) return
     const r = trasCompra(motivo)
@@ -306,14 +374,14 @@ export default function Tienda({
     const enUsoPie = <p className="tie-enuso tie-enuso-pie" data-accion="tie-enuso">✓ {t('tie.en_uso')}</p>
     if (vista.cta === 'en_uso') {
       pie = listo
-        ? <>{enUsoPie}<div className="tie-listo" role="status" data-accion="tie-listo">{t('tie.listo', { nombre: vista.tap.nombre })}</div></>
+        ? <>{enUsoPie}<div className="tie-listo" role="status" data-accion="tie-listo">{t(esReverso ? 'tie.rev.listo' : 'tie.listo', { nombre: vista.nombre })}</div></>
         : enUsoPie
     } else if (vista.cta === 'usar') {
-      cta = { etiqueta: t('tie.usar'), disabled: ocupado, onClick: () => usar(articulo) }
+      cta = { etiqueta: t('tie.usar'), disabled: ocupado, onClick: () => usarDe(canal)(articulo) }
     } else {
       const falta = vista.cta === 'falta'
       cta = {
-        etiqueta: t('tie.comprar', { precio: montoTexto(vista.tap.precio) }),
+        etiqueta: t('tie.comprar', { precio: montoTexto(vista.precio) }),
         disabled: vista.cta !== 'comprar',
         caja: falta ? { tipo: CAJA.NOTA, texto: t('tie.falta', { n: montoTexto(vista.falta) }) } : { tipo: CAJA.NADA },
         onClick: () => { play('buttonClick'); setVentana('confirmar') },
@@ -330,7 +398,7 @@ export default function Tienda({
 
   return (
     <PantallaChips
-      titulo={vista ? vista.tap.nombre : t('lob.nav.tienda')}
+      titulo={vista ? (esReverso ? t('tie.rev.titulo', { nombre: vista.nombre }) : vista.nombre) : t('lob.nav.tienda')}
       clase={`es-tienda${vista ? ' es-vitrina' : ''}`}
       cuenta={cuenta}
       saldo={saldo}
@@ -346,28 +414,46 @@ export default function Tienda({
       cta={cta}
       pie={pie}
       avisoRef={avisoRef}
-      raiz={{ 'data-tienda': vista ? 'vitrina' : estante, 'data-tie-cargado': foto?.cargado ? '' : undefined }}
+      raiz={{
+        'data-tienda': vista ? 'vitrina' : estante,
+        'data-tie-cargado': foto?.cargado ? '' : undefined,
+        'data-tie-rev-cargado': fotoRev?.cargado ? '' : undefined,
+      }}
     >
       {!vista && (
         <Estantes activo={estante} onElegir={(id) => { play('buttonClick'); irAEstante(id) }} onPronto={() => avisoRef.current?.avisar('lob.toast.pronto')} />
       )}
       {!vista && estante === 'monedas' && <EstanteMonedas />}
       {!vista && estante === 'tapetes' && (
-        <ListaTapetes foto={foto} ocupado={ocupado} onAbrir={abrir} onUsar={usar} />
+        <ListaTapetes foto={foto} ocupado={ocupado} onAbrir={abrirDe('tapete')} onUsar={usarDe(control)} />
       )}
-      {vista && (
+      {!vista && estante === 'reversos' && (
+        <ListaReversos foto={fotoRev} ocupado={ocupado} onAbrir={abrirDe('reverso')} onUsar={usarDe(reversos)} />
+      )}
+      {vista && esReverso && (
+        <section className="tie-vitrina" data-accion="tie-vitrina-reverso" data-rev={articulo} data-rev-tono={vista.tono ?? undefined}>
+          <VitrinaReverso reverso={articulo} tono={vista.tono} tapete={foto?.enUso} tapeteTono={foto?.tono} />
+          {vista.tonos && <SelectorTonoReverso reverso={articulo} tono={vista.tono} onElegir={elegirTono} />}
+          <p className="tie-ficha">
+            <span>{vista.descripcion}</span>
+            {!vista.comprado && <span className="tie-precio"><ChipToken size="icon" />{montoTexto(vista.precio)} HC</span>}
+            {vista.comprado && !vista.enUso && <span className="tie-comprado">{t(vista.gratis ? 'tie.gratis' : 'tie.comprado')}</span>}
+          </p>
+        </section>
+      )}
+      {vista && !esReverso && (
         <section className="tie-vitrina" data-accion="tie-vitrina" data-tap={articulo}>
           <Vitrina tapete={articulo} tono={vista.tono} />
-          {conTonos(articulo) && <SelectorTono tapete={articulo} tono={vista.tono} onElegir={elegirTono} />}
+          {vista.tonos && <SelectorTono tapete={articulo} tono={vista.tono} onElegir={elegirTono} />}
           <p className="tie-ficha">
-            <span>{vista.tap.descripcion}</span>
-            {!vista.comprado && <span className="tie-precio"><ChipToken size="icon" />{montoTexto(vista.tap.precio)} HC</span>}
+            <span>{vista.descripcion}</span>
+            {!vista.comprado && <span className="tie-precio"><ChipToken size="icon" />{montoTexto(vista.precio)} HC</span>}
             {vista.comprado && !vista.enUso && <span className="tie-comprado">{t('tie.comprado')}</span>}
           </p>
         </section>
       )}
       {vista && ventana && (
-        <Ventana estado={ventana} tap={vista.tap} saldo={saldo} onNo={cerrarVentana} onSi={comprar} />
+        <Ventana estado={ventana} art={vista} saldo={saldo} onNo={cerrarVentana} onSi={comprar} />
       )}
     </PantallaChips>
   )

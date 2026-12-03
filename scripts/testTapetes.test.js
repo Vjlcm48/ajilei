@@ -276,9 +276,10 @@ describe('7. TIE-1 1a · tiendaCore', () => {
     expect(teQuedaran(31400, 10000)).toBe(21400)
     expect(teQuedaran(null, 10000)).toBe(0)
     expect(ESTANTES.map((e) => e.id)).toEqual(['monedas', 'tapetes', 'reversos', 'avatares', 'premium'])
-    expect(ESTANTES.filter((e) => e.pronto).map((e) => e.id)).toEqual(['reversos', 'avatares', 'premium'])
+    // TIE-1b 1b-i abre «Reversos» (`testReversos.test.js`); los dos últimos siguen en «Pronto».
+    expect(ESTANTES.filter((e) => e.pronto).map((e) => e.id)).toEqual(['avatares', 'premium'])
     expect(normalizarEstante('monedas')).toBe('monedas')
-    expect(normalizarEstante('reversos')).toBe('tapetes')
+    expect(normalizarEstante('avatares')).toBe('tapetes')
     expect(normalizarEstante(undefined)).toBe('tapetes')
   })
   it('la fila «Tapetes» del ⚙: lo que está en uso; sin canal, el verde sin tono', () => {

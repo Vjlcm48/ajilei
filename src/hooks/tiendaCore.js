@@ -1,16 +1,18 @@
 import { TAPETE_POR_DEFECTO, tapetePorId, conTonos, esGratuito } from '../config/tapetes'
 import { estaComprado, normalizarTapete, normalizarTono } from './tapetesCore'
+import { REVERSOS, REVERSO_POR_DEFECTO, IDS_REVERSO, esReversoValido, normalizarTonoReverso } from '../config/reversos'
 
 // ── TIE-1 1a · Núcleo puro de la tienda ──────────────────────────────────────
 // Rector: AJILEI_TIE-1_Fase1a_v1.0.md §3.4; lámina `laminas/tie1a` (V2–V5).
 // Sin React ni DOM: qué enseña la vista de un artículo, qué hace cada motivo del
 // servidor y en qué orden van los estantes. `Tienda.jsx` sólo pinta y llama.
 
-// Los cinco estantes de V2-B, en su orden. Los tres últimos, «Pronto».
+// Los cinco estantes de V2-B, en su orden. TIE-1b 1b-i abre «Reversos»; los dos
+// últimos siguen en «Pronto».
 export const ESTANTES = Object.freeze([
   Object.freeze({ id: 'monedas' }),
   Object.freeze({ id: 'tapetes' }),
-  Object.freeze({ id: 'reversos', pronto: true }),
+  Object.freeze({ id: 'reversos' }),
   Object.freeze({ id: 'avatares', pronto: true }),
   Object.freeze({ id: 'premium', pronto: true }),
 ])
@@ -92,3 +94,32 @@ export const teQuedaran = (saldo, precio) => Math.max(0, (Number.isFinite(saldo)
 // El tope de la espera de una compra (molde de la 1c): pasado, la ventana dice
 // error y deja volver a intentar. El servidor, si llegó, no cobra dos veces.
 export const TOPE_COMPRA_MS = 20000
+
+// ── TIE-1b 1b-i · La fila del estante y la vitrina (§4) ────────────────────────────────────
+// Molde de `tiendaCore.vistaArticulo`, con el catálogo de reversos:
+//   comprado  lo tiene (el oficial, siempre)
+//   enUso     es el que lleva el jugador
+//   tono      el que pinta la vitrina: el suyo si lo tiene, la previa si no; `null` sin tonos
+//   cta       'en_uso' · 'usar' · 'comprar' · 'falta' · 'esperando'
+//   falta     los HC que faltan en 'falta'; 0 en los demás
+export function vistaReverso({ id, foto, saldo, previa = null }) {
+  if (!esReversoValido(id)) return null
+  const precio = REVERSOS[id].precio
+  const gratis = precio === 0
+  const comprados = foto?.comprados ?? {}
+  const sabido = foto?.cargado === true
+  const comprado = gratis || (sabido && Object.hasOwn(comprados, id))
+  const enUso = (foto?.enUso ?? REVERSO_POR_DEFECTO) === id
+  const tono = comprado && !gratis ? normalizarTonoReverso(id, comprados[id]) : normalizarTonoReverso(id, previa)
+  let cta
+  let falta = 0
+  if (enUso && comprado) cta = 'en_uso'
+  else if (comprado) cta = 'usar'
+  else if (!sabido || !Number.isFinite(saldo)) cta = 'esperando'
+  else if (saldo < precio) { cta = 'falta'; falta = precio - saldo }
+  else cta = 'comprar'
+  return { id, precio, gratis, comprado, enUso, tono, cta, falta }
+}
+
+/** Las filas del estante, en el orden del catálogo. */
+export const filasReversos = (foto) => IDS_REVERSO.map((id) => vistaReverso({ id, foto, saldo: 0 }))

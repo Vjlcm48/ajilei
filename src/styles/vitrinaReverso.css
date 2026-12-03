@@ -1,0 +1,35 @@
+/* ── TIE-1b · La vitrina del reverso (lámina 1b-L, D-8; 1b-i) ─────────────────
+   Hoja ADITIVA: la caja es la `.vit-grande` de vitrina.css; aquí solo la carta
+   grande en el centro del fieltro, el disco del selector y la minicarta de la
+   fila del estante. Sin `!important`. */
+.vit-reverso .vit-mesa {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.vit-reverso .vit-reverso-carta {
+  height: 82%;
+  width: auto;
+  aspect-ratio: 1005 / 1420;
+  border-radius: 1.6cqw;
+  box-shadow: 0 1.2cqw 3cqw rgba(0, 0, 0, 0.45);
+}
+.vit-reverso-disco {
+  display: block;
+  width: 20px;
+  height: 28px;
+  border-radius: 3px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(var(--gold-brand-rgb), 0.45);
+}
+/* La minicarta de la fila del estante: el alto de la pastilla de los tapetes
+   (`.tie-pastilla`), en la proporción de la carta de mesa. */
+.tie-minicarta {
+  display: block;
+  height: calc(var(--u) * 8.5);
+  min-height: 28px;
+  aspect-ratio: 1005 / 1420;
+  border-radius: calc(var(--u) * 0.9);
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(var(--gold-brand-rgb), 0.45);
+}
