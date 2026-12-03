@@ -1,8 +1,12 @@
 import '../styles/playingCard.css'
 import CardImage from './CardImage'
-import reversoUrl from '../assets/cards/reverso_carta_mesa.svg?no-inline'
+import { Dorso } from './ReversoSvg'
 
-function PlayingCard({ card, selected, onClick, faceDown, animClass, highlight }) {
+// TIE-1b (D-7) · `reverso` es el id del reverso de ESTA carta boca abajo ('oficial' por
+// defecto) y `reversoTono` su tono. El oficial sigue siendo el <img> de siempre, byte a
+// byte (vía A); los comprados salen en línea por `ReversoSvg` (vía B, sellada en la
+// lámina 1b-L). Un id desconocido cae al oficial: nunca una carta vacía (`Dorso`).
+function PlayingCard({ card, selected, onClick, faceDown, animClass, highlight, reverso = 'oficial', reversoTono }) {
   // Túnel del v1.3 · contra personas, la carta que la vista no enseña llega como `{ dorso: true }`
   // (`lib/vistaAMesa.js`), y la mesa la pondría de cara en el pago de un rival que no se retiró
   // y no reveló (ganó porque los demás se retiraron): sin cara que pintar, la imagen salía rota.
@@ -10,7 +14,7 @@ function PlayingCard({ card, selected, onClick, faceDown, animClass, highlight }
   if (faceDown || card?.dorso) {
     return (
       <div className={`playing-card card-back${animClass ? ` ${animClass}` : ''}`} onClick={onClick}>
-        <img src={reversoUrl} alt="" style={{ width: '100%', height: '100%', display: 'block', objectFit: 'cover' }} />
+        <Dorso reverso={reverso} tono={reversoTono} />
       </div>
     )
   }

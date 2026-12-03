@@ -42,6 +42,8 @@ import {
 import { useReacciones } from '../hooks/useReacciones'
 import { useConsultas } from '../hooks/useConsultas'
 import { useTapeteEnMesa } from '../hooks/useTapetes'
+import { useReversos } from '../hooks/useReversos'
+import { dorsoEnUso, dorsoDeAsiento } from '../hooks/reversosCore'
 import { useCongelado } from '../hooks/useCongelado'
 import { useEscalaMesa } from '../hooks/useEscalaMesa'
 import { aPropios, escalaActual } from '../lib/escala'
@@ -341,6 +343,9 @@ function FlyingCard({ fromX, fromY, toX, toY, w, h, duration = VUELO_REPARTO_S, 
 // `onSaldo`: el saldo que contesta `consultar_mano`, para la billetera de App.
 // TIE-1 1a · `tapetes`: el canal de los tapetes de App (`lib/controlTapetes`);
 // la mesa pone en `<body>` el tapete y el tono en uso. Sin él, el verde.
+// TIE-1b 1b-i · `reversos`: el canal de los reversos de App (`lib/controlReversos`).
+// Contra las IAS viste SOLO las cartas boca abajo del jugador; sin él, el oficial.
+// Entre personas no se lee: cada silla pinta el reverso que publica la vista.
 // MES-PvP 3 · `partida`: la mesa contra personas, `null` contra las IAS. Es la foto de
 // `useMesaPvP` (`{ game, cronica, enviar, reloj }`, más `alternarDescarte(i)`), y llega
 // siempre con `game`. Con ella la mesa no mueve el motor: pinta la vista del servidor y
@@ -355,7 +360,7 @@ export { default as MuestraCartas } from '../guia/MuestraCartas'
 // mano (`armar`), la decisión de los rivales (`decidir`) y su capa (`Control`). Con él
 // la mesa no tiene reloj de turno, ni recarga, ni puntos, ni «Siguiente mano» tras la
 // última. Como `partida`, cada guarda lo dice en su sitio y, sin él, no cambia nada.
-export default function GameTable({ stake, numPlayers = 2, nivel, entrada = null, onLeave, cuenta, saldo = 0, control = null, apiRanking = null, contraIAS = false, apiConsulta = null, onSaldo = null, tapetes = null, partida = null, guion = null }) {
+export default function GameTable({ stake, numPlayers = 2, nivel, entrada = null, onLeave, cuenta, saldo = 0, control = null, apiRanking = null, contraIAS = false, apiConsulta = null, onSaldo = null, tapetes = null, reversos = null, partida = null, guion = null }) {
   // NIV-UI · PASAJERO `nivelIA` (rector §2.2, vía C). Se cuelga aquí, en la
   // creación del estado, que es el único punto donde se escribe: nace con la
   // mesa y muere con este componente, así que D-7 —nivel congelado durante toda
@@ -667,6 +672,14 @@ export default function GameTable({ stake, numPlayers = 2, nivel, entrada = null
   // del aparato mientras contesta, y aquí sólo se ponen en `<body>`. La entrada
   // «Tapetes» del ⋮ y su panel se retiran: se elige en la tienda.
   useTapeteEnMesa(tapetes)
+  // TIE-1b 1b-i · el reverso del jugador contra las IAS se lee AL EMPEZAR CADA MANO
+  // (`handCount`), no a cada cambio del canal: comprar o usar otro a mitad de mano no
+  // cambia la carta que ya está en la mesa; la mano siguiente sí lo lleva. Es el ajuste
+  // de estado durante el render (sin efecto), con la foto del canal de ese momento.
+  const fotoReversos = useReversos(reversos)
+  const [reversoMano, setReversoMano] = useState(() => ({ mano: game.handCount, dorso: dorsoEnUso(fotoReversos) }))
+  if (reversoMano.mano !== game.handCount) setReversoMano({ mano: game.handCount, dorso: dorsoEnUso(fotoReversos) })
+  const dorsoDe = (seat) => dorsoDeAsiento({ contraPersonas: !!partida, jugador: game.players[seat], seat, propio: reversoMano.dorso })
   const manoDisponible = hayManoConsultable(phase, game.handCount, human.cards.length)
   // El popup se ancla al ⋮ (el panel ya no existe: cierra al ejecutar) por su
   // borde DERECHO, molde del popup del contador. Se mide en el press, nunca en
@@ -2121,15 +2134,18 @@ export default function GameTable({ stake, numPlayers = 2, nivel, entrada = null
 
   // ── Card render helpers ───────────────────────────────────────────────────
   function renderOpponentCard(seat, i) {
+    // TIE-1b (D-7) · el reverso del asiento: contra las IAS, siempre el oficial; entre
+    // personas, el que publica la vista para esa silla.
+    const dorso = dorsoDe(seat)
     if (discardAnim) {
       const key  = `${seat}:${i}`
       const card = (discardAnim.oldGame ?? game).players[seat].cards[i]
       if (!discardAnim.allKeys.has(key)) {
-        return card ? <PlayingCard card={card} faceDown /> : <PlayingCard />
+        return card ? <PlayingCard card={card} faceDown {...dorso} /> : <PlayingCard />
       }
-      if (discardAnim.refilled.has(key)) return <PlayingCard faceDown />
+      if (discardAnim.refilled.has(key)) return <PlayingCard faceDown {...dorso} />
       if (discardAnim.emptied.has(key))  return <PlayingCard />
-      return <PlayingCard card={card} faceDown />   // aún en mano, no ha volado
+      return <PlayingCard card={card} faceDown {...dorso} />   // aún en mano, no ha volado
     }
     if (inReset) return <PlayingCard />
     const card    = game.players[seat].cards[i]
@@ -2141,12 +2157,16 @@ export default function GameTable({ stake, numPlayers = 2, nivel, entrada = null
       <PlayingCard
         card={card}
         faceDown={!isPayoutPhase || folded || !seatShowsFace(seat)}
+        {...dorso}
         highlight={seat === showdownWinnerSeat && revealedSeat === showdownWinnerSeat && isWinningCard(card)}
       />
     )
   }
 
   function renderPlayerCards() {
+    // TIE-1b (D-7) · el reverso del jugador: contra las IAS, el suyo en uso (leído al
+    // empezar la mano); entre personas, el que la vista publica para su silla.
+    const dorso = dorsoDe(0)
     return Array.from({ length: 5 }, (_, i) => {
       const ref = slotRefs[0][i]
       if (discardAnim) {
@@ -2159,7 +2179,7 @@ export default function GameTable({ stake, numPlayers = 2, nivel, entrada = null
         } else if (discardAnim.revealed.has(key)) {
           content = <PlayingCard key={`rev-${i}`} card={newCard} animClass="card-flip-anim" />
         } else if (discardAnim.refilled.has(key)) {
-          content = <PlayingCard faceDown />
+          content = <PlayingCard faceDown {...dorso} />
         } else if (discardAnim.emptied.has(key)) {
           content = <PlayingCard />
         } else {
@@ -2175,7 +2195,7 @@ export default function GameTable({ stake, numPlayers = 2, nivel, entrada = null
           <div key={`ps-${i}`} ref={ref} className="card-slot-wrapper" data-ancla="carta" data-i={i}>
             {deal3FaceUp.has(i)
               ? <PlayingCard key={`d3rev-${i}`} card={card} animClass="card-flip-anim" />
-              : <PlayingCard faceDown />}
+              : <PlayingCard faceDown {...dorso} />}
           </div>
         )
       }
