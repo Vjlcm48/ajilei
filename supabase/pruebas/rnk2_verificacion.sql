@@ -89,8 +89,8 @@ begin
 
     -- ── A3 · «Tu posición» semanal: la de hoy más desde y hasta ─────────
     t1 := pg_get_function_result(to_regprocedure(MIO));
-    v_o := v_o || 3; v_p := v_p || 'A3 · ranking_semana_mio devuelve (puesto, total, franja, cifra, desde, hasta)'::text;
-    v_r := v_r || case when t1 = 'TABLE(puesto integer, total integer, franja smallint, cifra bigint, desde timestamp with time zone, hasta timestamp with time zone)'
+    v_o := v_o || 3; v_p := v_p || 'A3 · ranking_semana_mio devuelve (puesto, total, franja, cifra, desde, hasta) y, desde TIE-1b, premium'::text;
+    v_r := v_r || case when t1 = 'TABLE(puesto integer, total integer, franja smallint, cifra bigint, desde timestamp with time zone, hasta timestamp with time zone, premium boolean)'
                        then 'PASA' else 'FALLA' end;
     v_d := v_d || coalesce(t1, '(no existe)');
 
@@ -98,10 +98,10 @@ begin
     t1 := pg_get_function_result(to_regprocedure('public.ranking_top(text)'));
     t2 := pg_get_function_result(to_regprocedure('public.ranking_mio(text)'));
     t3 := pg_get_function_result(to_regprocedure('public.mini_perfil(text)'));
-    v_o := v_o || 4; v_p := v_p || 'A4 · ranking_top, ranking_mio y mini_perfil siguen con su forma de CFG-1b'::text;
-    v_r := v_r || case when t1 = 'TABLE(puesto integer, username text, cifra bigint, es_tu boolean, pais text, estado text)'
-                        and t2 = 'TABLE(puesto integer, total integer, franja smallint, cifra bigint)'
-                        and t3 = 'TABLE(username text, puesto_maestros integer, puntos bigint, puesto_fortunas integer, saldo bigint, pais text, estado text)'
+    v_o := v_o || 4; v_p := v_p || 'A4 · ranking_top, ranking_mio y mini_perfil con su forma de CFG-1b más premium al final (TIE-1b)'::text;
+    v_r := v_r || case when t1 = 'TABLE(puesto integer, username text, cifra bigint, es_tu boolean, pais text, estado text, premium boolean)'
+                        and t2 = 'TABLE(puesto integer, total integer, franja smallint, cifra bigint, premium boolean)'
+                        and t3 = 'TABLE(username text, puesto_maestros integer, puntos bigint, puesto_fortunas integer, saldo bigint, pais text, estado text, premium boolean)'
                        then 'PASA' else 'FALLA' end;
     v_d := v_d || format('top=%s · mio=%s · mini_perfil=%s', t1 is not null, t2 is not null, t3 is not null);
 
@@ -209,7 +209,7 @@ begin
       exit when v_atras = 1
         or exists (select 1 from public.libro_puntos l where l.creado_en >= v_desde and l.creado_en < v_hasta)
         or exists (select 1 from public.movimientos m where m.creado_en >= v_desde and m.creado_en < v_hasta
-                     and m.tipo in ('salida_ia', 'abandono_ia', 'liberacion_pvp', 'constancia', 'video', 'premio_guiada'));
+                     and m.tipo in ('salida_ia', 'abandono_ia', 'liberacion_pvp', 'constancia', 'video', 'premio_guiada', 'pack'));
       v_atras := v_atras + 1;
     end loop;
     select p.id into v_alguno from public.profiles p order by p.created_at, p.id limit 1;
@@ -263,7 +263,7 @@ begin
       select m.jugador_id, m.monto, m.creado_en
         from public.movimientos m
        where m.creado_en >= v_desde and m.creado_en < v_hasta
-         and m.tipo in ('constancia', 'video', 'premio_guiada') and m.monto > 0
+         and m.tipo in ('constancia', 'video', 'premio_guiada', 'pack') and m.monto > 0
     ), sumas as (
       select l.jugador_id, sum(l.monto)::bigint as cifra, max(l.en) as llego from lineas l group by l.jugador_id
     ), orden as (

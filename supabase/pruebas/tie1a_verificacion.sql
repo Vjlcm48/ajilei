@@ -100,7 +100,9 @@ declare
                                  -- MES-PvP v1.3-b · la recarga PvP (`20261108120000_mespvp_v13_recarga.sql`).
                                  'recarga_pvp',
                                  -- TUT-1 T3 · el premio de la guiada (`20261121150000_tut1_guiada.sql`).
-                                 'premio_guiada'];
+                                 'premio_guiada',
+                                 -- TIE-1b 1b-0 · el pack de PAS-1 (`20261203150000_tie1b_tienda.sql`).
+                                 'pack'];
 
   v_o numeric[] := '{}';
   v_p text[]    := '{}';
@@ -151,9 +153,9 @@ begin
      where conrelid = 'public.movimientos'::regclass and conname = 'movimientos_tipo_chk';
     select count(*) into n1 from unnest(TIPOS) as x(tipo) where t1 like '%''' || x.tipo || '''%';
     select count(*) into n2 from regexp_matches(coalesce(t1, ''), '''[a-z_]+''', 'g');
-    v_o := v_o || 2; v_p := v_p || 'A2 · movimientos_tipo_chk: los 13 tipos de siempre (compra incluido), recarga_pvp (v1.3) y premio_guiada (TUT-1), ninguno más'::text;
-    v_r := v_r || case when n1 = 15 and n2 = 15 and t1 like '%''compra''%' then 'PASA' else 'FALLA' end;
-    v_d := v_d || format('de la lista=%s de 15 · literales en la restricción=%s', n1, n2);
+    v_o := v_o || 2; v_p := v_p || 'A2 · movimientos_tipo_chk: los 13 tipos de siempre (compra incluido), recarga_pvp (v1.3), premio_guiada (TUT-1) y pack (TIE-1b), ninguno más'::text;
+    v_r := v_r || case when n1 = 16 and n2 = 16 and t1 like '%''compra''%' then 'PASA' else 'FALLA' end;
+    v_d := v_d || format('de la lista=%s de 16 · literales en la restricción=%s', n1, n2);
 
     -- ── A3 · el catálogo ─────────────────────────────────────────────────
     t1 := concat_ws('/', public.precio_articulo('tapete', 'grafito'), public.precio_articulo('tapete', 'azul'),
@@ -165,13 +167,13 @@ begin
                          public.articulo_con_tonos('tapete', 'verde'), public.articulo_con_tonos(null, null));
     t3 := concat_ws('/', public.articulo_gratis('tapete', 'verde'), public.articulo_gratis('tapete', 'grafito'),
                          public.articulo_gratis('reverso', 'verde'), public.articulo_gratis(null, null));
-    t4 := concat_ws('/', public.inventario_tipo_valido('tapete'), public.inventario_tipo_valido('reverso'),
+    t4 := concat_ws('/', public.inventario_tipo_valido('tapete'), public.inventario_tipo_valido('marco'),
                          public.inventario_tipo_valido(null));
     select count(*) into n from pg_proc f join pg_namespace s on s.oid = f.pronamespace
      where s.nspname = 'public'
        and f.proname in ('precio_articulo', 'articulo_con_tonos', 'articulo_gratis', 'inventario_tipo_valido')
        and f.provolatile = 'i' and not f.prosecdef and f.proconfig @> array['search_path=""'];
-    v_o := v_o || 3; v_p := v_p || 'A3 · catálogo: precios 10000/15000/25000/50000, el resto sin precio; tonos sólo grafito/azul/vinotinto; verde gratis; tipo sólo tapete; inmutables'::text;
+    v_o := v_o || 3; v_p := v_p || 'A3 · catálogo: precios 10000/15000/25000/50000, el resto sin precio; tonos sólo grafito/azul/vinotinto; verde gratis; tipo tapete sí y marco no (TIE-1b abrió reverso y avatar); inmutables'::text;
     v_r := v_r || case when t1 = '10000/15000/25000/50000' and ok1 and t2 = 't/t/t/f/f/f'
                         and t3 = 't/f/f/f' and t4 = 't/f/f' and n = 4
                    then 'PASA' else 'FALLA' end;
@@ -319,13 +321,13 @@ begin
     -- ── B7 · lo que no está a la venta ───────────────────────────────────
     t1 := pg_temp.tie1a_llamar(A, 'select public.comprar_articulo(''tapete'', ''dorado'')');
     t2 := pg_temp.tie1a_llamar(A, 'select public.comprar_articulo(''tapete'', ''verde'')');
-    t3 := pg_temp.tie1a_llamar(A, 'select public.comprar_articulo(''reverso'', ''negro'')');
+    t3 := pg_temp.tie1a_llamar(A, 'select public.comprar_articulo(''marco'', ''negro'')');
     t4 := pg_temp.tie1a_llamar(A, 'select public.comprar_articulo(null, null)');
     select count(*) into n from public.inventario where jugador_id = A;
-    v_o := v_o || 107; v_p := v_p || 'B7 · dorado y verde (gratis) → no_existe; reverso → tipo_invalido; nulos → tipo_invalido; nada escrito'::text;
+    v_o := v_o || 107; v_p := v_p || 'B7 · dorado y verde (gratis) → no_existe; marco (TIE-1b abrió reverso) → tipo_invalido; nulos → tipo_invalido; nada escrito'::text;
     v_r := v_r || case when t1 = 'no_existe' and t2 = 'no_existe' and t3 = 'tipo_invalido' and t4 = 'tipo_invalido'
                         and n = 1 and public.ia_saldo_actual(A) = 20000 then 'PASA' else 'FALLA' end;
-    v_d := v_d || format('dorado → %s · verde → %s · reverso → %s · nulos → %s · filas=%s', t1, t2, t3, t4, n);
+    v_d := v_d || format('dorado → %s · verde → %s · marco → %s · nulos → %s · filas=%s', t1, t2, t3, t4, n);
 
     -- ── B8 · el azul sin tono: actual, y pasa a estar en uso ─────────────
     t1 := pg_temp.tie1a_llamar(A, 'select public.comprar_articulo(''tapete'', ''azul'')');
@@ -360,12 +362,12 @@ begin
     -- ── B11 · usar lo que no se compró ───────────────────────────────────
     t1 := pg_temp.tie1a_llamar(A, 'select public.usar_articulo(''tapete'', ''vinotinto'')');
     t2 := pg_temp.tie1a_llamar(A, 'select public.usar_articulo(''tapete'', ''dorado'')');
-    t3 := pg_temp.tie1a_llamar(A, 'select public.usar_articulo(''reverso'', ''negro'')');
+    t3 := pg_temp.tie1a_llamar(A, 'select public.usar_articulo(''marco'', ''negro'')');
     t4 := pg_temp.tie1a_inv(A, 'tapete');
-    v_o := v_o || 111; v_p := v_p || 'B11 · usar vinotinto (no comprado) → no_comprado; dorado → no_existe; reverso → tipo_invalido; nada cambia'::text;
+    v_o := v_o || 111; v_p := v_p || 'B11 · usar vinotinto (no comprado) → no_comprado; dorado → no_existe; marco (TIE-1b abrió reverso) → tipo_invalido; nada cambia'::text;
     v_r := v_r || case when t1 = 'no_comprado' and t2 = 'no_existe' and t3 = 'tipo_invalido'
                         and t4 = 'azul:actual:0,grafito:claro:0' then 'PASA' else 'FALLA' end;
-    v_d := v_d || format('vinotinto → %s · dorado → %s · reverso → %s · inventario=%s', t1, t2, t3, t4);
+    v_d := v_d || format('vinotinto → %s · dorado → %s · marco → %s · inventario=%s', t1, t2, t3, t4);
 
     -- ── B12 · elegir tono ────────────────────────────────────────────────
     select count(*) into n2 from public.movimientos where jugador_id = A;

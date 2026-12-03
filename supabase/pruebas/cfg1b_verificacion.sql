@@ -203,9 +203,9 @@ begin
       from pg_proc f join pg_namespace s on s.oid = f.pronamespace,
            unnest(f.proallargtypes, f.proargmodes) as a(tipo, modo)
      where s.nspname = 'public' and f.proname in ('ranking_top', 'ranking_mio', 'mini_perfil') and a.modo = 't';
-    v_o := v_o || 6; v_p := v_p || 'A6 · INV-67 (A10 de RNK-1): las tres lecturas, 17 columnas, ninguna uuid ni correo'::text;
-    v_r := v_r || case when n1 = 0 and n2 = 17 then 'PASA' else 'FALLA' end;
-    v_d := v_d || format('columnas devueltas=%s de 17 · con uuid o correo=%s', n2, n1);
+    v_o := v_o || 6; v_p := v_p || 'A6 · INV-67 (A10 de RNK-1): las tres lecturas, 20 columnas (premium desde TIE-1b), ninguna uuid ni correo'::text;
+    v_r := v_r || case when n1 = 0 and n2 = 20 then 'PASA' else 'FALLA' end;
+    v_d := v_d || format('columnas devueltas=%s de 20 · con uuid o correo=%s', n2, n1);
 
     -- ── A7 · ranking_top y mini_perfil siguen siendo definer ─────────────
     select count(*) into n1 from pg_proc f join pg_namespace s on s.oid = f.pronamespace
@@ -321,14 +321,17 @@ begin
     v_d := v_d || format('created_at=%s · updated_at=%s · id=%s · nombre_cambiado_en=%s', t1, t2, t3, t4);
 
     -- ── B9 · el alta (el Bautizo) no cuenta como cambio ──────────────────
-    t1 := pg_temp.cfg1b_como(NU, format('insert into public.profiles (id, username, nombre_cambiado_en) values (%L, %L, %L)',
-                                       NU, 'cfgb_n_verif', now() - interval '1 day'));
+    -- TIE-1b 1b-0: el `insert` va por columnas (id, username, origen, origen_datos): escribir
+    -- nombre_cambiado_en en el alta ya es «permiso denegado»; el Bautizo de verdad nace nulo.
+    t4 := split_part(pg_temp.cfg1b_como(NU, format('insert into public.profiles (id, username, nombre_cambiado_en) values (%L, %L, %L)',
+                                       NU, 'cfgb_n_verif', now() - interval '1 day')), '·', 1);
+    t1 := pg_temp.cfg1b_como(NU, format('insert into public.profiles (id, username) values (%L, %L)', NU, 'cfgb_n_verif'));
     select count(*) into n from public.profiles where id = NU and nombre_cambiado_en is null;
     t2 := pg_temp.cfg1b_valor(NU, 'select public.mi_proximo_cambio()::text');
     t3 := pg_temp.cfg1b_como(NU, format(ACT, format('username = %L', 'cfgb_n_nuevo'), NU));
-    v_o := v_o || 109; v_p := v_p || 'B9 · alta con nombre_cambiado_en a mano: nace nula; el primer cambio pasa'::text;
-    v_r := v_r || case when t1 = 'PASA·1' and n = 1 and t2 = 'null' and t3 = 'PASA·1' then 'PASA' else 'FALLA' end;
-    v_d := v_d || format('alta → %s · nula=%s · mi_proximo_cambio=%s · primer cambio → %s', t1, n = 1, t2, t3);
+    v_o := v_o || 109; v_p := v_p || 'B9 · alta con nombre_cambiado_en a mano → 42501 (TIE-1b); el alta del Bautizo nace nula; el primer cambio pasa'::text;
+    v_r := v_r || case when t4 = '42501' and t1 = 'PASA·1' and n = 1 and t2 = 'null' and t3 = 'PASA·1' then 'PASA' else 'FALLA' end;
+    v_d := v_d || format('alta a mano → %s · alta → %s · nula=%s · mi_proximo_cambio=%s · primer cambio → %s', t4, t1, n = 1, t2, t3);
 
     -- ── B10 · mini_perfil y ranking_top traen el lugar ───────────────────
     t1 := pg_temp.cfg1b_como(A, format(ACT, 'pais = ''VE'', estado = ''ZUL''', A));

@@ -143,7 +143,9 @@ declare
                                  -- MES-PvP v1.3-b · la recarga PvP (`20261108120000_mespvp_v13_recarga.sql`).
                                  'recarga_pvp',
                                  -- TUT-1 T3 · el premio de la guiada (`20261121150000_tut1_guiada.sql`).
-                                 'premio_guiada'];
+                                 'premio_guiada',
+                                 -- TIE-1b 1b-0 · el pack de PAS-1 (`20261203150000_tie1b_tienda.sql`).
+                                 'pack'];
 
   v_o integer[] := '{}';
   v_p text[]    := '{}';
@@ -191,9 +193,9 @@ begin
      where conrelid = 'public.movimientos'::regclass and conname = 'movimientos_tipo_chk';
     select count(*) into n1 from unnest(TIPOS) as x(tipo) where t1 like '%''' || x.tipo || '''%';
     select count(*) into n2 from regexp_matches(coalesce(t1, ''), '''[a-z_]+''', 'g');
-    v_o := v_o || 2; v_p := v_p || 'A2 · movimientos_tipo_chk: los 12 tipos de antes, consulta, recarga_pvp (v1.3) y premio_guiada (TUT-1), ninguno más'::text;
-    v_r := v_r || case when n1 = 15 and n2 = 15 then 'PASA' else 'FALLA' end;
-    v_d := v_d || format('de la lista=%s de 15 · literales en la restricción=%s', n1, n2);
+    v_o := v_o || 2; v_p := v_p || 'A2 · movimientos_tipo_chk: los 12 tipos de antes, consulta, recarga_pvp (v1.3), premio_guiada (TUT-1) y pack (TIE-1b), ninguno más'::text;
+    v_r := v_r || case when n1 = 16 and n2 = 16 then 'PASA' else 'FALLA' end;
+    v_d := v_d || format('de la lista=%s de 16 · literales en la restricción=%s', n1, n2);
 
     -- ── A3 · las cifras ──────────────────────────────────────────────────
     t1 := public.precio_consulta('basico') || '/' || public.precio_consulta('avanzado') || '/'
@@ -262,9 +264,9 @@ begin
       from pg_proc f join pg_namespace s on s.oid = f.pronamespace,
            unnest(f.proallargtypes, f.proargmodes) as a(tipo, modo)
      where s.nspname = 'public' and f.proname in ('ranking_top', 'ranking_mio', 'mini_perfil') and a.modo = 't';
-    v_o := v_o || 6; v_p := v_p || 'A6 · INV-67 (A10 de RNK-1): las tres lecturas del ranking, 17 columnas, ninguna uuid ni correo'::text;
-    v_r := v_r || case when n1 = 0 and n2 = 17 then 'PASA' else 'FALLA' end;
-    v_d := v_d || format('columnas devueltas=%s de 17 · con uuid o correo=%s', n2, n1);
+    v_o := v_o || 6; v_p := v_p || 'A6 · INV-67 (A10 de RNK-1): las tres lecturas del ranking, 20 columnas (premium desde TIE-1b), ninguna uuid ni correo'::text;
+    v_r := v_r || case when n1 = 0 and n2 = 20 then 'PASA' else 'FALLA' end;
+    v_d := v_d || format('columnas devueltas=%s de 20 · con uuid o correo=%s', n2, n1);
 
     -- ═══ GRUPO B · comportamiento ════════════════════════════════════════
     insert into auth.users (id, instance_id, aud, role, email, encrypted_password,

@@ -38,7 +38,9 @@ as $fn$
 declare
   TIPOS constant text[] := array['bono_bienvenida', 'constancia', 'video', 'entrada_ia', 'recarga_ia',
                                  'salida_ia', 'abandono_ia', 'compra', 'ajuste_admin', 'garantia_pvp',
-                                 'liberacion_pvp', 'resultado_pvp', 'recarga_pvp', 'consulta', 'premio_guiada'];
+                                 'liberacion_pvp', 'resultado_pvp', 'recarga_pvp', 'consulta', 'premio_guiada',
+                                 -- TIE-1b 1b-0 · el pack de PAS-1 (`20261203150000_tie1b_tienda.sql`).
+                                 'pack'];
   INTERNAS constant text[] := array['public.premio_guiada_hc(text)', 'public.guiada_mano_jugada(uuid)',
                                     'public.guiada_premio_invitacion(uuid)', 'public.guiada_tramo(uuid)'];
   f  jsonb := '[]';
@@ -52,8 +54,8 @@ begin
    where conrelid = 'public.movimientos'::regclass and conname = 'movimientos_tipo_chk';
   select count(*) into n1 from unnest(TIPOS) as t(tipo) where x like '%''' || t.tipo || '''%';
   select count(*) into n2 from regexp_matches(coalesce(x, ''), '''[a-z_]+''', 'g');
-  f := f || pg_temp.tut1_fila(1, 'A1 · movimientos_tipo_chk: los 14 tipos de antes y premio_guiada, ninguno más',
-            n1 = 15 and n2 = 15, format('de la lista=%s de 15 · literales en la restricción=%s', n1, n2));
+  f := f || pg_temp.tut1_fila(1, 'A1 · movimientos_tipo_chk: los 14 tipos de antes, premio_guiada y pack (TIE-1b), ninguno más',
+            n1 = 16 and n2 = 16, format('de la lista=%s de 16 · literales en la restricción=%s', n1, n2));
 
   -- ── A2 · la tabla ──────────────────────────────────────────────────────
   x := (select string_agg(attname || ':' || format_type(atttypid, atttypmod) || ':' || attnotnull, ', ' order by attnum)

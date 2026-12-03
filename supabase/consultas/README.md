@@ -27,6 +27,14 @@ La auditoría de una Noche es la única consulta de la carpeta **con parámetros
 |---|---|---|
 | NOC · 01 · Auditoría de una Noche | `noc_01_auditoria.sql` | Por grupo de sentados: partidas, manos y puntos de Noche, el ritmo más rápido (mediana de segundos entre manos) y quién ganó cuántas |
 
+## Los pedidos de avatares (TIE-1b)
+
+Un avatar animado se produce una vez, bajo pedido y en 72 h, y queda para todos (Tienda §6). Lo pendiente no se guarda: se deriva de lo comprado contra `avatares_hechos` (D-4 de la Fase 0 de TIE-1b). La consulta lleva comentada la sentencia que marca uno hecho.
+
+| Nombre en el SQL Editor | Archivo | Qué devuelve |
+|---|---|---|
+| TIE · 01 · Avatares animados pendientes | `tie_01_pedidos.sql` | Por animado comprado sin hacer: quién, base, tono, cuándo se compró, cuándo vence (72 h) y horas esperando |
+
 ## Las definiciones
 
 - **Día y semana:** los de Chicago, como la constancia (`public.dia_chicago`). La semana va de lunes a domingo.
@@ -43,7 +51,7 @@ La auditoría de una Noche es la única consulta de la carpeta **con parámetros
 ## Cómo se añade una consulta
 
 1. Crea `med_nn_<slug>.sql` con un solo `select` y la cabecera de las demás: el nombre en la primera línea, y `Contesta`, `Definiciones`, `Lee`, `Ventana` y `Columnas`.
-2. Declárala en `CONSULTAS_MED` (o en `CONSULTAS_NOC`, con el prefijo `noc_` y el nombre `NOC · nn · …`), en `scripts/eco/consultasCore.mjs`, con ese mismo nombre, y añádela a la tabla de arriba.
+2. Declárala en `CONSULTAS_MED` (o en `CONSULTAS_NOC` / `CONSULTAS_TIE`, con el prefijo `noc_` / `tie_` y el nombre `NOC · nn · …` / `TIE · nn · …`), en `scripts/eco/consultasCore.mjs`, con ese mismo nombre, y añádela a la tabla de arriba.
 3. Corre `npm run guiones`: la pasada `med_consultas` la ejecuta de solo lectura y exige las columnas que promete.
 4. Guárdala en el SQL Editor con su nombre.
 

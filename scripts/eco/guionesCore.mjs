@@ -32,6 +32,9 @@ export const GUIONES_VIGENTES = Object.freeze([
   // NOC-1: el de Victor (no fabrica cuentas; lo que toca de la Noche lo deshace) y el de datos, sólo aquí.
   Object.freeze({ archivo: 'noc1_verificacion.sql', filas: 22, migracion: '20261129160000_noc1_noche.sql' }),
   Object.freeze({ archivo: 'noc1_datos_verificacion.sql', filas: 9, migracion: '20261129160000_noc1_noche.sql' }),
+  // TIE-1b 1b-0: el de Victor (no escribe nada) y el de datos (compras, mejora, pack, Premium), sólo aquí.
+  Object.freeze({ archivo: 'tie1b_verificacion.sql', filas: 23, migracion: '20261203150000_tie1b_tienda.sql' }),
+  Object.freeze({ archivo: 'tie1b_datos_verificacion.sql', filas: 12, migracion: '20261203150000_tie1b_tienda.sql' }),
 ])
 
 /**

@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { RAIZ } from '../arnes/fuente.mjs'
 import {
-  CONSULTAS, CONSULTAS_MED, CONSULTAS_NOC, PRUEBAS_CON_DATOS,
+  CONSULTAS, CONSULTAS_MED, CONSULTAS_NOC, CONSULTAS_TIE, PRUEBAS_CON_DATOS,
   clasificarConsultas, leerCabecera, fallosDeCabecera, fallosDeColumnas,
 } from './consultasCore.mjs'
 
@@ -32,8 +32,15 @@ describe('MED-1a T3 · la lista de consultas es el contrato', () => {
     expect(CONSULTAS_NOC.map((c) => [c.archivo, c.nombre])).toEqual([
       ['noc_01_auditoria.sql', 'NOC · 01 · Auditoría de una Noche'],
     ])
-    expect(CONSULTAS).toEqual([...CONSULTAS_MED, ...CONSULTAS_NOC])
+    expect(CONSULTAS).toEqual([...CONSULTAS_MED, ...CONSULTAS_NOC, ...CONSULTAS_TIE])
     expect(clasificarConsultas(['noc_01_auditoria.sql']).vigentes).toEqual(CONSULTAS_NOC)
+  })
+
+  it('TIE-1b · los pedidos de avatares animados van en la misma lista, con su prefijo', () => {
+    expect(CONSULTAS_TIE.map((c) => [c.archivo, c.nombre])).toEqual([
+      ['tie_01_pedidos.sql', 'TIE · 01 · Avatares animados pendientes'],
+    ])
+    expect(clasificarConsultas(['tie_01_pedidos.sql']).vigentes).toEqual(CONSULTAS_TIE)
   })
 
   it.each(CONSULTAS.map((c) => [c.archivo, c]))('%s trae su cabecera completa y es un solo select', (archivo, c) => {
@@ -97,8 +104,8 @@ describe('MED-1a T3 · fallosDeColumnas', () => {
 describe('MED-1a T3 · las pruebas con filas fabricadas', () => {
   const de = (archivo) => PRUEBAS_CON_DATOS.find((p) => p.archivo === archivo)
 
-  it('son la 11, la 13 y la auditoría de la Noche, y cada una apunta a una consulta declarada', () => {
-    expect(PRUEBAS_CON_DATOS.map((p) => p.archivo)).toEqual(['med_11_pausa_anuncio.sql', 'med_13_vigilancia.sql', 'noc_01_auditoria.sql'])
+  it('son la 11, la 13, la auditoría de la Noche y los pedidos de TIE-1b, y cada una apunta a una consulta declarada', () => {
+    expect(PRUEBAS_CON_DATOS.map((p) => p.archivo)).toEqual(['med_11_pausa_anuncio.sql', 'med_13_vigilancia.sql', 'noc_01_auditoria.sql', 'tie_01_pedidos.sql'])
     for (const p of PRUEBAS_CON_DATOS) expect(CONSULTAS.some((c) => c.archivo === p.archivo)).toBe(true)
   })
 

@@ -36,8 +36,14 @@ export const CONSULTAS_NOC = Object.freeze([
   consulta('01', 'auditoria', 'Auditoría de una Noche', 'noc'),
 ])
 
+// TIE-1b 1b-0 · los avatares animados pendientes de producir (D-4): lo que Victor mira para
+// cumplir las 72 h. Lleva, comentada, la sentencia inversa para marcar uno hecho.
+export const CONSULTAS_TIE = Object.freeze([
+  consulta('01', 'pedidos', 'Avatares animados pendientes', 'tie'),
+])
+
 /** Todas las que corre `med_consultas`. */
-export const CONSULTAS = Object.freeze([...CONSULTAS_MED, ...CONSULTAS_NOC])
+export const CONSULTAS = Object.freeze([...CONSULTAS_MED, ...CONSULTAS_NOC, ...CONSULTAS_TIE])
 
 /** Compara la carpeta con la lista. */
 export function clasificarConsultas(archivos) {
@@ -62,7 +68,7 @@ export function leerCabecera(sql) {
     if (!l.startsWith('--')) break
     comentarios.push(l)
   }
-  const out = { nombre: comentarios[0]?.match(/^-- ((?:MED|NOC) · \d\d · .+)$/)?.[1] ?? null }
+  const out = { nombre: comentarios[0]?.match(/^-- ((?:MED|NOC|TIE) · \d\d · .+)$/)?.[1] ?? null }
   let clave = null
   for (const l of comentarios.slice(1)) {
     const m = l.match(/^-- (Contesta|Definiciones|Lee|Ventana|Columnas): (.+)$/)
@@ -180,6 +186,32 @@ export const PRUEBAS_CON_DATOS = Object.freeze([
         ...distinto('trío · puntos_totales', num(t.puntos_totales), 24),
         ...distinto('trío · seg_mediana_mas_rapida', num(t.seg_mediana_mas_rapida), 60),
         ...distinto('trío · ganadores', t.ganadores_por_partida, 'nocaud_c:2'),
+      ]
+    },
+  }),
+  // TIE-1b · los pedidos: una cuenta con f02.animado en t3 (pendiente), f01.animado en t1 (hecho en
+  // la siembra de la migración) y el estático m05 (no es animado). Una fila: f02 t3, vence a las 72 h.
+  Object.freeze({
+    archivo: 'tie_01_pedidos.sql',
+    siembra: `
+      insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
+                              created_at, updated_at, raw_app_meta_data, raw_user_meta_data)
+      values ('e1a3a000-0000-4000-8000-00000000c001', '00000000-0000-0000-0000-000000000000', 'authenticated',
+              'authenticated', 'tie01@example.invalid', '', now(), now(), '{}', '{}');
+      insert into public.profiles (id, username) values ('e1a3a000-0000-4000-8000-00000000c001', 'tie01_pedido');
+      insert into public.inventario (jugador_id, tipo, articulo, tono, en_uso, adquirido_en)
+      values ('e1a3a000-0000-4000-8000-00000000c001', 'avatar', 'f02.animado', 't3', true, now() - interval '10 hours'),
+             ('e1a3a000-0000-4000-8000-00000000c001', 'avatar', 'f01.animado', 't1', false, now() - interval '20 hours'),
+             ('e1a3a000-0000-4000-8000-00000000c001', 'avatar', 'm05', 't2', false, now() - interval '30 hours')`,
+    comprobar(filas) {
+      if (filas.length !== 1) return [`devolvió ${filas.length} filas y se esperaba 1 (f02 t3)`]
+      const f = filas[0]
+      return [
+        ...distinto('username', f.username, 'tie01_pedido'),
+        ...distinto('base', f.base, 'f02'),
+        ...distinto('tono', f.tono, 't3'),
+        ...distinto('horas', num(f.horas), 10),
+        ...distinto('vence_en − comprado_en (h)', (new Date(f.vence_en) - new Date(f.comprado_en)) / 3600000, 72),
       ]
     },
   }),
