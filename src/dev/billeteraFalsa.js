@@ -362,6 +362,10 @@ export function mesaContraHumanosDev() {
 //   ?tie=sin-saldo  → nada comprado, saldo 4.000: «No te alcanza»
 //   ?tie=error      → la compra contesta error del servidor (la ventana en `error`)
 //   ?tie=ojito      → el saldo tapado (el ojito guardado en el aparato)
+// TIE-1b 1b-i · los reversos (el estante y la mesa contra las IAS), 31.400:
+//   ?tie=rev-comprado → el verde (oscuro) comprado; en uso, el oficial: «Usar»
+//   ?tie=rev-en-uso   → el azul claro EN USO y el verde (actual) comprado: la mesa
+//                       contra las IAS pinta las cartas del jugador en azul claro
 // Sin mando, el banco recién nacido (5.000, nada comprado). Cada llamada tarda
 // `TIENDA_TARDA_MS`, para que «Comprando…» se vea.
 export const TIE_PARAM = 'tie'
@@ -389,6 +393,13 @@ export function simulacionTienda() {
     b.sembrarInventario([
       { articulo: 'grafito', tono: 'oscuro', en_uso: true },
       { articulo: 'azul', tono: 'actual' },
+    ])
+  }
+  if (mando === 'rev-comprado') b.sembrarInventario([{ tipo: 'reverso', articulo: 'verde', tono: 'oscuro' }])
+  if (mando === 'rev-en-uso') {
+    b.sembrarInventario([
+      { tipo: 'reverso', articulo: 'verde', tono: 'actual' },
+      { tipo: 'reverso', articulo: 'azul', tono: 'claro', en_uso: true },
     ])
   }
   if (mando === 'ojito') saldoOculto.guardar(true)

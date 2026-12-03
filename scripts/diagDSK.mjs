@@ -311,8 +311,13 @@
 //            las cajas con rev.css encendida y apagada, y el <img> igual a su
 //            .card-back; (2) marco dorado 100 % visible en cartas y voladora,
 //            ≥ 99 % en mazo y abanico (caja, encaje computado y viewBox del asset
-//            en uso); (3) cartas con `reverso_carta_mesa`, y mazo, voladora y
-//            abanico con la copia y fondo rgb(65, 16, 28); (4) dibujo fiel: Δ
+//            en uso); (3) TIE-1b 1b-i, en tres: (3b) sin reverso comprado, cartas
+//            con `reverso_carta_mesa`, y mazo, voladora y abanico con la copia y
+//            fondo rgb(65, 16, 28); (3a) con el azul claro en uso (`?tie=rev-en-uso`),
+//            mesas 2 y 5, las del jugador en `ReversoSvg` azul claro y rivales y
+//            mazo en el oficial; (3c) la PvP imitada (`revs=1`), cada silla el de
+//            su vista. Controles REV_CONTROL=sembrado|sin-reverso|sin-sembrado;
+//            REV_SOLO=sembrados corre solo 3a y 3c; (4) dibujo fiel: Δ
 //            contra el SVG en uso rasterizado a su caja ≤ 12 a DPR 3; (5) Portada
 //            (REV_BASE_PORTADA, por defecto :5174) y sala de espera intactas.
 //            Oclusión por intersección de cajas, probada con el mazo en «reparto».
@@ -13544,7 +13549,9 @@ async function revCelda(browser, n, clave) {
     c.estados[estado] = { ...med, recortes: rec }
   }
   try {
-    c.ruta = await irALaMesa(page, BASE, n, 'basico', 0)
+    // TIE-1b 1b-i · (b): sin reverso comprado. `REV_CONTROL=sembrado` siembra el azul claro EN
+    // USO (`?tie=rev-en-uso`): las cartas del jugador dejan de ser el <img> y p3b sale roja.
+    c.ruta = await irALaMesa(page, BASE, n, 'basico', 0, undefined, REV_CONTROL === 'sembrado' ? '/?tie=rev-en-uso' : '')
     await luzSembrar(page)
     if (!await revInstalar(page)) throw new Error('no encuentro el <style> de rev.css (¿servidor DEV?)')
     await page.mouse.move(2, 2)
@@ -13662,6 +13669,9 @@ async function revDibujo(browser, celdas) {
       xs.sort((a, b) => orden.indexOf(a.estado) - orden.indexOf(b.estado))
       const x = xs[0]
       const url = (x.fuente.match(/url\("?([^")]+)"?\)/) || [null, x.fuente])[1]
+      // TIE-1b 1b-i · una carta sin asset (un reverso comprado, `ReversoSvg` en línea: solo con
+      // REV_CONTROL=sembrado) no tiene SVG que rasterizar: la fila sale roja, no tumba el modo.
+      if (!/^https?:/.test(url)) { filas.push({ id: `${c.id}_${lugar}`, celda: c.id, lugar, estado: x.estado, archivo: x.archivo, asset: 'en-linea', labVsReal: null, p4: false }); continue }
       if (!svgs.has(url)) svgs.set(url, 'data:image/svg+xml;base64,' + Buffer.from(await (await fetch(url)).text()).toString('base64'))
       const { w, h } = x.pintura
       const fit = /contain/.test(x.encaje.fit) ? 'contain' : 'cover'
@@ -13845,13 +13855,120 @@ async function revVueloReal(browser) {
   return r
 }
 
+// ── TIE-1b 1b-i · la puerta 3, recableada (regla ARN-1) ──────────────────────
+// Hasta la 1b-i la puerta 3 exigía `reverso_carta_mesa` en TODAS las cartas. Con los
+// reversos comprados se parte en tres:
+//   p3b  sin reverso comprado, todo es el oficial al byte: las celdas de siempre
+//        (el <img> de `reverso_carta_mesa` en cartas, y la copia con fondo
+//        rgb(65, 16, 28) en mazo, voladora y abanico). Control: REV_CONTROL=sembrado.
+//   p3a  contra las IAS, con el azul claro EN USO sembrado en el banco imitado
+//        (`?tie=rev-en-uso`): en el reparto, las cartas boca abajo del jugador son
+//        `ReversoSvg` azul con el campo del claro (#1a2e47), y las de los rivales y el
+//        mazo, el oficial. Mesas de 2 (s25v) y 5 (pc). Control: REV_CONTROL=sin-reverso.
+//   p3c  la mesa de personas imitada (`?pvp=turno-ajeno&n=5&revs=1`): cada silla pinta el
+//        reverso que su vista trae (`REVERSOS_SEMBRADOS`, por asiento real), el oficial con
+//        el <img>. Control: REV_CONTROL=sin-sembrado (sin `revs=1`: todas oficiales).
+// `REV_SOLO=sembrados` corre solo p3a y p3c (los controles van así).
+const REV_CONTROL = process.env.REV_CONTROL || ''
+const REV_CAMPO_AZUL_CLARO = '#1a2e47'
+const REV_SILLAS = [null, { rev: 'azul', campo: '#111e2e' }, { rev: 'oficial' }, { rev: 'negro', campo: '#0d0d0f' }, { rev: 'tricolor', campo: '#0f1722' }]
+
+// El dorso de cada carta boca abajo de un lugar: `svg` (id y campo) o `img` (¿el oficial?).
+const revDorsos = (page) => page.evaluate(() => {
+  const info = (el) => {
+    const svg = el.querySelector(':scope > .reverso-svg'), img = el.querySelector(':scope > img')
+    if (svg) return { via: 'svg', rev: svg.dataset.reverso, campo: getComputedStyle(svg).getPropertyValue('--rev-campo').trim() }
+    if (img) return { via: 'img', oficial: /reverso_carta_mesa/.test(img.currentSrc) }
+    return { via: 'nada' }
+  }
+  const de = (sel) => [...document.querySelectorAll(sel)].filter((e) => e.getBoundingClientRect().width > 0).map(info)
+  const porSilla = {}
+  for (const z of document.querySelectorAll('[data-ancla="rival"][data-asiento]')) {
+    porSilla[z.dataset.asiento] = [...z.querySelectorAll('.playing-card.card-back')].filter((e) => e.getBoundingClientRect().width > 0).map(info)
+  }
+  const mazo = document.querySelector('.deck-pile:not(.deck-hidden)')
+  return {
+    humano: de('.player-zone .card-slot-wrapper .playing-card.card-back'),
+    rivales: de('.opp-card-slot .playing-card.card-back, .ai-zone .card-slot-wrapper .playing-card.card-back'),
+    porSilla,
+    mazo: mazo ? /reverso_carta_mesa/.test(getComputedStyle(mazo).backgroundImage) : null,
+  }
+})
+
+async function revSembradoIA(browser, n, clave) {
+  const t = LUZ_TAMANOS[clave]
+  const ctx = await browser.newContext({ viewport: { width: t.w, height: t.h }, deviceScaleFactor: 1, ...(t.movil ? { hasTouch: true, isMobile: true } : {}) })
+  const page = await ctx.newPage()
+  const r = { id: `m${n}_${clave}`, ok: false }
+  try {
+    await irALaMesa(page, BASE, n, 'basico', 0, undefined, REV_CONTROL === 'sin-reverso' ? '' : '/?tie=rev-en-uso')
+    await luzClicSi(page, 'button:has-text("Iniciar mano")')
+    const t0 = Date.now()
+    let d = null
+    while (Date.now() - t0 < 45000) {
+      d = await revDorsos(page)
+      if (d.humano.length > 0 && d.rivales.length > 0) break
+      await page.waitForTimeout(40)
+    }
+    r.humano = d.humano; r.rivales = d.rivales.length; r.mazo = d.mazo
+    r.rivalesOficiales = d.rivales.every((x) => x.via === 'img' && x.oficial)
+    r.humanoAzul = d.humano.length > 0 && d.humano.every((x) => x.via === 'svg' && x.rev === 'azul' && x.campo === REV_CAMPO_AZUL_CLARO)
+    r.ok = r.humanoAzul && d.rivales.length > 0 && r.rivalesOficiales && d.mazo !== false
+  } catch (e) { r.error = String(e?.message || e).slice(0, 300) }
+  await ctx.close()
+  return r
+}
+
+async function revSembradoPvP(browser) {
+  const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } })
+  const page = await ctx.newPage()
+  const r = { id: 'pvp5_1366', ok: false, sillas: {} }
+  try {
+    await page.goto(`${BASE}/?pvp=turno-ajeno&n=5${REV_CONTROL === 'sin-sembrado' ? '' : '&revs=1'}`, { waitUntil: 'networkidle' })
+    const t0 = Date.now()
+    let d = null
+    while (Date.now() - t0 < 30000) {
+      d = await revDorsos(page)
+      if ([1, 2, 3, 4].every((k) => (d.porSilla[k] || []).length > 0)) break
+      await page.waitForTimeout(100)
+    }
+    let ok = true
+    for (const k of [1, 2, 3, 4]) {
+      const lista = d.porSilla[k] || [], quiere = REV_SILLAS[k]
+      const bien = lista.length > 0 && lista.every((x) => (quiere.rev === 'oficial'
+        ? x.via === 'img' && x.oficial
+        : x.via === 'svg' && x.rev === quiere.rev && x.campo === quiere.campo))
+      r.sillas[k] = { quiere: quiere.rev, cartas: lista.length, vistas: [...new Set(lista.map((x) => x.rev ?? (x.oficial ? 'oficial' : x.via)))], ok: bien }
+      ok = ok && bien
+    }
+    r.ok = ok
+  } catch (e) { r.error = String(e?.message || e).slice(0, 300) }
+  await ctx.close()
+  return r
+}
+
 async function runRev(browser) {
   const { mkdirSync: mk } = await import('node:fs')
   mk(REV_OUT, { recursive: true })
   const mesas = (process.argv[3] || '5,2').split(',').map(Number)
   const tams = (process.argv[4] || Object.keys(LUZ_TAMANOS).join(',')).split(',')
-  const completo = !process.argv[3] && !process.argv[4] && !REV_SUF
+  const completo = !process.argv[3] && !process.argv[4] && !REV_SUF && !REV_CONTROL && !process.env.REV_SOLO
   const celdas = []
+  // TIE-1b 1b-i · p3a y p3c (las siembras), antes de las celdas: son cortas.
+  const sembrados = [await revSembradoIA(browser, 2, 's25v'), await revSembradoIA(browser, 5, 'pc'), await revSembradoPvP(browser)]
+  for (const s of sembrados) {
+    console.log(`rev sembrado ${s.id} · ${s.ok ? 'OK' : 'FALLA'}${s.error ? ' · ERROR ' + s.error : ''} · ${s.sillas
+      ? Object.entries(s.sillas).map(([k, v]) => `silla ${k} ${v.quiere}→${v.vistas.join('/')}×${v.cartas}`).join(' · ')
+      : `jugador ${JSON.stringify(s.humano?.map((x) => x.rev ?? x.via))} · rivales ${s.rivales} oficiales ${s.rivalesOficiales} · mazo ${s.mazo}`}`)
+  }
+  if (process.env.REV_SOLO === 'sembrados') {
+    const puertas = { p3a_jugador: sembrados[0].ok && sembrados[1].ok, p3c_sillas: sembrados[2].ok }
+    const verde = Object.values(puertas).every(Boolean)
+    const resumen = `${verde ? 'VERDE' : 'ROJO'} · solo siembras · ` + Object.entries(puertas).map(([k, v]) => `${k} ${v ? '✓' : '✗'}`).join(' · ') + (REV_CONTROL ? ` · control ${REV_CONTROL}` : '')
+    console.log(`── REV · ${resumen}`)
+    writeFileSync(`${REV_OUT}/_rev_sembrados${REV_CONTROL ? '_' + REV_CONTROL : ''}.json`, JSON.stringify({ verde, puertas, sembrados }, null, 1))
+    return { verde, puertas, resumen }
+  }
   for (const n of mesas) for (const k of tams) {
     const c = await revCelda(browser, n, k)
     c.puertas = c.error ? { error: false } : revPuertasCelda(c)
@@ -13881,7 +13998,9 @@ async function runRev(browser) {
   const vivas = celdas.filter(c => !c.error)
   const verdeDe = (k) => celdas.length > 0 && celdas.every(c => c.puertas[k])
   const puertas = {
-    p1_delta: verdeDe('p1_delta'), p2_marco: verdeDe('p2_marco'), p3_asset: verdeDe('p3_asset'),
+    p1_delta: verdeDe('p1_delta'), p2_marco: verdeDe('p2_marco'),
+    // TIE-1b 1b-i · la puerta 3 en sus tres partes (arriba, «la puerta 3, recableada»).
+    p3a_jugador: sembrados[0].ok && sembrados[1].ok, p3b_oficial: verdeDe('p3_asset'), p3c_sillas: sembrados[2].ok,
     p4_dibujo: dibujo.length > 0 && dibujo.every(f => f.p4),
     p5_fuera: fuera ? fuera.every(f => f.ok) : null,
   }
@@ -13894,7 +14013,7 @@ async function runRev(browser) {
   const resumen = `${verde ? 'VERDE' : 'ROJO'} · ${celdas.length} celdas · ` + Object.entries(puertas).map(([k, v]) => `${k} ${v == null ? '—' : v ? '✓' : '✗'}`).join(' · ') +
     ` · oclusión ${oclusionProbada == null ? '— (sin caso)' : oclusionProbada ? '✓' : '✗'} · ${new Date().toISOString()}`
   console.log(`── REV · ${resumen}`)
-  const out = { verde, puertas, resumen, oclusion, oclusionProbada, dibujo, fuera, vueloReal: vueloReal && { ...vueloReal },
+  const out = { verde, puertas, resumen, oclusion, oclusionProbada, dibujo, fuera, sembrados, vueloReal: vueloReal && { ...vueloReal },
     celdas: celdas.map(c => ({ id: c.id, error: c.error, ms: c.ms, log: c.log, puertas: c.puertas })), semilla: LUZ_SEMILLA, dpr: REV_DPR }
   writeFileSync(`${REV_OUT}/_rev${REV_SUF}.json`, JSON.stringify(out, null, 1))
   return { verde, puertas, resumen, oclusion, oclusionProbada, fuera, vueloReal: vueloReal && { ...vueloReal, sinPintar: vueloReal.sinPintar?.length } }

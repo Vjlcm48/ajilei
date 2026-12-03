@@ -58,9 +58,21 @@ function mulberry32(s) {
 
 // ── La mesa de guion ────────────────────────────────────────────────────────
 
-function nuevaMesa({ n, asiento, nombres, ahora, saldo = SALDO_LAMINA, ritmo = 'normal', noche = false }) {
+// TIE-1b 1b-i · el sembrado de reversos (`revs=1`): lo que la función leería del `inventario` de
+// cada silla al arrancar (`leerReversos`, Contrato v1.8 §4), por asiento REAL. Sustituye al
+// `&riv=` de la lámina: la mesa ya no lee la URL, pinta lo que trae la vista del árbitro.
+export const REVERSOS_SEMBRADOS = Object.freeze([
+  { reverso: 'verde', reversoTono: 'claro' },
+  { reverso: 'azul', reversoTono: 'oscuro' },
+  { reverso: 'oficial', reversoTono: null },
+  { reverso: 'negro', reversoTono: null },
+  { reverso: 'tricolor', reversoTono: null },
+])
+
+function nuevaMesa({ n, asiento, nombres, ahora, saldo = SALDO_LAMINA, ritmo = 'normal', noche = false, reversos = false }) {
   const sillas = Array.from({ length: n }, (_, i) => ({
     asiento: i, uid: `imitado-${i}`, nombre: nombres === 'largo' ? NOMBRE_LARGO : NOMBRES[i],
+    ...(reversos ? REVERSOS_SEMBRADOS[i] : {}),
   }))
   return {
     n,
@@ -648,6 +660,8 @@ export function crearPartidaImitada({
   // árbitro la congela al barajar con el `nocheMin` que se le pasa (v1.7). Sin el mando, la
   // vista trae `noche: false`, como la de producción fuera de la Noche.
   noche = false,
+  // TIE-1b 1b-i · `reversos`: cada silla con su reverso sembrado (`REVERSOS_SEMBRADOS`).
+  reversos = false,
 }) {
   if (!ESCENAS[escena]) throw new Error(`MES-PvP 2 · escena desconocida: ${escena}`)
   if (!escenaCabeEn(escena, n)) throw new Error(`MES-PvP 2 · «${escena}» no cabe en una mesa de ${n}`)
@@ -661,7 +675,7 @@ export function crearPartidaImitada({
   for (let s = semilla; s < semilla + TOPE_SEMILLAS && !m; s++) {
     rng = mulberry32(s)
     setRng(rng)
-    const intento = nuevaMesa({ n, asiento, nombres, ahora: ahora(), saldo: saldoPropio, ritmo, noche })
+    const intento = nuevaMesa({ n, asiento, nombres, ahora: ahora(), saldo: saldoPropio, ritmo, noche, reversos })
     try {
       ESCENAS[escena].jugar(intento)
       m = intento
@@ -680,7 +694,7 @@ export function crearPartidaImitada({
   if (vivo && deLamina) {
     rng = mulberry32(semillaBuena)
     setRng(rng)
-    m = nuevaMesa({ n, asiento, nombres, ahora: ahora(), saldo: saldoPropio, ritmo, noche })
+    m = nuevaMesa({ n, asiento, nombres, ahora: ahora(), saldo: saldoPropio, ritmo, noche, reversos })
     guionVivo = ESCENAS[escena].guion?.(m) ?? {}
     resetRng()
   }
@@ -691,7 +705,7 @@ export function crearPartidaImitada({
   if (golpe || enPasos) {
     rng = mulberry32(semillaBuena)
     setRng(rng)
-    m = nuevaMesa({ n, asiento, nombres, ahora: ahora(), saldo: saldoPropio, ritmo, noche })
+    m = nuevaMesa({ n, asiento, nombres, ahora: ahora(), saldo: saldoPropio, ritmo, noche, reversos })
     ESCENAS[escena].antes(m)
     resetRng()
   }
@@ -1035,5 +1049,7 @@ export function leerMandoPvP(search = globalThis.location?.search ?? '') {
     retira: entero('retira'),
     // NOC-1 · `noc=mano`: todas las manos de la escena son de Noche (el árbitro con `nocheMin` 2).
     ...(q.get('noc') === 'mano' ? { noche: true } : {}),
+    // TIE-1b 1b-i · `revs=1`: cada silla con su reverso sembrado (lo que leería la función).
+    ...(q.get('revs') === '1' ? { reversos: true } : {}),
   }
 }

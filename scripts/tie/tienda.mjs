@@ -37,6 +37,22 @@
 //   tie.contraste VIS-1, la gemela de `cfg.contraste`: el texto del token ≥ 4,5
 //                 bajo su tinta en Monedas, Tapetes y la vista del artículo sin saldo
 //                 («No te alcanza», INV-79), y el rótulo de la vitrina a 0,55, igual que el de la mesa (INV-77)
+//   TIE-1b 1b-i · los reversos (el estante abre; quedan «Pronto» avatares y premium):
+//   tie.rev       el estante en siete casos contra el banco imitado: vacia (el oficial
+//                 «✓ En uso», los demás «Comprar» con su precio), comprado («Usar» el
+//                 verde y volver al oficial con «Usar»), en-uso (azul claro: la vitrina
+//                 en claro, el tono a oscuro gratis), sin-saldo (azul con 4.000: «No te
+//                 alcanza: faltan 3.500 HC»), tonos (verde y azul, los tres; negro,
+//                 tricolor y oficial sin selector; comprar azul claro: ventana, «¡Listo!
+//                 Azul es tu reverso», banco con azul claro en uso), error (la línea O1 y
+//                 el reintento) y ojito (la cifra tapada; la ventana enseña el saldo)
+//   tie.rev-vitrina  INV-94 · Δ = 0: la carta de la vitrina resuelve `--rev-campo`,
+//                 `--rev-raya` y `--rev-halo` IGUALES a los de `reversosColores.js` —la
+//                 tabla que pinta `ReversoSvg` en la mesa (y que `diagDSK rev` p3a/p3c
+//                 mide en la mesa)— y a los de su minicarta, para los 9 casos (el oficial:
+//                 el mismo <img> `reverso_carta_mesa`), en los seis tamaños.
+//                 Control rojo: TIE_CONTROL=rev-vitrina (una regla CSS con !important pisa el campo
+//                 dentro de la vitrina)
 //   consola       sin errores de página
 //
 // Capturas en `capturas-dsk/tienda/` (regenerables).
@@ -45,6 +61,11 @@ import { mkdirSync } from 'node:fs'
 import { contextoCap, PERFIL_CAP } from '../cap/capMesa.mjs'
 import { crearBanco } from '../../src/dev/bancoImitado.js'
 import { QUIETA_CSS, esTenue, medirAtenuados } from '../arnes/tinta.mjs'
+import { COLORES_REVERSO } from '../../src/config/reversosColores.js'
+
+const TIE_CONTROL = process.env.TIE_CONTROL || ''
+// Los 9 casos del reverso (id/tono) en el orden del catálogo.
+const CASOS_REV = Object.entries(COLORES_REVERSO).flatMap(([id, tonos]) => Object.keys(tonos).map((tn) => ({ id, tono: tn })))
 
 const CELDAS = [
   { w: 1920, h: 1080, movil: false },
@@ -209,7 +230,7 @@ const CIFRA = () => {
 
 // `ruido`: lo que el propio arnés provoca en la consola (el 503 de un corte) y
 // no es un error de la página.
-async function abrirTienda(browser, base, celda, errores, { saldo = SALDO, inventario = null, billetera = {}, ruido = null } = {}) {
+async function abrirTienda(browser, base, celda, errores, { saldo = SALDO, inventario = null, billetera = {}, ruido = null, ojito = false } = {}) {
   const banco = crearBanco({ usuario: PERFIL_CAP.username, saldo })
   if (inventario) banco.sembrarInventario(inventario)
   const conBanco = { banco, ...billetera }
@@ -218,6 +239,8 @@ async function abrirTienda(browser, base, celda, errores, { saldo = SALDO, inven
   page.on('pageerror', (e) => errores.push(`${id} pageerror: ${e.message}`))
   page.on('console', (m) => { if (m.type() === 'error' && !(ruido && ruido.test(m.text()))) errores.push(`${id} console: ${m.text()}`) })
   await page.goto(base)
+  if (ojito) await page.evaluate(() => localStorage.setItem('ajilei.saldoOculto', 'si'))
+  if (ojito) await page.reload()
   await page.waitForSelector('main.lobby .lob-pildora .bd-num', { timeout: 30000 })
   await page.waitForFunction(() => /\d/.test(document.querySelector('.lob-pildora .bd-num')?.textContent ?? ''), null, { timeout: 15000 })
   await page.click('.lob-pildora .lob-mas')
@@ -236,6 +259,27 @@ async function abrirArticulo(page, id) {
   await page.waitForSelector(`[data-tienda="vitrina"] .tie-vitrina[data-tap="${id}"]`)
   await esperarQuieta(page)
 }
+// TIE-1b 1b-i · el estante de reversos y la vitrina de uno.
+async function abrirReverso(page, id) {
+  await page.click(`.tie-art-rev[data-rev="${id}"] [data-accion="tie-art"]`)
+  await page.waitForSelector(`[data-tienda="vitrina"] .tie-vitrina[data-rev="${id}"]`)
+  await esperarQuieta(page)
+}
+// Lo que dice la lista: por id, 'en_uso' · 'usar' · 'comprar', y el texto pequeño.
+const LISTA_REV = () => Object.fromEntries([...document.querySelectorAll('.tie-art-rev')].map((a) => [a.dataset.rev, {
+  estado: a.querySelector('[data-accion="tie-enuso"]') ? 'en_uso' : a.querySelector('[data-accion="tie-usar"]') ? 'usar' : a.querySelector('[data-accion="tie-rev-comprar"]') ? 'comprar' : '?',
+  nota: a.querySelector('.tie-art-txt small')?.textContent.replace(/\s+/g, ' ').trim(),
+}]))
+// Las variables de un dorso (`.reverso-svg`) o su <img>; `sel` es el contenedor.
+const DORSO = (sel) => {
+  const el = document.querySelector(sel)
+  const svg = el?.querySelector('.reverso-svg'), img = el?.querySelector('img')
+  if (svg) {
+    const cs = getComputedStyle(svg)
+    return { via: 'svg', rev: svg.dataset.reverso, campo: cs.getPropertyValue('--rev-campo').trim(), raya: cs.getPropertyValue('--rev-raya').trim(), halo: cs.getPropertyValue('--rev-halo').trim() }
+  }
+  return img ? { via: 'img', oficial: /reverso_carta_mesa/.test(img.currentSrc) } : null
+}
 const ventanaEn = (page, estado) => page.waitForSelector(`[data-accion="tie-ventana"][data-estado="${estado}"]`, { timeout: 15000 })
 
 function anotaZonas(anota, celda, vista, m) {
@@ -252,7 +296,7 @@ export async function runTienda(browser, { base }) {
   mkdirSync(OUT, { recursive: true })
   const errores = []
   const celdas = []
-  const puertas = { zona: [], solape: [], estantes: [], puerta: [], ventana: [], falta: [], ojito: [], inventario: [], contraste: [] }
+  const puertas = { zona: [], solape: [], estantes: [], puerta: [], ventana: [], falta: [], ojito: [], inventario: [], contraste: [], rev: [], 'rev-vitrina': [] }
   const anota = (p, ok, detalle) => { puertas[p].push({ ok: ok === true, ...detalle }); return ok === true }
   const foto = (page, nombre) => page.screenshot({ path: `${OUT}/${nombre}.png` })
 
@@ -270,7 +314,7 @@ export async function runTienda(browser, { base }) {
       const e = await page.evaluate(ESTANTES)
       const estrecha = celda.w < 760
       anota('estantes', e && e.ids.join() === 'monedas,tapetes,reversos,avatares,premium'
-        && e.pronto.join() === 'reversos,avatares,premium' && e.pulsados === 1 && e.activo === 'monedas'
+        && e.pronto.join() === 'avatares,premium' && e.pulsados === 1 && e.activo === 'monedas'
         && e.activoEntero && e.desplaza === estrecha, { celda: id, ...e, debeDesplazar: estrecha })
       if (id === '1366x768' || id === '360x640') await foto(page, `a_monedas_${id}`)
 
@@ -292,6 +336,23 @@ export async function runTienda(browser, { base }) {
       c.vistas.ventana = await page.evaluate(MEDIR, { dentro: '.tie-ven' })
       anotaZonas(anota, id, 'ventana', c.vistas.ventana)
       if (id === '360x640' || id === '915x412') await foto(page, `d_ventana_${id}`)
+
+      // TIE-1b 1b-i · el estante de reversos y la vitrina del azul (con sus tonos), en cada tamaño.
+      await page.click('[data-accion="tie-compra-no"]')
+      await page.click('.sal-barra [data-accion="volver"], [data-accion="sal-volver"], .sal-volver').catch(() => {})
+      await page.waitForSelector('[data-tienda="tapetes"]', { timeout: 5000 }).catch(() => {})
+      await irEstante(page, 'reversos')
+      c.vistas.reversos = await page.evaluate(MEDIR)
+      anotaZonas(anota, id, 'reversos', c.vistas.reversos)
+      await foto(page, `r1_reversos_${id}`)
+      await abrirReverso(page, 'azul')
+      c.vistas.vitrinaRev = await page.evaluate(MEDIR)
+      anotaZonas(anota, id, 'vitrina-reverso', c.vistas.vitrinaRev)
+      await foto(page, `r2_azul_${id}`)
+      if (TIE_CONTROL === 'rev-vitrina') await page.addStyleTag({ content: '.vit-reverso .reverso-svg { --rev-campo: #ff0000 !important }' })
+      const v = await page.evaluate(DORSO, '.vit-reverso-carta')
+      const k = COLORES_REVERSO.azul.actual
+      anota('rev-vitrina', v?.via === 'svg' && v.campo === k.campo && v.raya === k.raya && v.halo === k.halo, { celda: id, caso: 'azul/actual', vitrina: v, tabla: k })
     } catch (err) {
       anota('zona', false, { celda: id, error: String(err?.message ?? err).split('\n')[0] })
     } finally {
@@ -498,6 +559,162 @@ export async function runTienda(browser, { base }) {
       anota('contraste', esTenue(rotulo, 0.55), { celda: id, vista: 'el rótulo de la vitrina, a 0,55', rotulo })
     } catch (err) {
       anota('contraste', false, { celda: id, error: String(err?.message ?? err).split('\n')[0] })
+    } finally {
+      await ctx?.close().catch(() => {})
+    }
+  }
+
+  // ── 6 · TIE-1b 1b-i · Los reversos ──────────────────────────────────────
+  const conRev = (filas) => filas.map((f) => ({ tipo: 'reverso', ...f }))
+  const caso = async (nombre, opciones, cuerpo) => {
+    let ctx = null
+    try {
+      let page, banco
+      ;({ ctx, page, banco } = await abrirTienda(browser, base, opciones.celda ?? CELDAS[1], errores, opciones))
+      await irEstante(page, 'reversos')
+      await page.waitForSelector('[data-tie-rev-cargado]', { timeout: 15000 })
+      await cuerpo(page, banco)
+    } catch (err) {
+      anota('rev', false, { caso: nombre, error: String(err?.message ?? err).split('\n')[0] })
+    } finally {
+      await ctx?.close().catch(() => {})
+    }
+  }
+  await caso('vacia', {}, async (page) => {
+    const l = await page.evaluate(LISTA_REV)
+    await foto(page, 'r3_vacia_1366x768')
+    anota('rev', Object.keys(l).join() === 'oficial,verde,negro,azul,tricolor' && l.oficial.estado === 'en_uso' && l.oficial.nota === 'Gratis'
+      && ['verde', 'negro', 'azul', 'tricolor'].every((id) => l[id].estado === 'comprar')
+      && l.verde.nota === '3.000 HC' && l.negro.nota === '5.000 HC' && l.azul.nota === '7.500 HC' && l.tricolor.nota === '25.000 HC', { caso: 'vacia', lista: l })
+  })
+  await caso('comprado', { inventario: conRev([{ articulo: 'verde', tono: 'oscuro' }]) }, async (page, banco) => {
+    const l = await page.evaluate(LISTA_REV)
+    await page.click('.tie-art-rev[data-rev="verde"] [data-accion="tie-usar"]')
+    await page.waitForSelector('.tie-art-rev[data-rev="verde"] [data-accion="tie-enuso"]', { timeout: 15000 })
+    const enVerde = banco.inventario.find((f) => f.tipo === 'reverso' && f.articulo === 'verde')?.en_uso
+    const l2 = await page.evaluate(LISTA_REV)
+    await page.click('.tie-art-rev[data-rev="oficial"] [data-accion="tie-usar"]')
+    await page.waitForSelector('.tie-art-rev[data-rev="oficial"] [data-accion="tie-enuso"]', { timeout: 15000 })
+    const ninguno = !banco.inventario.some((f) => f.tipo === 'reverso' && f.en_uso)
+    anota('rev', l.oficial.estado === 'en_uso' && l.verde.estado === 'usar' && l.verde.nota === 'Comprado' && enVerde === true
+      && l2.verde.estado === 'en_uso' && l2.oficial.estado === 'usar' && ninguno && banco.libro.filter((x) => x.tipo === 'compra').length === 0,
+    { caso: 'comprado', antes: l, despues: l2, alOficial: ninguno })
+  })
+  await caso('en-uso', { inventario: conRev([{ articulo: 'verde', tono: 'actual' }, { articulo: 'azul', tono: 'claro', en_uso: true }]) }, async (page, banco) => {
+    const l = await page.evaluate(LISTA_REV)
+    await abrirReverso(page, 'azul')
+    const antes = await page.evaluate(DORSO, '.vit-reverso-carta')
+    await page.click('[data-accion="tie-rev-tono-oscuro"]')
+    await page.waitForFunction(() => document.querySelector('.tie-vitrina[data-rev="azul"]')?.dataset.revTono === 'oscuro', null, { timeout: 15000 })
+    const despues = await page.evaluate(DORSO, '.vit-reverso-carta')
+    await foto(page, 'r4_azul_oscuro_1366x768')
+    const fila = banco.inventario.find((f) => f.tipo === 'reverso' && f.articulo === 'azul')
+    anota('rev', l.azul.estado === 'en_uso' && l.verde.estado === 'usar' && l.oficial.estado === 'usar'
+      && antes?.campo === COLORES_REVERSO.azul.claro.campo && despues?.campo === COLORES_REVERSO.azul.oscuro.campo
+      && fila?.tono === 'oscuro' && fila?.en_uso === true && banco.libro.filter((x) => x.tipo === 'compra').length === 0 && banco.saldo === SALDO,
+    { caso: 'en-uso', lista: l, antes, despues, fila })
+  })
+  await caso('sin-saldo', { saldo: 4000, celda: CELDAS[2] }, async (page) => {
+    await abrirReverso(page, 'azul')
+    const f = await page.evaluate(() => ({ cta: document.querySelector('.sal-accion [data-accion="cta"]')?.disabled, todo: document.querySelector('.sal-accion')?.textContent }))
+    await foto(page, 'r5_sin_saldo_390x844')
+    anota('rev', f.cta === true && /No te alcanza: faltan 3\.500 HC/.test(f.todo ?? ''), { caso: 'sin-saldo', ...f })
+  })
+  await caso('tonos', { billetera: { retrasos: { comprar_articulo: 600 } } }, async (page, banco) => {
+    const vistos = {}
+    for (const id of ['verde', 'azul']) {
+      await abrirReverso(page, id)
+      const botones = await page.evaluate(() => [...document.querySelectorAll('[data-accion^="tie-rev-tono-"]')].map((b) => b.textContent.trim()))
+      vistos[id] = { botones }
+      for (const tn of ['claro', 'actual', 'oscuro']) {
+        await page.click(`[data-accion="tie-rev-tono-${tn}"]`)
+        await esperarQuieta(page)
+        const d = await page.evaluate(DORSO, '.vit-reverso-carta')
+        const disco = await page.evaluate(DORSO, `[data-accion="tie-rev-tono-${tn}"]`)
+        vistos[id][tn] = d?.campo === COLORES_REVERSO[id][tn].campo && disco?.campo === d?.campo
+      }
+      await page.click('.sal-barra [data-accion="volver"], [data-accion="sal-volver"], .sal-volver').catch(() => {})
+      await page.waitForSelector('[data-tienda="reversos"]', { timeout: 5000 })
+    }
+    const sinSelector = {}
+    for (const id of ['negro', 'tricolor', 'oficial']) {
+      await abrirReverso(page, id)
+      sinSelector[id] = await page.evaluate(() => !document.querySelector('[data-accion^="tie-rev-tono-"]'))
+      await page.click('.sal-barra [data-accion="volver"], [data-accion="sal-volver"], .sal-volver').catch(() => {})
+      await page.waitForSelector('[data-tienda="reversos"]', { timeout: 5000 })
+    }
+    await abrirReverso(page, 'azul')
+    await page.click('[data-accion="tie-rev-tono-claro"]')
+    await page.click('.sal-accion [data-accion="cta"]')
+    await ventanaEn(page, 'confirmar')
+    const cifras = await page.evaluate(() => ({
+      saldo: document.querySelector('[data-accion="tie-ven-saldo"]')?.textContent,
+      queda: document.querySelector('[data-accion="tie-ven-queda"]')?.textContent,
+      titulo: document.querySelector('.tie-ven-t')?.textContent,
+    }))
+    await foto(page, 'r6_ventana_azul_1366x768')
+    await page.click('[data-accion="tie-compra-si"]')
+    await page.waitForSelector('[data-accion="tie-listo"]', { timeout: 15000 })
+    const aviso = await page.evaluate(() => document.querySelector('[data-accion="tie-listo"]')?.textContent)
+    const titulo = await page.evaluate(() => document.querySelector('.sal-titulo, h1')?.textContent)
+    await foto(page, 'r7_listo_azul_1366x768')
+    const fila = banco.inventario.find((f) => f.tipo === 'reverso' && f.articulo === 'azul')
+    const tonosOk = ['verde', 'azul'].every((id) => vistos[id].botones.join() === 'Claro,Medio,Oscuro' && vistos[id].claro && vistos[id].actual && vistos[id].oscuro)
+    anota('rev', tonosOk && Object.values(sinSelector).every(Boolean)
+      && cifras.saldo === '31.400 HC' && cifras.queda === '23.900 HC' && cifras.titulo === '¿Comprar Azul?'
+      && aviso === '¡Listo! Azul es tu reverso' && fila?.tono === 'claro' && fila?.en_uso === true && banco.saldo === SALDO - 7500,
+    { caso: 'tonos', vistos, sinSelector, cifras, aviso, titulo, fila, saldo: banco.saldo })
+  })
+  await caso('error', { billetera: { cortes: { comprar_articulo: { veces: 1, modo: 'antes' } } }, ruido: /status of 503/ }, async (page, banco) => {
+    await abrirReverso(page, 'negro')
+    await page.click('.sal-accion [data-accion="cta"]')
+    await ventanaEn(page, 'confirmar')
+    await page.click('[data-accion="tie-compra-si"]')
+    await ventanaEn(page, 'error')
+    const linea = await page.evaluate(() => document.querySelector('.tie-ven-error.is-on')?.textContent)
+    const intacto = banco.saldo === SALDO && !banco.inventario.some((f) => f.tipo === 'reverso')
+    await foto(page, 'r8_error_1366x768')
+    await page.click('[data-accion="tie-compra-si"]')
+    await page.waitForSelector('[data-accion="tie-listo"]', { timeout: 15000 })
+    anota('rev', linea === 'No se pudo comprar. Tu saldo no cambió.' && intacto
+      && banco.inventario.some((f) => f.tipo === 'reverso' && f.articulo === 'negro' && f.en_uso && f.tono === null) && banco.saldo === SALDO - 5000,
+    { caso: 'error', linea, intacto, saldo: banco.saldo })
+  })
+  await caso('ojito', { ojito: true, celda: CELDAS[4] }, async (page) => {
+    const tapada = await page.evaluate(CIFRA)
+    await abrirReverso(page, 'verde')
+    await page.click('.sal-accion [data-accion="cta"]')
+    await ventanaEn(page, 'confirmar')
+    const enVentana = await page.evaluate(() => document.querySelector('[data-accion="tie-ven-saldo"]')?.textContent)
+    await foto(page, 'r9_ojito_412x915')
+    anota('rev', tapada?.tapada === true && enVentana === '31.400 HC', { caso: 'ojito', tapada, enVentana })
+  })
+
+  // ── 7 · TIE-1b 1b-i · rev-vitrina: los 9 casos (INV-94) ─────────────────
+  {
+    let ctx = null
+    try {
+      let page
+      ;({ ctx, page } = await abrirTienda(browser, base, CELDAS[1], errores))
+      await irEstante(page, 'reversos')
+      if (TIE_CONTROL === 'rev-vitrina') await page.addStyleTag({ content: '.vit-reverso .reverso-svg { --rev-campo: #ff0000 !important }' })
+      for (const { id, tono } of CASOS_REV) {
+        await abrirReverso(page, id)
+        if (tono !== 'actual') await page.click(`[data-accion="tie-rev-tono-${tono}"]`)
+        if (tono !== 'actual') await esperarQuieta(page)
+        const v = await page.evaluate(DORSO, '.vit-reverso-carta')
+        const fila = await page.evaluate(DORSO, `.tie-vitrina [data-accion="tie-rev-tono-${tono}"]`)
+        const k = COLORES_REVERSO[id][tono]
+        const ok = id === 'oficial'
+          ? v?.via === 'img' && v.oficial
+          : v?.via === 'svg' && v.rev === id && v.campo === k.campo && v.raya === k.raya && v.halo === k.halo
+            && (fila === null || (fila.campo === v.campo && fila.raya === v.raya && fila.halo === v.halo))
+        anota('rev-vitrina', ok, { celda: '1366x768', caso: `${id}/${tono}`, vitrina: v, disco: fila, tabla: k })
+        await page.click('.sal-barra [data-accion="volver"], [data-accion="sal-volver"], .sal-volver').catch(() => {})
+        await page.waitForSelector('[data-tienda="reversos"]', { timeout: 5000 })
+      }
+    } catch (err) {
+      anota('rev-vitrina', false, { error: String(err?.message ?? err).split('\n')[0] })
     } finally {
       await ctx?.close().catch(() => {})
     }
