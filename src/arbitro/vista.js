@@ -6,7 +6,8 @@
 // R-4: una partida guardada antes de la v1.1 no trae `enAnuncio`, `vencidos`,
 // `ultimaAccion` ni `posicion`. Se leen con su valor por defecto. `elegidas` (v1.3) sale de
 // `sorteo.elecciones`, que está desde la v1.0. La recarga (v1.3) se lee con `fuera = null` y,
-// sin `estado.entrada`, la vista privada lleva `recarga: null`.
+// sin `estado.entrada`, la vista privada lleva `recarga: null`. El reverso y el Premium (v1.8), sin
+// ellos: oficial, sin tono y `false`.
 
 import { AUSENTE_DESDE } from '../config/esperas.js'
 import { PHASES } from '../engine/gameEngine.js'
@@ -14,6 +15,7 @@ import { capasDe } from '../engine/pozos.js'
 import { ganadorDeMano, ganadoresDeCapas, huboRevelacion } from './ganador.js'
 import { FUERA, enPausaEntreManos, recargaActiva, sorteoAbierto } from './partida.js'
 import { CARTAS_POR_ASIENTO, ETAPAS } from './sorteo.js'
+import { REVERSO_OFICIAL } from './asientos.js'
 
 export const FASE_SORTEO = 'SORTEO'
 
@@ -21,7 +23,7 @@ export const FASE_SORTEO = 'SORTEO'
 // («Fuera de esta mano»).
 export const RECARGA_VISTA = Object.freeze({ DECIDE: 'decide', FUERA: 'fuera' })
 
-function asientoVisto(p, { abandonado, cobrado, enAnuncio, vencidos, fuera = null }, propio, pausa) {
+function asientoVisto(p, { abandonado, cobrado, enAnuncio, vencidos, fuera = null, reverso, reversoTono, premium }, propio, pausa) {
   // Sentado fuera, el motor lo lleva eliminado; la mesa lo ve sentado, retirado y sin cartas. Es
   // obligatorio por el cliente ya publicado, que con `eliminated` enseña la pantalla final.
   const saltaMano = fuera === FUERA.MANO
@@ -39,6 +41,11 @@ function asientoVisto(p, { abandonado, cobrado, enAnuncio, vencidos, fuera = nul
     ausente: (vencidos ?? 0) >= AUSENTE_DESDE,
     numCartas: saltaMano ? 0 : p.cards.length,
     recarga: fuera === null ? null : pausa ? RECARGA_VISTA.DECIDE : RECARGA_VISTA.FUERA,
+    // v1.8 (TIE-1b) · de todos: el reverso de sus cartas boca abajo, su tono y la corona. Congelados
+    // al arrancar; una partida de antes no los trae (R-4).
+    reverso: reverso ?? REVERSO_OFICIAL,
+    reversoTono: reversoTono ?? null,
+    premium: premium ?? false,
     ...(propio ? { cards: saltaMano ? [] : p.cards } : {}),
   }
 }

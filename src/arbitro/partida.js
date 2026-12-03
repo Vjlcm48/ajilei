@@ -41,6 +41,10 @@
 //     (R2). La vista lo publica `eliminated: false`, `folded: true` y sin cartas.
 //   · El saldo no está en el estado: llega con la llamada (`{ ahora, saldos }`) y nunca se guarda.
 //
+// v1.8 (TIE-1b · la tienda): cada asiento lleva `reverso`, `reversoTono` y `premium`, de la silla y
+//   congelados en `crearPartida`; `sinAnuncio = premium`. La vista los publica. Una partida de antes
+//   no los trae (R-4): oficial, sin tono y `false`.
+//
 // v1.7 (NOC-1 · la Noche): `nocheMin` llega con la llamada como el saldo (de `leer_partida`) y
 //   tampoco se guarda. `empezarMano` congela `estado.manoNoche` = los sentados de la mano llegan a
 //   `nocheMin`; la vista lo publica como `noche` y `mano_cerrada` lo lleva al libro.
@@ -871,8 +875,10 @@ export function crearPartida({ apuesta, entrada, ritmo }, sillas, ahora) {
     ritmo,
     // v1.3 · la pila de entrada: con ella, la recarga está encendida en esta partida.
     entrada: ENTRADAS[entrada] * apuesta,
+    // v1.8 (TIE-1b) · `reverso`, `reversoTono` y `premium` vienen de la silla y se congelan aquí:
+    // no se releen a mitad de mesa. El Premium no ve la pausa de anuncio (`sinAnuncio`, §6).
     asientos: compactos.map((a) => ({
-      ...a, abandonado: false, cobrado: null, vencidos: 0, enAnuncio: false, sinAnuncio: false,
+      ...a, abandonado: false, cobrado: null, vencidos: 0, enAnuncio: false, sinAnuncio: a.premium,
       pedida: false, fuera: null, recargas: 0, cancelada: null,
     })),
     sorteo,

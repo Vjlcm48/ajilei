@@ -68,6 +68,19 @@ Deno.serve(crearManejador({
     'sala_jugadores',
   ) as Parameters<typeof sillaDeFila>[0][]).map(sillaDeFila),
 
+  // v1.8 (TIE-1b) · al arrancar: el reverso en uso de cada silla y quién es Premium. Si la base
+  // no tiene la migración `tie1b` (sin `es_premium`), lanza y el núcleo pone los valores por defecto.
+  leerReversos: async (uids: string[]) => datos(
+    await cliente().from('inventario').select('jugador_id, articulo, tono')
+      .eq('tipo', 'reverso').eq('en_uso', true).in('jugador_id', uids),
+    'inventario',
+  ),
+
+  leerPremium: async (uids: string[]) => {
+    const es = await Promise.all(uids.map(async (uid) => datos(await cliente().rpc('es_premium', { p_jugador: uid }), 'es_premium')))
+    return uids.filter((_uid, i) => es[i] === true)
+  },
+
   emitir: (mesa: string, version: number) => crearEmisor(difusion())(mesa, version),
 
   // v1.3 · el mensaje de la mesa, por el mismo canal (ruta B).

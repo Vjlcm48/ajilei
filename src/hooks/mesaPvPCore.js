@@ -80,6 +80,9 @@ export function vistaProvisional({ sillas, apuesta, entrada = 'corta' }) {
     players: orden.map((s, i) => ({
       name: s.nombre ?? `Asiento ${i + 1}`, chips, contrib: 0, contribMano: 0, folded: false, allIn: false,
       eliminated: false, abandonado: false, cobrado: null, enAnuncio: false, ausente: false, numCartas: 0, recarga: null,
+      // v1.8 (TIE-1b) · el reverso y la corona los congela el árbitro al arrancar; aquí aún no se
+      // saben: los de por defecto, como `noche`. La primera vista real los trae.
+      reverso: 'oficial', reversoTono: null, premium: false,
       ...(i === asiento ? { cards: [] } : {}),
     })),
     currentBet: 0,

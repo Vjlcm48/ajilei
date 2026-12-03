@@ -12,6 +12,9 @@
 // saldos frescos: el árbitro cancela entonces la recarga con `'saldo'`.
 // v1.7 · la Noche: `leer_partida` trae `noche_min`, que va al árbitro con la hora y el saldo
 // (`{ ahora, saldos, nocheMin }`) y tampoco se guarda. El árbitro congela `manoNoche` al barajar.
+// v1.8 · la tienda (TIE-1b): al ARRANCAR, y solo entonces, se leen el reverso en uso y el Premium de
+// cada silla (`leerReversos`, `leerPremium`, con la llave de servicio) y van al árbitro con las
+// sillas: `crearPartida` los congela. Si una lectura falla, oficial y `false` (`conCosmeticos`).
 //
 // UNA VERSIÓN POR LLAMADA. `guardar_jugada` solo admite un estado con la versión leída
 // + 1, y `abandonarPorServidor` y `aplicarAccion` suben una cada uno. Si en la misma
@@ -19,7 +22,8 @@
 // versión sube una sola vez: `jugar` la deja en la leída + 1.
 
 import {
-  MOTIVOS as M, abandonarPorServidor, aplicarAccion, azarSeguro, crearPartida, partidaTerminada, puedeMandarMensaje, vistaDe,
+  MOTIVOS as M, REVERSO_OFICIAL, abandonarPorServidor, aplicarAccion, azarSeguro, crearPartida, partidaTerminada,
+  puedeMandarMensaje, vistaDe,
 } from '../../../src/arbitro/index.js'
 import { setRng } from '../../../src/engine/deck.js'
 
@@ -146,6 +150,42 @@ export function sillaDeFila({ asiento, jugador_id: uid, profiles }) {
   return { asiento, uid, nombre: perfil?.username ?? null }
 }
 
+// v1.8 (TIE-1b) · el reverso en uso y el Premium de cada silla. `reversos` son filas de
+// `inventario` (`jugador_id, articulo, tono`, tipo 'reverso' y en uso); `premium`, los uid que
+// `es_premium` da por verdaderos. Lo que falte: el oficial, sin tono, y `false`.
+export function sillasConCosmeticos(sillas, reversos, premium) {
+  const rev = new Map((Array.isArray(reversos) ? reversos : []).map((f) => [f?.jugador_id, f]))
+  const pre = new Set(Array.isArray(premium) ? premium : [])
+  return sillas.map((s) => {
+    const r = rev.get(s.uid)
+    const reverso = typeof r?.articulo === 'string' && r.articulo !== '' ? r.articulo : null
+    return {
+      ...s,
+      reverso: reverso ?? REVERSO_OFICIAL,
+      reversoTono: reverso && typeof r.tono === 'string' ? r.tono : null,
+      premium: pre.has(s.uid),
+    }
+  })
+}
+
+// Se leen UNA vez, al arrancar (como el tapete, «viaja con el jugador»): el árbitro los congela
+// en el estado y no se releen a mitad de mesa. Una lectura que falla (una base sin la migración
+// `tie1b`, sin `es_premium`) no tumba el arranque: esa parte va por defecto y queda en el registro.
+async function conCosmeticos(deps, sillas) {
+  const uids = sillas.map((s) => s.uid)
+  const leer = async (que, f) => {
+    if (typeof f !== 'function') return null
+    try {
+      return await f(uids)
+    } catch (e) {
+      deps.registrar(`TIE-1b: ${que} de las sillas no se leyó; va por defecto —`, err(e))
+      return null
+    }
+  }
+  const [reversos, premium] = await Promise.all([leer('el reverso', deps.leerReversos), leer('el Premium', deps.leerPremium)])
+  return sillasConCosmeticos(sillas, reversos, premium)
+}
+
 // ── La jugada, sin red ──────────────────────────────────────────────────────
 const vistasDe = (estado) => estado.asientos.map((_, asiento) => ({ asiento, vista: vistaDe(estado, asiento) }))
 
@@ -208,8 +248,9 @@ async function arrancar(deps, mesa, peticion) {
   if (sala?.estado !== 'activa' || peticion.accion !== 'reclamar_vencimiento' || peticion.version !== 0) {
     return rechazo(M.NO_ES_DE_ESTA_MESA)
   }
-  const sillas = await deps.leerSillas(mesa)
-  if (sillas.length < 2 || !sillas.some((s) => s.uid === peticion.uid)) return rechazo(M.NO_ES_DE_ESTA_MESA)
+  const leidas = await deps.leerSillas(mesa)
+  if (leidas.length < 2 || !leidas.some((s) => s.uid === peticion.uid)) return rechazo(M.NO_ES_DE_ESTA_MESA)
+  const sillas = await conCosmeticos(deps, leidas)
 
   setRng(deps.azar)
   const estado = crearPartida(sala, sillas, deps.ahora())
@@ -320,6 +361,8 @@ const cuerpoDe = async (req) => {
  *   rpc: (nombre: string, args: object) => Promise<any>,
  *   leerSala: (mesa: string) => Promise<{ estado: string, apuesta: number, entrada: string, ritmo: string }|null>,
  *   leerSillas: (mesa: string) => Promise<{ asiento: number, uid: string, nombre: string|null }[]>,
+ *   leerReversos?: (uids: string[]) => Promise<{ jugador_id: string, articulo: string, tono: string|null }[]>,
+ *   leerPremium?: (uids: string[]) => Promise<string[]>,
  *   emitir: (mesa: string, version: number) => Promise<void>,
  *   emitirMensaje: (mesa: string, mensaje: { asiento: number, clave: string }) => Promise<void>,
  *   registrar?: (...cosas: unknown[]) => void,

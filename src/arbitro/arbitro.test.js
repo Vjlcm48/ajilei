@@ -1103,6 +1103,17 @@ describe('MES-PvP 1 · el árbitro v1.1', () => {
       const todos = { ...tres, asientos: tres.asientos.map((a) => ({ ...a, sinAnuncio: true })) }
       expect(reclama(todos).motor.handCount).toBe(8)
     })
+
+    it('TIE-1b · v1.8: la silla Premium nace con `sinAnuncio` y no entra en la pausa; la vista lo publica', () => {
+      const sillas = SILLAS.slice(0, 3).map((x, i) => (i === 1 ? { ...x, premium: true } : x))
+      const inicio = crearPartida({ apuesta: 100, entrada: 'llena', ritmo: 'normal' }, sillas, 0)
+      expect(inicio.asientos.map((a) => a.sinAnuncio)).toEqual([false, true, false])
+      const e = jugarHasta(inicio, (x) => x.motor.handCount === 7 && x.vencimiento?.clase === CLASES.MANO_SIGUIENTE)
+      const r = pide(e, 0, 'reclamar_vencimiento')
+      expect(r.estado.asientos.map((a) => a.enAnuncio)).toEqual([true, false, true])
+      expect(r.efectos.filter((x) => x.tipo === 'anuncio_inicio').map((x) => x.asiento)).toEqual([0, 2])
+      expect(vistaDe(r.estado, 0).players.map((p) => p.premium)).toEqual([false, true, false])
+    })
   })
 
   // Contrato v1.6 · §2 `volver_anuncio`, §6 «Publicidad», §7. Los ms, con el reloj del árbitro y
@@ -2046,5 +2057,72 @@ describe('NOC-1 · la Noche se congela al barajar (v1.7)', () => {
     // El abandono por el servidor tampoco lo deja en el estado.
     const r = abandonarPorServidor(guardado, 'u1', { ahora: 1, nocheMin: 2 })
     expect(r.estado).not.toHaveProperty('nocheMin')
+  })
+})
+
+// ── TIE-1b · Contrato v1.8 · el reverso y el Premium de cada silla ──────────
+describe('TIE-1b · el reverso y el Premium (Contrato v1.8)', () => {
+  const MESA = { apuesta: 100, entrada: 'corta', ritmo: 'normal' }
+  const vestidas = [
+    { ...SILLAS[0], reverso: 'azul', reversoTono: 'oscuro', premium: true },
+    { ...SILLAS[1], reverso: 'tricolor', reversoTono: null },
+    { ...SILLAS[2] },
+  ]
+
+  it('crearPartida los congela en cada asiento, y sinAnuncio = premium', () => {
+    const e = crearPartida(MESA, vestidas, 0)
+    expect(e.asientos.map((a) => [a.reverso, a.reversoTono, a.premium, a.sinAnuncio])).toEqual([
+      ['azul', 'oscuro', true, true],
+      ['tricolor', null, false, false],
+      ['oficial', null, false, false],
+    ])
+  })
+
+  it('la vista los publica de todos, en la vista de cada asiento', () => {
+    const e = crearPartida(MESA, vestidas, 0)
+    for (const i of [0, 1, 2]) {
+      expect(vistaDe(e, i).players.map((p) => [p.reverso, p.reversoTono, p.premium])).toEqual([
+        ['azul', 'oscuro', true],
+        ['tricolor', null, false],
+        ['oficial', null, false],
+      ])
+    }
+  })
+
+  it('lo que falta o no es texto va por defecto: oficial, sin tono, false (premium solo con true)', () => {
+    const raras = [
+      { ...SILLAS[0], reverso: '', reversoTono: 'claro', premium: 'si' },
+      { ...SILLAS[1], reverso: 7, premium: 1 },
+      { ...SILLAS[2], reversoTono: 'oscuro' },
+    ]
+    const e = crearPartida(MESA, raras, 0)
+    expect(e.asientos.map((a) => [a.reverso, a.reversoTono, a.premium])).toEqual([
+      ['oficial', null, false], ['oficial', null, false], ['oficial', null, false],
+    ])
+    expect(compactarAsientos([{ asiento: 1, uid: 'x' }])).toEqual([
+      { silla: 1, uid: 'x', nombre: null, reverso: 'oficial', reversoTono: null, premium: false },
+    ])
+  })
+
+  it('siguen iguales jugando: una mano entera no los toca', () => {
+    let e = crearPartida(MESA, vestidas, 0)
+    e = hastaFase(e, PHASES.BET_1)
+    expect(e.asientos.map((a) => [a.reverso, a.reversoTono, a.premium])).toEqual([
+      ['azul', 'oscuro', true], ['tricolor', null, false], ['oficial', null, false],
+    ])
+  })
+
+  it('R-4: una partida de antes, sin los tres campos, se ve con los valores por defecto', () => {
+    const copia = JSON.parse(JSON.stringify(crearPartida(MESA, vestidas, 0)))
+    copia.asientos.forEach((a) => { delete a.reverso; delete a.reversoTono; delete a.premium })
+    expect(vistaDe(copia, 1).players.map((p) => [p.reverso, p.reversoTono, p.premium])).toEqual([
+      ['oficial', null, false], ['oficial', null, false], ['oficial', null, false],
+    ])
+  })
+
+  it('el uid sigue sin salir: los campos nuevos no lo arrastran', () => {
+    const texto = JSON.stringify(vistaDe(crearPartida(MESA, vestidas, 0), 2))
+    expect(texto).not.toContain('"uid"')
+    expect(texto).not.toContain('"sinAnuncio"')
   })
 })

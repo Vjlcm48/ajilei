@@ -1,4 +1,4 @@
-# AJILEI · MOT-1 · Contrato del árbitro · v1.7
+# AJILEI · MOT-1 · Contrato del árbitro · v1.8
 
 - **Normativo de MOT-1.** Las fichas 1b–1f se escriben contra este documento: lo que no esté aquí no se construye.
 - **Base:** `main` en `1f5cb14`. Toda cita `archivo:líneas` es de ese árbol.
@@ -17,6 +17,7 @@
 - **Al día con MES-PvP, sub-tanda 9 (2026-11-15):** sin versión nueva, porque el árbitro no cambia. El §9 cierra `vuelo` sin semilla.
 - **Al día con MED-1a, tanda 1 (2026-11-16):** v1.6, la del árbitro que se despliega con ella (la función `partida`) **después** de la migración `med1a`. La pausa de anuncio se **mide**, sin cambiar: tres efectos sin dinero, `anuncio_inicio`, `anuncio_omitido` y `anuncio_vuelto` (§2 `volver_anuncio`, §6 «Publicidad», §7 «Los efectos de medición»). **Regla nueva: la medición nunca tumba la mesa.** Diseño: el informe de la Fase 0 de MED-1a (`docs/reportes/AJILEI_MED-1a_Fase0_Informe_v1.0.md`, §B.2). Las Reglas de APU-1 no cambian (v1.12). Las citas de lo nuevo son del árbol del STOP-C de la T1.
 - **Al día con NOC-1, tanda T1 (2026-11-30):** v1.7, la del árbitro que se despliega con ella (la función `partida`) **después** de la migración `noc1`. **La Noche de AJILEI:** los sábados de 16:00 a 20:00 de Chicago, las manos entre personas suman el doble en el libro (D-2, D-3). **La mano se decide al barajar** (D-6, G-α): `leer_partida` trae `noche_min` (la ventana la calcula SQL, `noche_ventana`, INV-92), la función se lo pasa al árbitro con la hora y el saldo (`{ ahora, saldos, nocheMin }`, sin guardarlo), y `empezarMano` congela `estado.manoNoche`: los sentados de la mano llegan a `noche_min`. La vista lo publica como `noche` (§4) y `mano_cerrada` lo lleva al libro (§7). Una mano repartida a las 19:59 es de Noche aunque cierre a las 20:01; la que se reparte a las 20:00 ya no. Diseño: el informe de la Fase 0 de NOC-1 (`docs/reportes/AJILEI_NOC-1_Fase0_Informe_v1.0.md`); la Noche entera, en `docs/AJILEI_Noche_v1.0.md`. Las Reglas de APU-1 no cambian. Las citas de lo nuevo son del árbol del STOP-C de la T1.
+- **Al día con TIE-1b, sub-tanda 1b-0 (2026-12-03):** v1.8, la del árbitro que se despliega con ella (la función `partida`) **después** de la migración `tie1b`. **La tienda en la mesa de personas** (D-1 b y D-6 del informe de la Fase 0 de TIE-1b): al **arrancar**, y solo entonces, la función lee con la llave de servicio el reverso en uso de cada silla (`inventario`, tipo `reverso` y en uso, con su tono) y si es Premium (`es_premium`), y el árbitro los **congela** en `estado.asientos` (`crearPartida`), como el tapete «viaja con el jugador» (Tienda §8): no se releen a mitad de mesa. La vista los publica de todos (`reverso`, `reversoTono`, `premium`, §4), y `sinAnuncio` deja de nacer en `false`: es `premium` (§6, «Publicidad»). Una función nueva sobre una base sin `tie1b` arranca igual, con el oficial y `false`; una partida de antes se lee con esos mismos valores (R-4). `mano_cerrada` no cambia. Diseño: `docs/reportes/AJILEI_TIE-1b_Fase0_Informe_v1.0.md`; la vía del reverso y sus tonos, la lámina 1b-L. Las citas de lo nuevo son del árbol del STOP-S2 de la 1b-0.
 
 **Abreviaturas de migraciones** (`supabase/migrations/`):
 
@@ -40,6 +41,7 @@
 | `sub8` | `20261114120000_mespvp_sub8_consulta_pvp_manos.sql` |
 | `med1a` | `20261116120000_med1a_eventos.sql` |
 | `noc1` | `20261129160000_noc1_noche.sql` |
+| `tie1b` | `20261203150000_tie1b_tienda.sql` |
 
 ---
 
@@ -299,6 +301,8 @@ La arma `vistaDe(estado, asiento)` en la 1b. Lo que no esté en la primera tabla
 | `players[i].recarga`, v1.3 | La marca pública de la recarga, de todos: `'decide'` en la pausa entre manos (quebró, o se saltó la mano y decide), `'fuera'` mientras se salta la mano, o `null`. Es lo que pinta «Recargando» y «Fuera de esta mano» | No: árbitro (`vista.js:22-46`) |
 | Sentado fuera, v1.3 | Quien se salta la mano va **`eliminated: false`**, `folded: true` y sin cartas (`numCartas: 0`), aunque el motor lo lleve eliminado. **Obligatorio por el cliente ya publicado**, que con `eliminated` enseña la pantalla final | No: árbitro |
 | `noche`, v1.7 | `true` si la mano en curso (o la que acaba de cerrar) se barajó en la Noche, de todos por igual; `false` si no, también en el sorteo y antes de la primera mano. Se congela al barajar (`empezarMano`) y no cambia hasta el barajado siguiente, aunque la ventana cierre a mitad: es lo que enciende la pastilla «Noche ×2» y dobla la victoria en el cliente. Siempre presente, nunca nulo | No: árbitro (`vista.js`, `estado.manoNoche`) |
+| `players[i].reverso` y `players[i].reversoTono`, v1.8 | El reverso de las cartas boca abajo de ese asiento, de todos: el id del catálogo (`verde`, `negro`, `azul`, `tricolor`) u `'oficial'`, y su tono tal como lo guarda `inventario` (`claro`, `actual`, `oscuro`) o `null` si no tiene. Leídos al arrancar y congelados: comprar o usar otro a mitad de mesa no cambia nada hasta la partida siguiente. Contra las IAS no hay vista: allí el reverso comprado viste solo las cartas propias (Ruta, 1-dic). Sin los campos (partida de antes, R-4), `'oficial'` y `null` | No: árbitro (`asientos.js`, `crearPartida`, `vista.js`); la lectura, `nucleo.js` (`conCosmeticos`) e `index.ts` (`leerReversos`) |
+| `players[i].premium`, v1.8 | `true` si ese jugador era Premium al arrancar la partida (`es_premium`), de todos: es la corona de terceros en la mesa. Congelado como el reverso. Sin el campo, `false` | No: árbitro; la lectura, `index.ts` (`leerPremium`) |
 | `recarga`, v1.3, solo el asiento propio | `{ monto, oferta, pedida, cancelada, recargas }`: `monto = entrada − pila`; `oferta`, si decide (quebró o está fuera); `pedida`; `cancelada`, `null` o `{ motivo: 'saldo', mano }`, la mano en que el árbitro canceló un pedido por saldo (la versión no sirve: la función la reescribe cuando aplica abandonos en la misma llamada); `recargas`, la suma recargada, también tras cobrar (la pantalla final la necesita). **El saldo no va en la vista.** Sin recarga en la partida (R-4), `null` (`vista.js:49-61`) | No: árbitro |
 
 ### Lo que no sale nunca del servidor
@@ -483,7 +487,7 @@ Las pantallas y los textos están en Tienda §10.1. Lo que el árbitro manda:
 | Qué manos | `llevaAnuncio(mano)`, con `mano` la que acaba de cerrarse: `mano % 15` es 7 o 0. Es decir, después de las manos 7, 15, 22, 30, 37, 45, 52, 60… (saltos alternos de 8 y 7; `reloj.js:60`). **v1.5**, Reglas de APU-1 v1.12 §8.6; hasta la v1.4, `mano % 11` era 5 o 0 (después de las manos 5, 11, 16, 22…). Sustituye a la regla de Tienda v1.3 §10.1 |
 | Cuándo | Al vencer la mano siguiente, **antes de `startHand`**. La fase sigue en `PAYOUT`: no se reparte nada, y quien sale no paga el ante |
 | Quién sigue | Los vivos, no abandonados, con pila ≥ ante. Si son ≤1, no hay pausa: `startHand` termina la partida |
-| Quién lo ve | Los que siguen, salvo `asientos[i].sinAnuncio`: gancho de Premium, hoy siempre `false` (Tienda §5). Si nadie lo ve, no hay pausa |
+| Quién lo ve | Los que siguen, salvo `asientos[i].sinAnuncio`. **v1.8:** `sinAnuncio = premium`, el que la función leyó al arrancar (`es_premium`) y el árbitro congeló en `crearPartida` (Tienda §5); hasta la v1.7 nacía siempre en `false`. Si nadie lo ve, no hay pausa. Un Premium que caduca a mitad de partida sigue sin anuncio hasta la siguiente |
 | Quien no cubre el ante | Cobra al abrirse la pausa (§7). v1.3 · con la recarga encendida, no: decide durante la pausa (arriba, «La recarga») |
 | Fin de la pausa | Todos volvieron (`volver_anuncio`), vencen los 30 s (`PAUSA_ANUNCIO_MS`, `esperas.js:74`; v1.5), o quedan ≤1 que sigan porque los demás abandonaron. Entonces sale `enAnuncio` de todos y se llama a `startHand` |
 | Quien sigue en su anuncio al arrancar la mano | Nada especial: su ante se cobra y sus relojes corren, como los de cualquiera |
@@ -657,6 +661,7 @@ Regla de ECO-1, en todos los modos. Todo esto va a la 1d-ii.
 | Las cifras provisionales del §6 | `src/config/esperas.js` | La ola 0, con los teléfonos (P-6 de la 8) |
 | Modo guion | `gameEngine.js:560` · `deck.js:59` · `repartoGanador.js:143, :235-244` | Sin edición del motor; TUT-1/GUI-1 |
 | `vuelo` sin semilla | `diagDSK.mjs`, modo `vuelo` | Hecho: MES-PvP 9 (`VUELO_SEMILLAS`, INV-82) |
+| **La tienda en la mesa de personas** (v1.8): el reverso en uso y el Premium de cada silla, leídos al arrancar, congelados en el estado y publicados en la vista; `sinAnuncio = premium` | `asientos.js` · `partida.js` · `vista.js` · `nucleo.js` · `index.ts` · `tie1b` | Hecho: TIE-1b 1b-0 (migración antes del deploy). El cliente los pinta en la 1b-i (reverso) y la 1b-iii (corona) |
 | **La Noche de AJILEI** (v1.7): `noche_min` en `leer_partida`, `manoNoche` congelado al barajar, `noche` en la vista y en `mano_cerrada`, y la columna `noche` del libro | `partida.js` · `vista.js` · `nucleo.js` · `noc1` | Hecho: NOC-1, tanda T1 (migración antes del deploy) |
 | **Medir la pausa de anuncio** (v1.6): `anuncio_inicio`, `anuncio_omitido`, `anuncio_vuelto` en `eventos`, y la regla «la medición nunca tumba la mesa» | `partida.js` · `med1a` | Hecho: MED-1a, tanda 1 (migración antes del deploy) |
 | Reglas v1.4: motivos con otro nombre y «`pozos.js` no protegido» | Reglas v1.4 `:143` | Hecho: Reglas v1.5, MES-PvP 0 |

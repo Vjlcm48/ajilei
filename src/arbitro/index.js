@@ -6,7 +6,7 @@
 // ESM puro, todos los especificadores con `.js`, porque Supabase no resuelve otra
 // cosa. No toca navegador, React, Howler, Supabase ni Node.
 
-export { compactarAsientos } from './asientos.js'
+export { REVERSO_OFICIAL, compactarAsientos } from './asientos.js'
 export { azarSeguro } from './azar.js'
 export { ajileiDe, ganadorDeMano, huboRevelacion } from './ganador.js'
 export { CLAVES_MENSAJE, puedeMandarMensaje } from './mensaje.js'

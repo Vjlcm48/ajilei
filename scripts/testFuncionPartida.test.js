@@ -10,7 +10,7 @@ import { resetRng, setRng } from '../src/engine/deck.js'
 import { CLASES, ETAPAS, MOTIVOS as M, abandonarPorServidor, aplicarAccion, crearPartida, vistaDe } from '../src/arbitro/index.js'
 import {
   ALGORITMOS_TOKEN, EVENTO_AVISO, EVENTO_MENSAJE, INTENTOS_SIMULTANEAS, cabecerasCors, crearEmisor, crearEmisorMensaje, crearManejador,
-  crearVerificador, sillaDeFila,
+  crearVerificador, sillaDeFila, sillasConCosmeticos,
 } from '../supabase/functions/partida/nucleo.js'
 
 const MESA = '11111111-2222-4333-8444-555555555555'
@@ -30,7 +30,7 @@ function semilla(s) {
 
 // El banco en memoria y las dependencias. `alGuardar` entra antes de cada escritura: es
 // el otro jugador que llega a la vez, y `choques` el que gana sin dejar rastro.
-function montar({ n = 2, sala = SALA, sillas = SILLAS.slice(0, n), sinPartida = false, azar = semilla(7) } = {}) {
+function montar({ n = 2, sala = SALA, sillas = SILLAS.slice(0, n), sinPartida = false, azar = semilla(7), cosmeticos = null } = {}) {
   const b = {
     hora: 1_000_000,
     orden: [],
@@ -109,6 +109,8 @@ function montar({ n = 2, sala = SALA, sillas = SILLAS.slice(0, n), sinPartida = 
     rpc,
     leerSala,
     leerSillas,
+    // v1.8 · las dos lecturas de la tienda, solo si la prueba las pide (sin ellas, la función de antes).
+    ...(cosmeticos ?? {}),
     emitir,
     emitirMensaje,
     ahora: () => b.hora,
@@ -1108,5 +1110,84 @@ describe('v1.7 · la Noche en la función', () => {
     await hasta(m, enTurno)
     expect(m.b.fila.estado.manoNoche).toBe(false)
     expect(guardadas(m).at(-1).p_vistas.map((x) => x.vista.noche)).toEqual([false, false])
+  })
+})
+
+// ── TIE-1b · Contrato v1.8 · el reverso y el Premium, al arrancar ───────────
+describe('TIE-1b · el reverso y el Premium de cada silla (v1.8)', () => {
+  const enTurno = (e) => e.motor.phase === 'BET_1' && e.vencimiento?.clase === CLASES.TURNO
+  const vestir = (reversos, premium) => ({
+    leerReversos: vi.fn(async () => reversos),
+    leerPremium: vi.fn(async () => premium),
+  })
+  const marcas = (vista) => vista.players.map((p) => [p.reverso, p.reversoTono, p.premium])
+
+  it('al arrancar se leen una vez y llegan a la vista de todos; sinAnuncio = premium', async () => {
+    const c = vestir([{ jugador_id: 'A', articulo: 'verde', tono: 'claro' }, { jugador_id: 'C', articulo: 'tricolor', tono: null }], ['B'])
+    const m = montar({ n: 3, sinPartida: true, cosmeticos: c })
+    const r = await m.pedir('A', { version: 0, accion: 'reclamar_vencimiento' })
+    expect(r.ok).toBe(true)
+    expect(c.leerReversos).toHaveBeenCalledWith(['A', 'B', 'C'])
+    expect(c.leerPremium).toHaveBeenCalledWith(['A', 'B', 'C'])
+    const { p_estado: estado, p_vistas: vistas } = m.b.creada
+    expect(estado.asientos.map((a) => a.sinAnuncio)).toEqual([false, true, false])
+    for (const { vista } of vistas) {
+      expect(marcas(vista)).toEqual([['verde', 'claro', false], ['oficial', null, true], ['tricolor', null, false]])
+    }
+  })
+
+  it('congelados: un cambio en la base a mitad de mesa no se ve, y no se vuelve a leer', async () => {
+    const c = vestir([{ jugador_id: 'A', articulo: 'azul', tono: 'actual' }], ['A'])
+    const m = montar({ sinPartida: true, cosmeticos: c })
+    await m.pedir('A', { version: 0, accion: 'reclamar_vencimiento' })
+    c.leerReversos.mockImplementation(async () => [{ jugador_id: 'A', articulo: 'negro', tono: null }, { jugador_id: 'B', articulo: 'verde', tono: 'oscuro' }])
+    c.leerPremium.mockImplementation(async () => ['B'])
+    await hasta(m, enTurno)
+    const turno = m.b.fila.estado.motor.activePlayerIndex
+    const r = await m.pedir(SILLAS[turno].uid, { version: m.b.fila.version, accion: 'apostar', tipo: 'pasar' })
+    expect(r.ok).toBe(true)
+    expect(c.leerReversos).toHaveBeenCalledTimes(1)
+    expect(c.leerPremium).toHaveBeenCalledTimes(1)
+    for (const { vista } of m.b.guardados.at(-1).p_vistas) {
+      expect(marcas(vista)).toEqual([['azul', 'actual', true], ['oficial', null, false]])
+    }
+  })
+
+  it('reconexión: la vista que se relee de la base los conserva', async () => {
+    const c = vestir([{ jugador_id: 'B', articulo: 'negro', tono: null }], ['A'])
+    const m = montar({ sinPartida: true, cosmeticos: c })
+    await m.pedir('B', { version: 0, accion: 'reclamar_vencimiento' })
+    await hasta(m, enTurno)
+    // Lo que lee quien vuelve es la vista de la fila guardada: la misma función sobre el mismo estado.
+    expect(marcas(vistaDe(m.b.fila.estado, 1))).toEqual([['oficial', null, true], ['negro', null, false]])
+  })
+
+  it('una lectura que falla (base sin tie1b) no tumba el arranque: esa parte va por defecto y queda anotada', async () => {
+    const c = {
+      leerReversos: vi.fn(async () => [{ jugador_id: 'A', articulo: 'azul', tono: 'claro' }]),
+      leerPremium: vi.fn(async () => { throw new Error('es_premium: 42883 function does not exist') }),
+    }
+    const m = montar({ sinPartida: true, cosmeticos: c })
+    const r = await m.pedir('A', { version: 0, accion: 'reclamar_vencimiento' })
+    expect(r.ok).toBe(true)
+    expect(marcas(m.b.creada.p_vistas[0].vista)).toEqual([['azul', 'claro', false], ['oficial', null, false]])
+    expect(m.b.registros.some((x) => x.includes('TIE-1b: el Premium'))).toBe(true)
+  })
+
+  it('sin las dos lecturas (la función de antes): oficial y false para todos', async () => {
+    const m = montar({ sinPartida: true })
+    await m.pedir('A', { version: 0, accion: 'reclamar_vencimiento' })
+    expect(marcas(m.b.creada.p_vistas[1].vista)).toEqual([['oficial', null, false], ['oficial', null, false]])
+    expect(m.b.creada.p_estado.asientos.every((a) => a.sinAnuncio === false)).toBe(true)
+  })
+
+  it('sillasConCosmeticos: filas raras o ajenas no cuelan nada', () => {
+    const sillas = [{ asiento: 0, uid: 'A', nombre: 'x' }, { asiento: 1, uid: 'B', nombre: 'y' }]
+    expect(sillasConCosmeticos(sillas, [{ jugador_id: 'Z', articulo: 'azul' }, { jugador_id: 'B', articulo: '', tono: 'claro' }, null], ['Z']))
+      .toEqual([
+        { asiento: 0, uid: 'A', nombre: 'x', reverso: 'oficial', reversoTono: null, premium: false },
+        { asiento: 1, uid: 'B', nombre: 'y', reverso: 'oficial', reversoTono: null, premium: false },
+      ])
+    expect(sillasConCosmeticos(sillas, null, null).map((x) => x.reverso)).toEqual(['oficial', 'oficial'])
   })
 })
