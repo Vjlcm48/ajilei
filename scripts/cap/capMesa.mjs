@@ -269,6 +269,18 @@ export async function contextoCap(browser, vista, base, { semilla = SEMILLA_CAP,
         }
         return json(respuesta)
       }
+      // TIE-1b 1b-ii · `avatares_hechos` (la tabla que el cliente lee entera) sale del banco
+      // imitado, y los animados de Storage, de la salida de `scripts/avatares/exportar.mjs`
+      // (fuera del repo; sin ella, 404 y el hueco se queda con su fondo).
+      if (u.pathname.startsWith('/rest/v1/avatares_hechos')) {
+        return json(banco.hechos.map((h) => { const [base, tono, nivel] = h.split('_'); return { base, tono, nivel } }))
+      }
+      if (u.pathname.startsWith('/storage/v1/object/public/avatares/animados/')) {
+        const archivo = new URL(`../avatares/salida-storage/animados/${u.pathname.split('/').pop()}`, import.meta.url)
+        return existsSync(archivo)
+          ? route.fulfill({ status: 200, contentType: 'image/webp', body: readFileSync(archivo) })
+          : route.fulfill({ status: 404, body: '' })
+      }
       if (u.pathname.startsWith('/auth/v1/user')) return json(user)
       if (u.pathname.startsWith('/auth/v1/token')) {
         if (cuenta) {

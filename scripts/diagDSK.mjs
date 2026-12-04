@@ -51,6 +51,10 @@
 //            cfg.eliminar.ventana, cfg.eliminar.mesa, cfg.eliminar.ok,
 //            cfg.salir.reinicia; CFG-1 1d: cfg.correo) y la consola.
 //            Contra el bundle real y el banco imitado. Ver `scripts/cfg/cfg.mjs`.
+//   ava    → TIE-1b 1b-ii: los nueve huecos del avatar (INV-95) en 1920×1080, 412×915 y 915×412
+//            a DPR 3 y 360×640, con el propio (`?tie=ava-comprado`) y con la inicial:
+//            ava.caja (Δ = 0), ava.dpr (nunca más chica que el hueco × DPR), ava.pendiente,
+//            ava.mesa y la consola. `AVA_CONTROL=caja|dpr`, los controles rojos. Ver `scripts/tie/ava.mjs`.
 //   lec    → LEC-1 1-c: la vara `lec.mapa`. Los pisos de la letra que LEC-1 subió (LEC_PISOS),
 //            lo que no subió con su cifra (LEC_EXCEPCIONES) y nada bajo 9 px fuera de ellas,
 //            en 360×640, 390×844, 640×360 y la mesa en 1920×1080. Ver `scripts/lec/lec.mjs`.
@@ -382,6 +386,7 @@ import { PISO_WCAG as TINTA_PISO, QUIETA_CSS as TINTA_QUIETA, TEXTOS as TINTA_TE
 import { runTienda } from './tie/tienda.mjs'
 import { PARTES_PVP, runPvp } from './pvp/pvp.mjs'
 import { runLec } from './lec/lec.mjs'
+import { runAva } from './tie/ava.mjs'
 import { runNoc } from './noc/noc.mjs'
 import { runTut } from './tut/tut.mjs'
 import { runTutGuiada } from './tut/guiada.mjs'
@@ -15747,6 +15752,12 @@ try {
   // NOC-1 T1 · `noc`: la franja en el bundle real (4173) y la mesa y la victoria en 5173.
   if (MODE === 'noc') {
     report.noc = await runNoc(browser, { base: BASE_PROD, baseDev: BASE_SALDO_DEV })
+  }
+  // TIE-1b 1b-ii · `ava`: los nueve huecos del avatar (INV-95): Δ = 0 con avatar y con la
+  // inicial, el archivo según el DPR, el pendiente derivado y la mesa sin avatar. Contra 5173
+  // (`?sal=`, `?pvp=`, `?tie=ava-*`). Ver `scripts/tie/ava.mjs`.
+  if (MODE === 'ava') {
+    report.ava = await runAva(browser, { base: BASE })
   }
   if (MODE === 'lec') {
     report.lec = await runLec(browser, { base: BASE })

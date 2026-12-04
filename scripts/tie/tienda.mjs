@@ -53,6 +53,32 @@
 //                 el mismo <img> `reverso_carta_mesa`), en los seis tamaños.
 //                 Control rojo: TIE_CONTROL=rev-vitrina (una regla CSS con !important pisa el campo
 //                 dentro de la vitrina)
+//   TIE-1b 1b-ii · los avatares (el estante abre; queda «Pronto» premium):
+//   tie.ava       en los seis tamaños: el estante (doce filas, zonas de 44 y solapes) y la
+//                 vitrina de Carmen (V3 con el ajuste L-1): el hueco mide 200 px CSS en PC
+//                 (acostado y ≥ 601 de alto) y 160 en el resto, y NO cambia al pasar a
+//                 «Animado» (Carmen t1 está hecha: se pinta a 102 dentro, `.is-256`), ni el
+//                 botón anclado; conmutador y pieles de 44. Y cuatro casos contra el banco
+//                 imitado (1366×768): mejora (Carmen t3 estática en uso → «Animado»: pendiente
+//                 «hasta 72 h», «Mejorar a animado», 18.000; comprarla: ventana «¿Comprar
+//                 Carmen · Animado?», «¡Listo! Carmen es tu avatar», banco con las dos filas en
+//                 t3 y el animado en uso, la barra con el estático), animado (Claudio t2 sin el
+//                 estático: 30.000, el banco crea las dos filas, la vitrina anima), piel
+//                 (Marisela animada t1 → t2: gratis, las dos filas en t2, la vitrina y la barra
+//                 en `f03_t2_a`) y usar (la fila de Omar: «Usar» lo pone en uso en el banco).
+//                 Tramo A3 · vender el animado: la ficha de la vitrina en un tono sin animar
+//                 (A3-1: «Llévate a …» / «Dale vida a …», con la nota de 72 h solo si el tono
+//                 mirado no está animado, antes de comprar; «Animada en producción · lista en
+//                 máximo 72 h» después) y el RECIBO (la ventana en `recibo`, inmediato al pago) en sus
+//                 cinco casos: estático, animado con 0, 1 y 4 hechos y mejora (0 y 1): el avatar
+//                 pintado en la piel elegida (animado si está hecha) en el hueco de la vitrina,
+//                 el halo dorado, el texto exacto del caso, el foco en «Cerrar» y, con
+//                 `prefers-reduced-motion`, el halo quieto; y en 360×640 y 915×412, el hueco
+//                 de 160 y la ventana entera dentro de la pantalla. A3-1 · caída: un animado
+//                 «hecho» sin archivo (404) se pinta estático del mismo tono, lleno, en la
+//                 vitrina, el recibo y la barra (`data-avatar-caido`).
+//                 Control rojo: TIE_CONTROL=ava-vitrina (el hueco a 150 px);
+//                 TIE_CONTROL=ava-recibo (sin halo)
 //   consola       sin errores de página
 //
 // Capturas en `capturas-dsk/tienda/` (regenerables).
@@ -62,6 +88,7 @@ import { contextoCap, PERFIL_CAP } from '../cap/capMesa.mjs'
 import { crearBanco } from '../../src/dev/bancoImitado.js'
 import { QUIETA_CSS, esTenue, medirAtenuados } from '../arnes/tinta.mjs'
 import { COLORES_REVERSO } from '../../src/config/reversosColores.js'
+import { PRECIO_ESTATICO, PRECIO_ANIMADO, PRECIO_MEJORA } from '../../src/config/avatares.js'
 
 const TIE_CONTROL = process.env.TIE_CONTROL || ''
 // Los 9 casos del reverso (id/tono) en el orden del catálogo.
@@ -78,6 +105,9 @@ const CELDAS = [
 const ZONA_GEO = 43.5
 const ZONA_EFECTIVA = 43
 const SALDO = 31400
+// El botón de compra de un avatar: las cifras salen del catálogo (`config/avatares.js`), que
+// `testAvatares` §2 ata a `precio_articulo` (1b-ii S2: 12.000 · 30.000 · la mejora 18.000).
+const ctaHC = (n) => `Comprar · ${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.')} HC`
 const OUT = 'capturas-dsk/tienda'
 const TOKENS = ['--green-abyss', '--green-darkest', '--green-deep', '--green-base', '--green-bright',
   '--surface-game', '--surface-area', '--surface-area-light']
@@ -150,6 +180,8 @@ const MEDIR = ({ dentro = null } = {}) => {
     ['fila', '.tie-art-abre'],
     ['usar', '.tie-usar'],
     ['tono', '.tie-tono'],
+    ['nivel', '.tie-ava-chip'],
+    ['piel', '.tie-ava-muestra'],
     ['cta', '.sal-accion [data-accion="cta"]'],
     ['enlace', '.tie-enlace'],
     ['ventana', '.tie-ven-btn'],
@@ -230,9 +262,11 @@ const CIFRA = () => {
 
 // `ruido`: lo que el propio arnés provoca en la consola (el 503 de un corte) y
 // no es un error de la página.
-async function abrirTienda(browser, base, celda, errores, { saldo = SALDO, inventario = null, billetera = {}, ruido = null, ojito = false } = {}) {
+async function abrirTienda(browser, base, celda, errores, { saldo = SALDO, inventario = null, hechos = [], billetera = {}, ruido = null, ojito = false } = {}) {
   const banco = crearBanco({ usuario: PERFIL_CAP.username, saldo })
   if (inventario) banco.sembrarInventario(inventario)
+  // 1b-ii A3 · los animados hechos de más (`<base>_<tono>`), como el INSERT del SQL Editor.
+  for (const h of hechos) banco.marcarHecho(...h.split('_'))
   const conBanco = { banco, ...billetera }
   const { ctx, page } = await contextoCap(browser, { w: celda.w, h: celda.h, dpr: celda.movil ? 2 : 1, movil: celda.movil }, base, { billetera: conBanco })
   const id = `${celda.w}x${celda.h}`
@@ -280,7 +314,52 @@ const DORSO = (sel) => {
   }
   return img ? { via: 'img', oficial: /reverso_carta_mesa/.test(img.currentSrc) } : null
 }
+// TIE-1b 1b-ii · la vitrina de un avatar: el hueco, lo pintado, el botón anclado y la ficha.
+async function abrirAvatar(page, id) {
+  await page.click(`.tie-ava-art[data-ava="${id}"] [data-accion="tie-art"]`)
+  await page.waitForSelector(`[data-tienda="vitrina"] .tie-ava-vitrina[data-ava="${id}"]`)
+  await esperarQuieta(page)
+}
+const VITRINA_AVA = () => {
+  const r = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); return [b.x, b.y, b.width, b.height].map((v) => Math.round(v * 100) / 100) }
+  const s = document.querySelector('.tie-ava-vitrina')
+  const img = s?.querySelector('img.av-img')
+  return {
+    nivel: s?.dataset.avaNivel, tono: s?.dataset.avaTono, pendiente: s?.dataset.avaPendiente !== undefined,
+    hueco: r(document.querySelector('.tie-ava-vit-hueco')), grande: r(document.querySelector('.tie-ava-grande')),
+    pinta: img?.dataset.avatar ?? null, src: (img?.currentSrc ?? '').split('/').pop(),
+    accion: r(document.querySelector('.sal-accion')), cta: document.querySelector('.sal-accion [data-accion="cta"]')?.textContent ?? null,
+    ficha: s?.querySelector('.tie-ficha')?.textContent ?? null,
+    titulo: document.querySelector('.tie-ven-t')?.textContent ?? null,
+    barra: document.querySelector('.lob-top .lob-avatar img.av-img')?.dataset.avatar ?? null,
+  }
+}
+const LISTA_AVA = () => [...document.querySelectorAll('.tie-ava-art')].map((a) => `${a.dataset.ava}:${a.dataset.avaEstado}${a.classList.contains('is-enuso') ? '*' : ''}`)
 const ventanaEn = (page, estado) => page.waitForSelector(`[data-accion="tie-ventana"][data-estado="${estado}"]`, { timeout: 15000 })
+// 1b-ii A3 · el recibo: la ventana en su estado de éxito. Lo pintado (y si cargó), el hueco
+// (el de la vitrina), el texto, el halo (alguna sombra dorada, `--gold-brand-rgb`) y su
+// animación, y que el foco está en «Cerrar».
+const RECIBO = () => {
+  const v = document.querySelector('[data-accion="tie-ventana"][data-estado="recibo"]')
+  const rc = v?.querySelector('[data-accion="tie-recibo"]')
+  const img = rc?.querySelector('img.av-img')
+  const h = rc?.querySelector('.tie-ava-vit-hueco')?.getBoundingClientRect()
+  const cs = v ? getComputedStyle(v) : null
+  const [r, g, b] = getComputedStyle(document.documentElement).getPropertyValue('--gold-brand-rgb').split(',').map((x) => Number(x))
+  return {
+    caso: rc?.dataset.reciboCaso ?? null, hechos: rc?.dataset.reciboHechos ?? null, tono: rc?.dataset.avaTono ?? null,
+    pinta: img?.dataset.avatar ?? null, cargada: !!img && img.complete && img.naturalWidth > 0,
+    hueco: h ? [Math.round(h.width * 100) / 100, Math.round(h.height * 100) / 100] : null,
+    grande: Math.round((rc?.querySelector('.tie-ava-grande')?.getBoundingClientRect().width ?? 0) * 100) / 100,
+    caida: img ? img.dataset.avatarCaido !== undefined : null,
+    texto: rc?.querySelector('[data-accion="tie-recibo-txt"]')?.textContent ?? null,
+    halo: !!cs && new RegExp(`rgba?\\(${r}, ${g}, ${b}`).test(cs.boxShadow),
+    animacion: cs?.animationName ?? null,
+    foco: document.activeElement?.dataset?.accion ?? null,
+    // La ventana entera dentro de la pantalla (arriba, abajo) y el alto de la pantalla.
+    ventana: v ? [Math.round(v.getBoundingClientRect().top), Math.round(v.getBoundingClientRect().bottom), innerHeight] : null,
+  }
+}
 
 function anotaZonas(anota, celda, vista, m) {
   for (const t of m.tocables) {
@@ -296,7 +375,7 @@ export async function runTienda(browser, { base }) {
   mkdirSync(OUT, { recursive: true })
   const errores = []
   const celdas = []
-  const puertas = { zona: [], solape: [], estantes: [], puerta: [], ventana: [], falta: [], ojito: [], inventario: [], contraste: [], rev: [], 'rev-vitrina': [] }
+  const puertas = { zona: [], solape: [], estantes: [], puerta: [], ventana: [], falta: [], ojito: [], inventario: [], contraste: [], rev: [], 'rev-vitrina': [], ava: [] }
   const anota = (p, ok, detalle) => { puertas[p].push({ ok: ok === true, ...detalle }); return ok === true }
   const foto = (page, nombre) => page.screenshot({ path: `${OUT}/${nombre}.png` })
 
@@ -314,7 +393,7 @@ export async function runTienda(browser, { base }) {
       const e = await page.evaluate(ESTANTES)
       const estrecha = celda.w < 760
       anota('estantes', e && e.ids.join() === 'monedas,tapetes,reversos,avatares,premium'
-        && e.pronto.join() === 'avatares,premium' && e.pulsados === 1 && e.activo === 'monedas'
+        && e.pronto.join() === 'premium' && e.pulsados === 1 && e.activo === 'monedas'
         && e.activoEntero && e.desplaza === estrecha, { celda: id, ...e, debeDesplazar: estrecha })
       if (id === '1366x768' || id === '360x640') await foto(page, `a_monedas_${id}`)
 
@@ -353,6 +432,36 @@ export async function runTienda(browser, { base }) {
       const v = await page.evaluate(DORSO, '.vit-reverso-carta')
       const k = COLORES_REVERSO.azul.actual
       anota('rev-vitrina', v?.via === 'svg' && v.campo === k.campo && v.raya === k.raya && v.halo === k.halo, { celda: id, caso: 'azul/actual', vitrina: v, tabla: k })
+
+      // TIE-1b 1b-ii · el estante de avatares y la vitrina de Carmen, estática y animada.
+      await page.click('.sal-barra [data-accion="volver"], [data-accion="sal-volver"], .sal-volver').catch(() => {})
+      await page.waitForSelector('[data-tienda="reversos"]', { timeout: 5000 }).catch(() => {})
+      await irEstante(page, 'avatares')
+      await page.waitForSelector('[data-tie-ava-cargado] .tie-ava-art img.av-img[src]', { timeout: 15000 })
+      c.vistas.avatares = await page.evaluate(MEDIR)
+      anotaZonas(anota, id, 'avatares', c.vistas.avatares)
+      const lista = await page.evaluate(LISTA_AVA)
+      await foto(page, `v1_avatares_${id}`)
+      await abrirAvatar(page, 'f01')
+      if (TIE_CONTROL === 'ava-vitrina') await page.addStyleTag({ content: '.tie-ava-vit-hueco { --vit-ava: 150px }' })
+      await page.waitForSelector('.tie-ava-vitrina img.av-img[src]', { timeout: 10000 })
+      c.vistas.vitrinaAva = await page.evaluate(MEDIR)
+      anotaZonas(anota, id, 'vitrina-avatar', c.vistas.vitrinaAva)
+      const est = await page.evaluate(VITRINA_AVA)
+      await foto(page, `v2_carmen_${id}`)
+      await page.click('[data-accion="ava-nivel-a"]')
+      await page.waitForSelector('.tie-ava-vitrina[data-ava-nivel="a"] img.av-img[data-avatar="f01_t1_a"]', { timeout: 10000 })
+      await esperarQuieta(page)
+      const ani = await page.evaluate(VITRINA_AVA)
+      await foto(page, `v3_carmen_animada_${id}`)
+      const pc = celda.w > celda.h && celda.h >= 601
+      const lado = pc ? 200 : 160
+      const igual = (a, b) => !!a && !!b && a.every((v, i) => Math.abs(v - b[i]) <= 0.01)
+      anota('ava', lista.length === 12 && lista.every((x) => x.endsWith(':sin'))
+        && est.hueco?.[2] === lado && est.hueco?.[3] === lado && est.grande?.[2] === lado && est.pinta === 'f01_t1_s'
+        && igual(est.hueco, ani.hueco) && ani.grande?.[2] === 102 && ani.pinta === 'f01_t1_a' && /^ava_f01_t1_a\.webp$/.test(ani.src)
+        && igual(est.accion, ani.accion) && est.cta === ctaHC(PRECIO_ESTATICO) && ani.cta === ctaHC(PRECIO_ANIMADO),
+      { celda: id, caso: 'vitrina', lado, lista, estatico: est, animado: ani })
     } catch (err) {
       anota('zona', false, { celda: id, error: String(err?.message ?? err).split('\n')[0] })
     } finally {
@@ -543,6 +652,10 @@ export async function runTienda(browser, { base }) {
       anotaVista('monedas', await medirAtenuados(page, dpr))
       await page.click('[data-accion="tie-estante-tapetes"]')
       await page.waitForSelector('[data-tienda="tapetes"]')
+      // TIE-1b 1b-ii · el texto tenue de esta vista es el del estante «Pronto»; con «Avatares»
+      // abierto solo queda Premium, que en teléfono la fila deja a la derecha: se desplaza
+      // hasta el final para medirlo (sin eso, nada que medir, y no medir es rojo).
+      await page.evaluate(() => { const f = document.querySelector('.tie-estantes'); if (f) f.scrollLeft = f.scrollWidth })
       anotaVista('tapetes', await medirAtenuados(page, dpr))
       // La vista del artículo, sin saldo: con el que alcanza no queda texto del
       // token fuera de `.vit`, y una celda sin medir es roja. El que se mide es
@@ -719,6 +832,208 @@ export async function runTienda(browser, { base }) {
       await ctx?.close().catch(() => {})
     }
   }
+
+  // ── 8 · TIE-1b 1b-ii · los avatares contra el banco imitado ────────────
+  const conAva = (filas) => filas.map((f) => ({ tipo: 'avatar', en_uso: false, ...f }))
+  // A3 · los textos exactos (los de `textos.tie.es.js`, escritos aquí a mano a propósito).
+  // A3-1 · la venta: un precio, los cuatro tonos; el 72 h, solo la nota del tono mirado.
+  const VENTA_JENNIFER = 'Llévate a Jennifer con sus cuatro tonos de piel.'
+  const VENTA_JENNIFER_ANI = 'Llévate a Jennifer animada con sus cuatro tonos de piel.'
+  const VENTA_CARMEN_ANI = 'Llévate a Carmen animada con sus cuatro tonos de piel.'
+  const VENTA_CLAUDIO_ANI = 'Llévate a Claudio animado con sus cuatro tonos de piel.'
+  const MEJORA_CARMEN = 'Dale vida a Carmen: sus cuatro tonos de piel, animados.'
+  const MEJORA_OMAR = 'Dale vida a Omar: sus cuatro tonos de piel, animados.'
+  const NOTA72 = 'Este tono aún no está animado: lo recibirás en un máximo de 72 horas.'
+  const con = (ficha, ...txt) => typeof ficha === 'string' && txt.every((x) => ficha.includes(x))
+  const sin = (ficha, ...txt) => typeof ficha === 'string' && txt.every((x) => !ficha.includes(x))
+  const PRODUCCION_F = 'Animada en producción · lista en máximo 72 h'
+  const TONOS_TXT = 'Disfruta desde ya de sus cuatro tonos de piel'
+  const RECIBO_TXT = {
+    estatico: `¡Listo! Jennifer es tu avatar. ${TONOS_TXT}.`,
+    animado0: `¡Listo! Jennifer animada es tuya. ${TONOS_TXT}; sus cuatro animaciones las recibirás en un máximo de 72 horas.`,
+    jennifer1: `¡Listo! Jennifer animada es tuya. ${TONOS_TXT} y de la animación que ya está lista; las otras tres las recibirás en un máximo de 72 horas.`,
+    claudio1: `¡Listo! Claudio animado es tuyo. ${TONOS_TXT} y de la animación que ya está lista; las otras tres las recibirás en un máximo de 72 horas.`,
+    animado4: `¡Listo! Carmen animada es tuya. ${TONOS_TXT} y de sus cuatro animaciones.`,
+    mejora0: `¡Listo! Omar ahora es animado. ${TONOS_TXT}; sus cuatro animaciones las recibirás en un máximo de 72 horas.`,
+    mejora1: `¡Listo! Carmen ahora es animada. ${TONOS_TXT} y de la animación que ya está lista; las otras tres las recibirás en un máximo de 72 horas.`,
+  }
+  const leerRecibo = async (page) => {
+    await ventanaEn(page, 'recibo')
+    if (TIE_CONTROL === 'ava-recibo') await page.addStyleTag({ content: '.tie-ven.tie-ven-recibo { box-shadow: none; animation: none }' })
+    await page.waitForFunction(() => { const i = document.querySelector('[data-accion="tie-recibo"] img.av-img'); return !!i && i.complete }, null, { timeout: 10000 }).catch(() => {})
+    await page.waitForTimeout(300)
+    return page.evaluate(RECIBO)
+  }
+  const cerrarRecibo = async (page) => {
+    await page.click('[data-accion="tie-recibo-cerrar"]')
+    await page.waitForSelector('[data-accion="tie-ventana"]', { state: 'detached', timeout: 10000 })
+    await esperarQuieta(page)
+  }
+  // El hueco del recibo es el de la vitrina a 1366×768 (acostado y ≥ 601 de alto): 200 px.
+  const reciboBien = (r, { caso, hechos, tono, pinta, texto, quieto = false, lado = 200 }) => !!r && r.caso === caso && (r.hechos ?? null) === hechos
+    && r.tono === tono && r.pinta === pinta && r.cargada && r.hueco?.[0] === lado && r.hueco?.[1] === lado
+    && (r.pinta.endsWith('_a') ? r.grande === 102 : r.grande === lado) && r.texto === texto
+    && r.ventana?.[0] >= 0 && r.ventana?.[1] <= r.ventana?.[2]
+    && r.halo && (quieto ? r.animacion === 'none' : r.animacion === 'tie-recibo-halo') && r.foco === 'tie-recibo-cerrar'
+  const casoAva = async (nombre, opciones, cuerpo) => {
+    let ctx = null
+    try {
+      let page, banco
+      ;({ ctx, page, banco } = await abrirTienda(browser, base, opciones.celda ?? CELDAS[1], errores, opciones))
+      await irEstante(page, 'avatares')
+      await page.waitForSelector('[data-tie-ava-cargado] .tie-ava-art img.av-img[src]', { timeout: 15000 })
+      await cuerpo(page, banco)
+    } catch (err) {
+      anota('ava', false, { caso: nombre, error: String(err?.message ?? err).split('\n')[0] })
+    } finally {
+      await ctx?.close().catch(() => {})
+    }
+  }
+  const inv = (banco) => banco.inventario.filter((f) => f.tipo === 'avatar').map((f) => `${f.articulo}:${f.tono}:${f.en_uso ? 1 : 0}`).sort()
+  await casoAva('mejora', { inventario: conAva([{ articulo: 'f01', tono: 't3', en_uso: true }]) }, async (page, banco) => {
+    const lista = await page.evaluate(LISTA_AVA)
+    await abrirAvatar(page, 'f01')
+    await page.click('[data-accion="ava-nivel-a"]')
+    await esperarQuieta(page)
+    const antes = await page.evaluate(VITRINA_AVA)
+    await page.click('.sal-accion [data-accion="cta"]')
+    await ventanaEn(page, 'confirmar')
+    const titulo = await page.evaluate(() => document.querySelector('.tie-ven-t')?.textContent)
+    await page.click('[data-accion="tie-compra-si"]')
+    const recibo = await leerRecibo(page)
+    await foto(page, 'v4_mejora_recibo_1366x768')
+    await cerrarRecibo(page)
+    const despues = await page.evaluate(VITRINA_AVA)
+    await foto(page, 'v4_mejora_1366x768')
+    anota('ava', lista[0] === 'f01:estatico*' && antes.pendiente && antes.pinta === 'f01_t3_s' && con(antes.ficha, MEJORA_CARMEN, NOTA72)
+      && /Mejorar a animado/.test(antes.ficha) && antes.cta === ctaHC(PRECIO_MEJORA) && titulo === '¿Comprar Carmen · Animado?'
+      && reciboBien(recibo, { caso: 'mejora', hechos: '1', tono: 't3', pinta: 'f01_t3_s', texto: RECIBO_TXT.mejora1 })
+      && despues.pinta === 'f01_t3_s' && despues.barra === 'f01_t3_s' && con(despues.ficha, PRODUCCION_F) && sin(despues.ficha, 'Dale vida', NOTA72)
+      && inv(banco).join() === 'f01.animado:t3:1,f01:t3:0' && banco.saldo === SALDO - PRECIO_MEJORA,
+    { caso: 'mejora', lista: lista[0], antes, titulo, recibo, despues, inventario: inv(banco), saldo: banco.saldo })
+  })
+  await casoAva('animado', {}, async (page, banco) => {
+    await abrirAvatar(page, 'm02')
+    await page.click('[data-accion="ava-tono-t2"]')
+    await page.click('[data-accion="ava-nivel-a"]')
+    await esperarQuieta(page)
+    const antes = await page.evaluate(VITRINA_AVA)
+    await page.click('.sal-accion [data-accion="cta"]')
+    await ventanaEn(page, 'confirmar')
+    await page.click('[data-accion="tie-compra-si"]')
+    const recibo = await leerRecibo(page)
+    await foto(page, 'v5_animado_recibo_1366x768')
+    await cerrarRecibo(page)
+    await page.waitForSelector('.lob-top .lob-avatar img.av-img[data-avatar="m02_t2_a"]', { timeout: 10000 })
+    const despues = await page.evaluate(VITRINA_AVA)
+    await foto(page, 'v5_animado_1366x768')
+    anota('ava', antes.pinta === 'm02_t2_a' && !antes.pendiente && antes.cta === ctaHC(PRECIO_ANIMADO) && con(antes.ficha, VENTA_CLAUDIO_ANI) && sin(antes.ficha, NOTA72)
+      && reciboBien(recibo, { caso: 'animado', hechos: '1', tono: 't2', pinta: 'm02_t2_a', texto: RECIBO_TXT.claudio1 })
+      && despues.pinta === 'm02_t2_a' && despues.barra === 'm02_t2_a'
+      && inv(banco).join() === 'm02.animado:t2:1,m02:t2:0' && banco.saldo === SALDO - PRECIO_ANIMADO,
+    { caso: 'animado', antes, recibo, despues, inventario: inv(banco), saldo: banco.saldo })
+  })
+  // A3 · los recibos que faltan: estático, animado con 0 y 4 hechos, mejora con 0. Comprar en la
+  // vitrina (`nivel` 'a' pulsa «Animado»; `tono` elige la piel antes) y leer el recibo.
+  const comprarAva = async (page, id, { nivel = 's', tono = null } = {}) => {
+    await abrirAvatar(page, id)
+    if (tono) await page.click(`[data-accion="ava-tono-${tono}"]`)
+    if (nivel === 'a') await page.click('[data-accion="ava-nivel-a"]')
+    await esperarQuieta(page)
+    const antes = await page.evaluate(VITRINA_AVA)
+    await page.click('.sal-accion [data-accion="cta"]')
+    await ventanaEn(page, 'confirmar')
+    await page.click('[data-accion="tie-compra-si"]')
+    return { antes, recibo: await leerRecibo(page) }
+  }
+  await casoAva('recibo-estatico', {}, async (page, banco) => {
+    const { antes, recibo } = await comprarAva(page, 'f02', { tono: 't3' })
+    await foto(page, 'v8_recibo_estatico_1366x768')
+    anota('ava', con(antes.ficha, VENTA_JENNIFER) && sin(antes.ficha, NOTA72) && reciboBien(recibo, { caso: 'estatico', hechos: null, tono: 't3', pinta: 'f02_t3_s', texto: RECIBO_TXT.estatico })
+      && inv(banco).join() === 'f02:t3:1' && banco.saldo === SALDO - PRECIO_ESTATICO,
+    { caso: 'recibo-estatico', antes: antes.ficha, recibo, inventario: inv(banco), saldo: banco.saldo })
+  })
+  await casoAva('recibo-animado-0', {}, async (page, banco) => {
+    const { antes, recibo } = await comprarAva(page, 'f02', { nivel: 'a' })
+    await foto(page, 'v9_recibo_animado0_1366x768')
+    await cerrarRecibo(page)
+    const despues = await page.evaluate(VITRINA_AVA)
+    anota('ava', con(antes.ficha, VENTA_JENNIFER_ANI, NOTA72) && reciboBien(recibo, { caso: 'animado', hechos: '0', tono: 't1', pinta: 'f02_t1_s', texto: RECIBO_TXT.animado0 })
+      && con(despues.ficha, PRODUCCION_F) && sin(despues.ficha, 'Llévate', NOTA72) && inv(banco).join() === 'f02.animado:t1:1,f02:t1:0' && banco.saldo === SALDO - PRECIO_ANIMADO,
+    { caso: 'recibo-animado-0', antes: antes.ficha, recibo, despues: despues.ficha, inventario: inv(banco), saldo: banco.saldo })
+  })
+  await casoAva('recibo-animado-4', { hechos: ['f01_t2', 'f01_t3', 'f01_t4'] }, async (page, banco) => {
+    const { antes, recibo } = await comprarAva(page, 'f01', { nivel: 'a' })
+    await foto(page, 'v10_recibo_animado4_1366x768')
+    anota('ava', con(antes.ficha, VENTA_CARMEN_ANI) && sin(antes.ficha, NOTA72) && reciboBien(recibo, { caso: 'animado', hechos: '4', tono: 't1', pinta: 'f01_t1_a', texto: RECIBO_TXT.animado4 })
+      && inv(banco).join() === 'f01.animado:t1:1,f01:t1:0',
+    { caso: 'recibo-animado-4', antes: antes.ficha, recibo, inventario: inv(banco) })
+  })
+  // La mejora con 0 hechos, con `prefers-reduced-motion`: el halo sigue, quieto.
+  await casoAva('recibo-mejora-0', { inventario: conAva([{ articulo: 'm01', tono: 't4', en_uso: true }]) }, async (page, banco) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const { antes, recibo } = await comprarAva(page, 'm01', { nivel: 'a' })
+    await foto(page, 'v11_recibo_mejora0_1366x768')
+    anota('ava', con(antes.ficha, MEJORA_OMAR, NOTA72) && reciboBien(recibo, { caso: 'mejora', hechos: '0', tono: 't4', pinta: 'm01_t4_s', texto: RECIBO_TXT.mejora0, quieto: true })
+      && inv(banco).join() === 'm01.animado:t4:1,m01:t4:0' && banco.saldo === SALDO - PRECIO_MEJORA,
+    { caso: 'recibo-mejora-0', antes: antes.ficha, recibo, inventario: inv(banco), saldo: banco.saldo })
+  })
+  // A3-1 · un animado inexistente: Jennifer t1 «hecha» (de mentira) sin archivo en Storage (404).
+  // La vitrina, el recibo y la barra caen al estático del mismo tono, que llena el hueco (no a 102):
+  // nunca un círculo vacío. El 404 es ruido provocado por el arnés.
+  await casoAva('caida', { hechos: ['f02_t1'], ruido: /status of 404/ }, async (page, banco) => {
+    await abrirAvatar(page, 'f02')
+    await page.click('[data-accion="ava-nivel-a"]')
+    await page.waitForSelector('.tie-ava-vitrina img.av-img[data-avatar="f02_t1_s"][data-avatar-caido]', { timeout: 10000 })
+    await page.waitForFunction(() => { const i = document.querySelector('.tie-ava-vitrina img.av-img'); return !!i && i.complete && i.naturalWidth > 0 }, null, { timeout: 10000 })
+    const vit = await page.evaluate(VITRINA_AVA)
+    await foto(page, 'v13_caida_vitrina_1366x768')
+    await page.click('.sal-accion [data-accion="cta"]')
+    await ventanaEn(page, 'confirmar')
+    await page.click('[data-accion="tie-compra-si"]')
+    await ventanaEn(page, 'recibo')
+    await page.waitForSelector('[data-accion="tie-recibo"] img.av-img[data-avatar="f02_t1_s"][data-avatar-caido]', { timeout: 10000 })
+    const recibo = await leerRecibo(page)
+    await foto(page, 'v13_caida_recibo_1366x768')
+    await cerrarRecibo(page)
+    await page.waitForSelector('.lob-top .lob-avatar img.av-img[data-avatar="f02_t1_s"][data-avatar-caido]', { timeout: 10000 })
+    const barra = await page.evaluate(() => { const i = document.querySelector('.lob-top .lob-avatar img.av-img'); return { avatar: i?.dataset.avatar, cargada: !!i && i.complete && i.naturalWidth > 0 } })
+    anota('ava', vit.pinta === 'f02_t1_s' && vit.grande?.[2] === 200 && vit.hueco?.[2] === 200 && con(vit.ficha, VENTA_JENNIFER_ANI) && sin(vit.ficha, NOTA72)
+      && reciboBien(recibo, { caso: 'animado', hechos: '1', tono: 't1', pinta: 'f02_t1_s', texto: RECIBO_TXT.jennifer1 }) && recibo.caida
+      && barra.avatar === 'f02_t1_s' && barra.cargada,
+    { caso: 'caida', vitrina: vit, recibo, barra, inventario: inv(banco) })
+  })
+  // En teléfono (de pie y acostado) el hueco es el de 160 y la ventana cabe entera.
+  for (const celda of [CELDAS[3], CELDAS[5]]) {
+    const id = `${celda.w}x${celda.h}`
+    await casoAva(`recibo-${id}`, { celda }, async (page, banco) => {
+      const { recibo } = await comprarAva(page, 'f02', { nivel: 'a' })
+      await foto(page, `v12_recibo_${id}`)
+      anota('ava', reciboBien(recibo, { caso: 'animado', hechos: '0', tono: 't1', pinta: 'f02_t1_s', texto: RECIBO_TXT.animado0, lado: 160 })
+        && inv(banco).join() === 'f02.animado:t1:1,f02:t1:0',
+      { caso: `recibo-${id}`, recibo, inventario: inv(banco) })
+    })
+  }
+  await casoAva('piel', { inventario: conAva([{ articulo: 'f03', tono: 't1' }, { articulo: 'f03.animado', tono: 't1', en_uso: true }]) }, async (page, banco) => {
+    await abrirAvatar(page, 'f03')
+    const antes = await page.evaluate(VITRINA_AVA)
+    await page.click('[data-accion="ava-tono-t2"]')
+    await page.waitForSelector('.tie-ava-vitrina[data-ava-tono="t2"] img.av-img[data-avatar="f03_t2_a"]', { timeout: 10000 })
+    await page.waitForSelector('.lob-top .lob-avatar img.av-img[data-avatar="f03_t2_a"]', { timeout: 10000 })
+    const despues = await page.evaluate(VITRINA_AVA)
+    await foto(page, 'v6_piel_1366x768')
+    anota('ava', antes.pinta === 'f03_t1_s' && antes.pendiente && despues.pinta === 'f03_t2_a' && !despues.pendiente && despues.barra === 'f03_t2_a'
+      && inv(banco).join() === 'f03.animado:t2:1,f03:t2:0' && banco.saldo === SALDO,
+    { caso: 'piel', antes, despues, inventario: inv(banco), saldo: banco.saldo })
+  })
+  await casoAva('usar', { inventario: conAva([{ articulo: 'm01', tono: 't1' }, { articulo: 'f04', tono: 't3', en_uso: true }]) }, async (page, banco) => {
+    await page.click('.tie-ava-art[data-ava="m01"] [data-accion="tie-usar"]')
+    await page.waitForSelector('.tie-ava-art[data-ava="m01"].is-enuso', { timeout: 10000 })
+    await page.waitForSelector('.lob-top .lob-avatar img.av-img[data-avatar="m01_t1_s"]', { timeout: 10000 })
+    const lista = await page.evaluate(LISTA_AVA)
+    anota('ava', lista.includes('m01:estatico*') && lista.includes('f04:estatico') && inv(banco).join() === 'f04:t3:0,m01:t1:1' && banco.saldo === SALDO,
+      { caso: 'usar', lista, inventario: inv(banco) })
+  })
 
   const veredictos = Object.fromEntries(Object.entries(puertas).map(([k, v]) => [`tie.${k}`, v.length > 0 && v.every((x) => x.ok)]))
   veredictos.consola = errores.length === 0
