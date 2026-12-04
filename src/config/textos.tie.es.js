@@ -48,4 +48,59 @@ export const TEXTOS_TIE_ES = /* @__PURE__ */ Object.freeze({
   // El estado de la fila que aún no se tiene (abre la vitrina).
   'tie.rev.comprar':         'Comprar',
   'tie.rev.listo':           '¡Listo! {nombre} es tu reverso',
+
+  // ── TIE-1b 1b-ii · Los avatares ────────────────────────────────────────────
+  // Los nombres comerciales (nunca en el id ni en el archivo: `config/avatares.js`).
+  'tie.ava.nombre.f01':      'Carmen',
+  'tie.ava.nombre.f02':      'Jennifer',
+  'tie.ava.nombre.f03':      'Marisela',
+  'tie.ava.nombre.f04':      'Gabriela',
+  'tie.ava.nombre.f05':      'Elena',
+  'tie.ava.nombre.f06':      'María',
+  'tie.ava.nombre.m01':      'Omar',
+  'tie.ava.nombre.m02':      'Claudio',
+  'tie.ava.nombre.m03':      'Sergio',
+  'tie.ava.nombre.m04':      'Adrián',
+  'tie.ava.nombre.m05':      'Alejandro',
+  'tie.ava.nombre.m06':      'Wilmer',
+  // El conmutador de la vitrina y la fila del estante.
+  'tie.ava.estatico':        'Estático',
+  'tie.ava.animado':         'Animado',
+  'tie.ava.estatico.uso':    'Estático en uso',
+  'tie.ava.estatico.tuyo':   'Estático comprado',
+  'tie.ava.animado.uso':     'Animado en uso',
+  'tie.ava.animado.tuyo':    'Animado comprado',
+  // INV-95 · el animado comprado que aún no está en `avatares_hechos` (72 h, bajo pedido):
+  // la fila del estante. La vitrina dice lo suyo (tramo A3, abajo).
+  'tie.ava.pendiente':       'Animado en producción · hasta 72 h',
+  'tie.ava.mejora':          'Mejorar a animado',
+  'tie.ava.tono':            'Tono de piel',
+  'tie.ava.tono.n':          'Piel {n}',
+  // El título de la ventana de compra del animado («¿Comprar Carmen · Animado?»).
+  'tie.ava.titulo.animado':  '{nombre} · Animado',
+
+  // ── Tramo A3 · vender el animado ───────────────────────────────────────────
+  // A3-1 · el texto de venta de la ficha (`vistaAvatar().venta`): un precio, los cuatro tonos.
+  // El 72 h es solo la nota del tono que se mira (`nota72`). Después de comprar el animado,
+  // un tono sin hacer dice «… en producción», por género (`config/avatares.js`).
+  'tie.ava.venta.estatico':  'Llévate a {nombre} con sus cuatro tonos de piel.',
+  'tie.ava.venta.animado.f': 'Llévate a {nombre} animada con sus cuatro tonos de piel.',
+  'tie.ava.venta.animado.m': 'Llévate a {nombre} animado con sus cuatro tonos de piel.',
+  'tie.ava.venta.mejora':    'Dale vida a {nombre}: sus cuatro tonos de piel, animados.',
+  'tie.ava.nota72':          'Este tono aún no está animado: lo recibirás en un máximo de 72 horas.',
+  'tie.ava.produccion.f':    'Animada en producción · lista en máximo 72 h',
+  'tie.ava.produccion.m':    'Animado en producción · listo en máximo 72 h',
+  // El recibo (el estado de éxito de la ventana de compra, `tiendaCore.clavesRecibo`): el
+  // titular por caso y género y, en el animado y la mejora, la línea de los tonos ya hechos
+  // de esa base (0–4; un animado comprado se produce en los cuatro tonos).
+  'tie.ava.recibo.estatico':  '¡Listo! {nombre} es tu avatar. Disfruta desde ya de sus cuatro tonos de piel.',
+  'tie.ava.recibo.animado.f': '¡Listo! {nombre} animada es tuya.',
+  'tie.ava.recibo.animado.m': '¡Listo! {nombre} animado es tuyo.',
+  'tie.ava.recibo.mejora.f':  '¡Listo! {nombre} ahora es animada.',
+  'tie.ava.recibo.mejora.m':  '¡Listo! {nombre} ahora es animado.',
+  'tie.ava.recibo.hechos.0':  'Disfruta desde ya de sus cuatro tonos de piel; sus cuatro animaciones las recibirás en un máximo de 72 horas.',
+  'tie.ava.recibo.hechos.1':  'Disfruta desde ya de sus cuatro tonos de piel y de la animación que ya está lista; las otras tres las recibirás en un máximo de 72 horas.',
+  'tie.ava.recibo.hechos.2':  'Disfruta desde ya de sus cuatro tonos de piel y de las dos animaciones que ya están listas; las otras dos las recibirás en un máximo de 72 horas.',
+  'tie.ava.recibo.hechos.3':  'Disfruta desde ya de sus cuatro tonos de piel y de las tres animaciones que ya están listas; la otra la recibirás en un máximo de 72 horas.',
+  'tie.ava.recibo.hechos.4':  'Disfruta desde ya de sus cuatro tonos de piel y de sus cuatro animaciones.',
 })

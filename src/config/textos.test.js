@@ -13,6 +13,7 @@ import { TEXTOS_ES } from './textos.es.js'
 import { TEXTOS_PVP_ES } from './textos.pvp.es.js'
 import { TEXTOS_TUT_ES } from './textos.tut.es.js'
 import { TEXTOS_TIE_ES } from './textos.tie.es.js'
+import { clavesRecibo } from '../hooks/tiendaCore.js'
 
 // ── IDI-0 · Contrato del diccionario ────────────────────────────────────────
 // Documento rector: AJILEI_LOB1_Fase1_v1.1.md §2.4.
@@ -496,6 +497,50 @@ describe('TIE-1b 1b-i · los textos de la tienda viajan con su trozo (INV-84)', 
       const vars = Object.fromEntries([...crudo.matchAll(/\{([a-z0-9_]+)\}/g)].map(([, n]) => [n, 'X']))
       expect(t(clave, vars), clave).not.toContain('⟦')
     }
+  })
+})
+
+describe('TIE-1b 1b-ii tramo A3 · vender el animado: la vitrina y el recibo', () => {
+  const texto = (r, nombre) => clavesRecibo(r).map((k) => {
+    expect(TEXTOS_TIE_ES[k], k).toBeTypeOf('string')
+    return interpolar(TEXTOS_TIE_ES[k], { nombre })
+  }).join(' ')
+  const r = (caso, n, sexo = 'f') => ({ caso, n, sexo })
+
+  it('A3-1 · la venta de la vitrina: un precio, los cuatro tonos; el 72 h, solo nota del tono mirado', () => {
+    const v = (k, nombre) => interpolar(TEXTOS_TIE_ES[k], { nombre })
+    expect(v('tie.ava.venta.estatico', 'Jennifer')).toBe('Llévate a Jennifer con sus cuatro tonos de piel.')
+    expect(v('tie.ava.venta.animado.f', 'Carmen')).toBe('Llévate a Carmen animada con sus cuatro tonos de piel.')
+    expect(v('tie.ava.venta.animado.m', 'Omar')).toBe('Llévate a Omar animado con sus cuatro tonos de piel.')
+    expect(v('tie.ava.venta.mejora', 'Carmen')).toBe('Dale vida a Carmen: sus cuatro tonos de piel, animados.')
+    expect(TEXTOS_TIE_ES['tie.ava.nota72']).toBe('Este tono aún no está animado: lo recibirás en un máximo de 72 horas.')
+    // Después de comprar, sin cambio.
+    expect(TEXTOS_TIE_ES['tie.ava.produccion.f']).toBe('Animada en producción · lista en máximo 72 h')
+    expect(TEXTOS_TIE_ES['tie.ava.produccion.m']).toBe('Animado en producción · listo en máximo 72 h')
+    // «¿Te gustaría…?» se retiró.
+    expect(Object.values(TEXTOS_TIE_ES).some((x) => x.includes('¿Te gustaría'))).toBe(false)
+  })
+
+  it('el recibo del estático', () => {
+    expect(texto(r('estatico', null), 'Carmen')).toBe('¡Listo! Carmen es tu avatar. Disfruta desde ya de sus cuatro tonos de piel.')
+  })
+
+  it('el recibo del animado: 0, 1–3 y 4 hechos, y el género', () => {
+    expect(texto(r('animado', 0), 'Jennifer')).toBe('¡Listo! Jennifer animada es tuya. Disfruta desde ya de sus cuatro tonos de piel; sus cuatro animaciones las recibirás en un máximo de 72 horas.')
+    expect(texto(r('animado', 1), 'Carmen')).toBe('¡Listo! Carmen animada es tuya. Disfruta desde ya de sus cuatro tonos de piel y de la animación que ya está lista; las otras tres las recibirás en un máximo de 72 horas.')
+    expect(texto(r('animado', 2), 'Carmen')).toBe('¡Listo! Carmen animada es tuya. Disfruta desde ya de sus cuatro tonos de piel y de las dos animaciones que ya están listas; las otras dos las recibirás en un máximo de 72 horas.')
+    expect(texto(r('animado', 3, 'm'), 'Omar')).toBe('¡Listo! Omar animado es tuyo. Disfruta desde ya de sus cuatro tonos de piel y de las tres animaciones que ya están listas; la otra la recibirás en un máximo de 72 horas.')
+    expect(texto(r('animado', 4), 'Carmen')).toBe('¡Listo! Carmen animada es tuya. Disfruta desde ya de sus cuatro tonos de piel y de sus cuatro animaciones.')
+  })
+
+  it('el recibo de la mejora: «ahora es animada/o» en vez de «animada/o es tuya/o»', () => {
+    expect(texto(r('mejora', 0), 'Jennifer')).toBe('¡Listo! Jennifer ahora es animada. Disfruta desde ya de sus cuatro tonos de piel; sus cuatro animaciones las recibirás en un máximo de 72 horas.')
+    expect(texto(r('mejora', 2, 'm'), 'Claudio')).toBe('¡Listo! Claudio ahora es animado. Disfruta desde ya de sus cuatro tonos de piel y de las dos animaciones que ya están listas; las otras dos las recibirás en un máximo de 72 horas.')
+    expect(texto(r('mejora', 4), 'Carmen')).toBe('¡Listo! Carmen ahora es animada. Disfruta desde ya de sus cuatro tonos de piel y de sus cuatro animaciones.')
+  })
+
+  it('ya no hay aviso «¡Listo! … es tu avatar» suelto: el avatar lo dice el recibo', () => {
+    expect(TEXTOS_TIE_ES['tie.ava.listo']).toBeUndefined()
   })
 })
 

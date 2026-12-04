@@ -55,7 +55,10 @@ function Chev() { return <span className="lob-chev" aria-hidden="true">›</span
 // orden del catálogo (tocar = usar: el animado si lo tiene, si no el estático), y las
 // celdas que sobran hasta ocho son «+», que abre el estante Avatares. La marcada es la que
 // está en uso. Con más de siete comprados, la cuadrícula crece de fila en fila.
-function Avatares({ inicial, foto, hechos, ocupado, onUsar, onTienda, t }) {
+// A3-2 (Victor): tocar el personaje EN USO (el del ✓) abre su vitrina en la tienda, con su
+// tono y su nivel (`onVitrina(base)`), como la fila «Tapetes» del ⚙ abre la tienda. La
+// inicial en uso no tiene vitrina: no hace nada, como antes.
+function Avatares({ inicial, foto, hechos, ocupado, onUsar, onTienda, onVitrina, t }) {
   const { celdas, mas } = celdasPerfil(foto, hechos)
   return (
     <div className="pf-avatares">
@@ -69,7 +72,7 @@ function Avatares({ inicial, foto, hechos, ocupado, onUsar, onTienda, t }) {
             aria-checked={c.enUso}
             data-accion={c.id === 'inicial' ? 'pf-av-inicial' : `pf-av-${c.id}`}
             disabled={ocupado && !c.enUso}
-            onClick={c.enUso ? undefined : () => onUsar(c.articulo)}
+            onClick={c.enUso ? (c.id === 'inicial' ? undefined : () => onVitrina(c.id)) : () => onUsar(c.articulo)}
           >
             <span className="pf-av pf-av-c"><Avatar avatar={c.avatar} inicial={inicial} /></span>
             {c.enUso && <span className="pf-av-marca" aria-hidden="true">✓</span>}
@@ -268,7 +271,7 @@ const TITULO = { inicio: 'perfil.titulo', nombre: 'perfil.titulo', correo: 'perf
 
 const apiCorreo = simulacionCorreo() ?? correoApi
 
-export default function Perfil({ cuenta, billetera, aviso, onAvisoFin, onVolver, onLobby, avatares = null, onEstanteAvatares }) {
+export default function Perfil({ cuenta, billetera, aviso, onAvisoFin, onVolver, onLobby, avatares = null, onEstanteAvatares, onVitrinaAvatar }) {
   const { t } = useIdioma()
   const [sub, setSub] = useState('inicio')
   // TIE-1b 1b-ii · la cuadrícula del avatar: lo comprado (el canal) y los hechos.
@@ -357,6 +360,7 @@ export default function Perfil({ cuenta, billetera, aviso, onAvisoFin, onVolver,
               if (motivo !== 'ok') avisar('perfil.error')
             }}
             onTienda={() => onEstanteAvatares?.()}
+            onVitrina={(base) => onVitrinaAvatar?.(base)}
           />
         </section>
       )}

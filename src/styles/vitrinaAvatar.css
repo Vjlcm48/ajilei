@@ -1,0 +1,118 @@
+/* ── TIE-1b 1b-ii · El estante y la vitrina de los avatares ──────────────────
+   Rector: AJILEI_TIE-1b_Fase1b-ii_Avatares_v1.1.md §3.3; lámina sellada (STOP-L: V2 y V3
+   con el ajuste L-1). Aditivo sobre tienda.css: las filas son `.tie-art` y la vitrina es
+   `.tie-vitrina`; aquí solo lo propio del avatar. La imagen la pinta `Avatar` (`.av-img`,
+   avatar.css), que llena la caja. */
+
+/* V2 · el disco de la fila: 56 px CSS (ficha §2). */
+.tie-ava-mini {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: grid;
+  background: linear-gradient(160deg, var(--green-bright) 0%, var(--green-deep) 100%);
+  border: 1.5px solid var(--text-secondary);
+  overflow: hidden;
+}
+.tie-ava-art { min-height: max(64px, calc(var(--u) * 16)); }
+.tie-ava-precios { display: inline-flex; align-items: center; gap: 0.35em; flex-wrap: wrap; white-space: normal; }
+.tie-ava-precio { font-size: inherit; font-weight: 600; }
+.tie-ava-pend,
+.tie-art-txt small.tie-ava-pend { color: var(--gold-brand); }
+
+/* V3 · la vitrina. Ajuste L-1: 160 px CSS en teléfono, 200 en PC (el corte de DSK:
+   acostado y ≥ 601 de alto). El HUECO mide eso siempre; el animado de 256 se pinta a 102
+   dentro de él (`.is-256`), así que cambiar de nivel no mueve nada debajo. */
+.tie-ava-vit-hueco {
+  --vit-ava: 160px;
+  width: var(--vit-ava);
+  height: var(--vit-ava);
+  display: grid;
+  place-items: center;
+}
+@media (orientation: landscape) and (min-height: 601px) {
+  .tie-ava-vit-hueco { --vit-ava: 200px; }
+}
+.tie-ava-grande {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: grid;
+  background: linear-gradient(160deg, var(--green-bright) 0%, var(--green-deep) 100%);
+  border: 2px solid var(--text-secondary);
+  overflow: hidden;
+}
+.tie-ava-grande.is-256 { width: 102px; height: 102px; }
+
+/* El conmutador (siempre, punto 9 del rector) y las cuatro pieles: 44 px de dedo. */
+.tie-ava-nivel { display: flex; gap: calc(var(--u) * 2); justify-content: center; }
+.tie-ava-chip.sal-chip { min-height: 44px; height: auto; padding: 0 calc(var(--u) * 4); }
+.tie-ava-chip.is-on { border-color: var(--gold-brand); color: var(--text-primary); }
+.tie-ava-tonos { display: grid; justify-items: center; gap: calc(var(--u) * 1.6); }
+.tie-ava-tonos-t { color: var(--text-secondary); font-size: calc(var(--u) * 3); }
+.tie-ava-muestras { display: flex; gap: calc(var(--u) * 3); }
+.tie-ava-muestra {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  border: 0;
+  background: var(--piel);
+  box-shadow: 0 0 0 1px rgba(var(--gold-brand-rgb), 0.25);
+  cursor: pointer;
+}
+.tie-ava-muestra.is-on { box-shadow: 0 0 0 2px var(--green-abyss), 0 0 0 4px var(--gold-brand); }
+
+/* Teléfono acostado: el personaje a la izquierda, lo demás a la derecha (molde de tienda.css). */
+@media (orientation: landscape) and (max-height: 600px) {
+  .tie-ava-vitrina > .tie-ava-vit-hueco { grid-column: 1; grid-row: 1 / span 3; }
+  .tie-ava-vitrina > :not(.tie-ava-vit-hueco) { grid-column: 2; }
+}
+
+/* ── Tramo A3 · el recibo: la ventana de compra en su estado de éxito ──────────────────
+   `.tie-ven.tie-ven-recibo` (Tienda.jsx, `data-estado="recibo"`). Solo se añade: el
+   contenido del recibo y un halo dorado que es SOMBRA (no mueve ninguna caja); la sombra
+   de la ventana (tienda.css) se repite primero para no perderla. El hueco del avatar es el
+   de la vitrina (`.tie-ava-vit-hueco`: 160 px en teléfono, 200 en PC). */
+/* El recibo va en un portal sobre `body`, fuera de `.sal` (que pone `border-box` a la vitrina,
+   salas.css §0.1): sin esto, el borde de 2 px del círculo lo hacía de 204 en un hueco de 200. */
+.tie-ava-recibo,
+.tie-ava-recibo *,
+.tie-ava-recibo *::before,
+.tie-ava-recibo *::after { box-sizing: border-box; }
+.tie-ava-recibo {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  text-align: center;
+}
+.tie-ava-recibo-txt { margin: 0; font-size: 16px; line-height: 1.4; color: var(--text-primary); }
+.tie-ven-btns.tie-ven-btns-recibo { margin-top: 18px; grid-template-columns: 1fr; }
+.tie-ven.tie-ven-recibo {
+  box-shadow:
+    0 18px 50px rgba(0, 0, 0, 0.55),
+    0 0 0 2px rgba(var(--gold-brand-rgb), 0.85),
+    0 0 26px 6px rgba(var(--gold-brand-rgb), 0.42);
+  animation: tie-recibo-halo 2.4s ease-in-out infinite;
+}
+@keyframes tie-recibo-halo {
+  0%, 100% {
+    box-shadow:
+      0 18px 50px rgba(0, 0, 0, 0.55),
+      0 0 0 2px rgba(var(--gold-brand-rgb), 0.85),
+      0 0 26px 6px rgba(var(--gold-brand-rgb), 0.42);
+  }
+  50% {
+    box-shadow:
+      0 18px 50px rgba(0, 0, 0, 0.55),
+      0 0 0 2px rgba(var(--gold-brand-rgb), 1),
+      0 0 40px 12px rgba(var(--gold-brand-rgb), 0.6);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tie-ven.tie-ven-recibo { animation: none; }
+}
+
+/* A3-1 · la venta y la nota de 72 h de la ficha: cada una en su renglón, centrada (la ficha
+   es la fila flexible de tienda.css; el precio y «Mejorar a animado» siguen debajo). */
+.tie-ava-ficha > .tie-ava-venta { flex-basis: 100%; text-align: center; }

@@ -360,10 +360,11 @@ function App() {
   // Rector TIE-1 1a §3.4. Molde del perfil: la flecha vuelve a la pantalla que
   // la abrió, la casa al lobby. Se abre en un estante (`'monedas'` desde el
   // «+», `'tapetes'` desde la barra del lobby y la fila del ⚙). Pedirla estando
-  // en ella cambia de estante: `n` es la llave que la vuelve a montar.
-  const [tienda, setTienda] = useState({ estante: 'tapetes', desde: 'lobby', n: 0 })
-  const abrirTienda = useCallback((estante) => {
-    setTienda((x) => ({ estante, desde: screen === 'tienda' ? x.desde : screen, n: x.n + 1 }))
+  // en ella cambia de estante: `n` es la llave que la vuelve a montar. TIE-1b 1b-ii A3-2:
+  // `avatar` abre además la vitrina de ese personaje (el del ✓ de la cuadrícula del perfil).
+  const [tienda, setTienda] = useState({ estante: 'tapetes', desde: 'lobby', n: 0, avatar: null })
+  const abrirTienda = useCallback((estante, avatar = null) => {
+    setTienda((x) => ({ estante, avatar, desde: screen === 'tienda' ? x.desde : screen, n: x.n + 1 }))
     setScreen('tienda')
   }, [screen])
   const eliminarCuenta = useCallback(async () => {
@@ -1195,6 +1196,7 @@ function App() {
         onLobby={() => setScreen('lobby')}
         avatares={avatares}
         onEstanteAvatares={() => abrirTienda('avatares')}
+        onVitrinaAvatar={(base) => abrirTienda('avatares', base)}
       />,
     )
   }
@@ -1232,6 +1234,7 @@ function App() {
         reversos={reversos}
         avatares={avatares}
         estanteInicial={tienda.estante}
+        avatarInicial={tienda.avatar}
         onVolver={() => setScreen(tienda.desde === 'tienda' ? 'lobby' : tienda.desde)}
         onLobby={() => setScreen('lobby')}
       />,

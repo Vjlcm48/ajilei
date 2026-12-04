@@ -1,19 +1,21 @@
 import { TAPETE_POR_DEFECTO, tapetePorId, conTonos, esGratuito } from '../config/tapetes'
 import { estaComprado, normalizarTapete, normalizarTono } from './tapetesCore'
 import { REVERSOS, REVERSO_POR_DEFECTO, IDS_REVERSO, esReversoValido, normalizarTonoReverso } from '../config/reversos'
+import { AVATARES, IDS_AVATAR, TONOS_AVATAR, PRECIO_ESTATICO, PRECIO_ANIMADO, PRECIO_MEJORA, esAvatarValido, articuloDe, normalizarTonoAvatar } from '../config/avatares'
+import { estadoBase, esHecho, paraPintar } from './avataresCore'
 
 // ── TIE-1 1a · Núcleo puro de la tienda ──────────────────────────────────────
 // Rector: AJILEI_TIE-1_Fase1a_v1.0.md §3.4; lámina `laminas/tie1a` (V2–V5).
 // Sin React ni DOM: qué enseña la vista de un artículo, qué hace cada motivo del
 // servidor y en qué orden van los estantes. `Tienda.jsx` sólo pinta y llama.
 
-// Los cinco estantes de V2-B, en su orden. TIE-1b 1b-i abre «Reversos»; los dos
-// últimos siguen en «Pronto».
+// Los cinco estantes de V2-B, en su orden. TIE-1b 1b-i abre «Reversos»; la 1b-ii,
+// «Avatares»; «Premium» sigue en «Pronto» (1b-iii).
 export const ESTANTES = Object.freeze([
   Object.freeze({ id: 'monedas' }),
   Object.freeze({ id: 'tapetes' }),
   Object.freeze({ id: 'reversos' }),
-  Object.freeze({ id: 'avatares', pronto: true }),
+  Object.freeze({ id: 'avatares' }),
   Object.freeze({ id: 'premium', pronto: true }),
 ])
 export const ESTANTE_POR_DEFECTO = 'tapetes'
@@ -123,3 +125,99 @@ export function vistaReverso({ id, foto, saldo, previa = null }) {
 
 /** Las filas del estante, en el orden del catálogo. */
 export const filasReversos = (foto) => IDS_REVERSO.map((id) => vistaReverso({ id, foto, saldo: 0 }))
+
+// ── TIE-1b 1b-ii · El estante «Avatares» y su vitrina (V2, V3) ─────────────────
+// Dos artículos por personaje: `<base>` (estático, 12.000) y `<base>.animado` (30.000; la
+// MEJORA desde el estático, 18.000 = la diferencia, la cobra el servidor). La vitrina enseña el nivel que
+// el jugador eligió en el conmutador (siempre visible: decisión 9 del rector):
+//   nivel     's' · 'a' (por defecto, el que tiene en uso; si no, el más alto que tiene)
+//   articulo  el id de ese nivel (`f01` / `f01.animado`)
+//   tono      su piel si tiene la base; si no, la previa
+//   precio    lo que cobrará el servidor: 12.000, 30.000 o la mejora de 18.000
+//   mejora    es la mejora (tiene el estático y no el animado)
+//   pendiente el animado de ese tono no está en `avatares_hechos` (INV-95: se deriva)
+//   pinta     lo que se pinta (`paraPintar`: el pendiente, estático)
+//   cta       'en_uso' · 'usar' · 'comprar' · 'falta' · 'esperando' (como reversos)
+//   venta     tramo A3-1, el texto de venta de la ficha (un precio, los cuatro tonos) mientras
+//             no se tiene ese nivel: 'estatico' · 'animado' · 'mejora'; `null` ya comprado
+//   nota72    la nota del tono que se mira: animado sin comprar y ese tono sin hacer
+//   produccion  animado comprado y ese tono sin hacer («… en producción · lista/o …»)
+//   sexo      'f' · 'm', el género de esos textos (`config/avatares.js`)
+export function vistaAvatar({ id, foto, hechos = null, saldo, previa = null, nivel = null }) {
+  if (!esAvatarValido(id)) return null
+  const e = estadoBase(foto, id, hechos)
+  const sabido = foto?.cargado === true
+  const nv = nivel === 's' || nivel === 'a' ? nivel : e.nivelEnUso ?? (e.tieneAni ? 'a' : 's')
+  const articulo = articuloDe(id, nv)
+  const tieneAlgo = sabido && (e.tieneEst || e.tieneAni)
+  const comprado = sabido && (nv === 'a' ? e.tieneAni : e.tieneEst)
+  const enUso = foto?.enUso === articulo
+  const tono = tieneAlgo ? normalizarTonoAvatar(e.tono) : normalizarTonoAvatar(previa)
+  const mejora = nv === 'a' && sabido && e.tieneEst && !e.tieneAni
+  const precio = nv === 'a' ? (mejora ? PRECIO_MEJORA : PRECIO_ANIMADO) : PRECIO_ESTATICO
+  let cta
+  let falta = 0
+  if (enUso && comprado) cta = 'en_uso'
+  else if (comprado) cta = 'usar'
+  else if (!sabido || !Number.isFinite(saldo)) cta = 'esperando'
+  else if (saldo < precio) { cta = 'falta'; falta = precio - saldo }
+  else cta = 'comprar'
+  const pendiente = nv === 'a' && !esHecho(hechos, id, tono)
+  return {
+    id, articulo, nivel: nv, tono, precio, comprado, enUso, tieneAlgo, mejora, cta, falta, pendiente,
+    venta: comprado ? null : nv === 's' ? 'estatico' : mejora ? 'mejora' : 'animado',
+    nota72: pendiente && !comprado,
+    produccion: pendiente && comprado,
+    sexo: AVATARES[id].sexo,
+    pinta: paraPintar({ base: id, tono, nivel: nv }, hechos),
+    // El artículo que lleva la piel (elegir tono es gratis y vale para los dos niveles).
+    conPiel: e.tieneAni ? articuloDe(id, 'a') : e.tieneEst ? id : null,
+  }
+}
+
+// ── TIE-1b 1b-ii · tramo A3 · el recibo de la compra de un avatar ──────────────
+// El estado de éxito de la ventana de compra, inmediato al pago. Se toma de la vista DE
+// ANTES de pagar (el nivel, la piel elegida y si era la mejora), porque al llegar el `'ok'`
+// la vista ya es la del artículo comprado. Decisión de Victor del 4-dic: un animado comprado
+// se produce en LOS CUATRO tonos, así que el recibo cuenta los hechos de la base, no del tono.
+//   caso   'estatico' · 'animado' · 'mejora'
+//   n      los tonos animados de esa base ya hechos (0–4); `null` en el estático
+//   pinta  el avatar en la piel elegida: animado si ese tono está hecho, estático si no
+//   sexo   'f' · 'm'
+
+/** Cuántos de los cuatro tonos animados de una base están en `avatares_hechos` (0–4). */
+export const hechosDeBase = (hechos, base) => TONOS_AVATAR.filter((tn) => esHecho(hechos, base, tn)).length
+
+export function reciboAvatar(vista, hechos) {
+  if (!vista || !esAvatarValido(vista.id)) return null
+  const caso = vista.nivel !== 'a' ? 'estatico' : vista.mejora ? 'mejora' : 'animado'
+  return {
+    base: vista.id,
+    tono: vista.tono,
+    caso,
+    n: caso === 'estatico' ? null : hechosDeBase(hechos, vista.id),
+    sexo: AVATARES[vista.id].sexo,
+    pinta: paraPintar({ base: vista.id, tono: vista.tono, nivel: vista.nivel === 'a' ? 'a' : 's' }, hechos),
+  }
+}
+
+/** Las claves del texto del recibo, en orden (se juntan con un espacio): el titular y, en el animado y la mejora, la línea de los hechos. */
+export function clavesRecibo(r) {
+  if (!r) return []
+  if (r.caso === 'estatico') return ['tie.ava.recibo.estatico']
+  const n = Math.min(4, Math.max(0, Number.isInteger(r.n) ? r.n : 0))
+  return [`tie.ava.recibo.${r.caso}.${r.sexo}`, `tie.ava.recibo.hechos.${n}`]
+}
+
+/** Las filas del estante, en el orden del catálogo: el estado de cada personaje y lo que pinta. */
+export function filasAvatares(foto, hechos = null) {
+  return IDS_AVATAR.map((base) => {
+    const e = estadoBase(foto, base, hechos)
+    return {
+      ...e,
+      // El que pone «Usar» desde la fila: el animado si lo tiene; si no, el estático.
+      usar: e.tieneAni ? articuloDe(base, 'a') : base,
+      pinta: paraPintar({ base, tono: e.tono ?? 't1', nivel: e.tieneAni ? 'a' : 's' }, hechos),
+    }
+  })
+}

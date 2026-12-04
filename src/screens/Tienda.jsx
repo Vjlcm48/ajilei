@@ -12,7 +12,7 @@ import { useSounds } from '../hooks/useSounds'
 import { useVideo } from '../hooks/useVideo'
 import { useTapetes } from '../hooks/useTapetes'
 import { estaComprado } from '../hooks/tapetesCore'
-import { ESTANTES, normalizarEstante, vistaArticulo, vistaReverso, filasReversos, trasCompra, teQuedaran, TOPE_COMPRA_MS } from '../hooks/tiendaCore'
+import { ESTANTES, normalizarEstante, vistaArticulo, vistaReverso, filasReversos, vistaAvatar, filasAvatares, reciboAvatar, trasCompra, teQuedaran, TOPE_COMPRA_MS } from '../hooks/tiendaCore'
 import { TAPETES, TONOS, conTonos, montoTexto } from '../config/tapetes'
 import { saldoOculto as ojitoGuardado } from '../lib/saldoOculto'
 import VitrinaReverso, { MiniReverso, SelectorTonoReverso } from '../components/VitrinaReverso'
@@ -20,6 +20,9 @@ import { useReversos } from '../hooks/useReversos'
 import { reversoConTonos } from '../config/reversos'
 import { sumarTextos } from '../config/textos'
 import { TEXTOS_TIE_ES } from '../config/textos.tie.es'
+import VitrinaAvatar, { MiniAvatar, ReciboAvatar } from '../components/VitrinaAvatar'
+import { useAvatares, useHechos } from '../hooks/useAvatares'
+import { PRECIO_ESTATICO, PRECIO_ANIMADO, PRECIO_MEJORA, esAvatarValido } from '../config/avatares'
 
 // TIE-1b 1b-i · los textos de la tienda viajan con su trozo (INV-84).
 sumarTextos('es', TEXTOS_TIE_ES)
@@ -51,6 +54,14 @@ sumarTextos('es', TEXTOS_TIE_ES)
 // `VitrinaReverso`: la carta grande sobre el tapete EN USO del jugador (D-8), con los
 // tonos si los tiene. La ventana de compra es la misma, con el nombre y el precio del
 // artículo abierto. `abierto` = `{ tipo: 'tapete' | 'reverso', id }`.
+//
+// ── TIE-1b 1b-ii · LOS AVATARES ─────────────────────────────────────────────
+// Tercer estante vivo, con su canal (`lib/controlAvatares`, la misma fábrica). Una fila
+// por personaje con su disco de 56 (V2); tocarla abre `VitrinaAvatar` (V3, ajuste L-1).
+// Un personaje son DOS artículos (`f01` y `f01.animado`): la vitrina conmuta el nivel y
+// compra, usa o cambia la piel del artículo de ese nivel (`vistaAvatar().articulo`). La
+// mejora y la piel compartida las decide el servidor; aquí solo se enseña su precio. La
+// lista de `avatares_hechos` se pide al abrir la tienda (una vez por carga, INV-95).
 //
 // ── EL OJITO (INV-69, redactado de nuevo en la 1a) ──────────────────────────
 // La píldora de esta barra tapa la cifra si el jugador la tapó, y deja
@@ -227,19 +238,85 @@ function ListaReversos({ foto, ocupado, onAbrir, onUsar }) {
   )
 }
 
+// TIE-1b 1b-ii · V2 · la lista de avatares (molde de `ListaReversos`): el disco de 56, el
+// nombre y la línea de su estado; a la derecha «✓ En uso», «Usar» o «Comprar».
+function ListaAvatares({ foto, hechos, ocupado, onAbrir, onUsar }) {
+  const { t } = useIdioma()
+  const precio = (n) => <span className="tie-precio tie-ava-precio"><ChipToken size="icon" />{montoTexto(n)}</span>
+  const cargado = foto?.cargado === true
+  return (
+    <div className="tie-lista tie-ava-lista" data-accion="tie-lista-avatares">
+      {filasAvatares(foto, hechos).map((f) => {
+        const enUso = f.nivelEnUso !== null
+        const linea = f.estado === 'sin'
+          ? <small className="tie-ava-precios">{t('tie.ava.estatico')} {precio(PRECIO_ESTATICO)} · {t('tie.ava.animado')} {precio(PRECIO_ANIMADO)}</small>
+          : f.estado === 'estatico'
+            ? <small className="tie-ava-precios">{t(enUso ? 'tie.ava.estatico.uso' : 'tie.ava.estatico.tuyo')} · {t('tie.ava.animado')} {precio(PRECIO_MEJORA)}</small>
+            : f.estado === 'animado'
+              ? <small>{t(enUso && f.nivelEnUso === 'a' ? 'tie.ava.animado.uso' : 'tie.ava.animado.tuyo')}</small>
+              : <small className="tie-ava-pend">{t('tie.ava.pendiente')}</small>
+        return (
+          <div key={f.base} className={`tie-art tie-ava-art${enUso ? ' is-enuso' : ''}`} data-ava={f.base} data-ava-estado={f.estado}>
+            <button type="button" className="tie-art-abre" data-accion="tie-art" onClick={() => onAbrir(f.base)}>
+              <MiniAvatar avatar={f.pinta} />
+              <span className="tie-art-txt">
+                <b>{t(`tie.ava.nombre.${f.base}`)}</b>
+                {linea}
+              </span>
+            </button>
+            {enUso
+              ? <span className="tie-enuso" data-accion="tie-enuso">✓ {t('tie.en_uso')}</span>
+              : f.estado !== 'sin'
+                ? (
+                  <button type="button" className="sal-chip tie-usar" data-accion="tie-usar" disabled={ocupado || !cargado} onClick={() => onUsar(f.usar)}>
+                    {t('tie.usar')}
+                  </button>
+                )
+                : (
+                  <button type="button" className="sal-chip tie-usar" data-accion="tie-ava-comprar" onClick={() => onAbrir(f.base)}>
+                    {t('tie.rev.comprar')}
+                  </button>
+                )}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 // V5-A · molde de la ventana de «Eliminar cuenta»: velo, tarjeta, título,
-// cifras y dos botones de 48. `estado`: 'confirmar' · 'comprando' · 'error'.
-function Ventana({ estado, art, saldo, onNo, onSi }) {
+// cifras y dos botones de 48. `estado`: 'confirmar' · 'comprando' · 'error' y, en el avatar,
+// 'recibo' (tramo A3: el estado de éxito, inmediato al pago, con `recibo` de `reciboAvatar`).
+function Ventana({ estado, art, saldo, recibo = null, onNo, onSi }) {
   const { t } = useIdioma()
   const titulo = useRef(null)
+  const cerrar = useRef(null)
   const comprando = estado === 'comprando'
+  const enRecibo = estado === 'recibo' && recibo !== null
   useEffect(() => { titulo.current?.focus({ preventScroll: true }) }, [])
+  useEffect(() => { if (enRecibo) cerrar.current?.focus({ preventScroll: true }) }, [enRecibo])
   useEffect(() => {
     const alPulsar = (e) => { if (e.key === 'Escape' && !comprando) onNo() }
     document.addEventListener('keydown', alPulsar)
     return () => document.removeEventListener('keydown', alPulsar)
   }, [comprando, onNo])
   const [antes, despues] = t('tie.compra.titulo', { nombre: '\u0000' }).split('\u0000')
+  if (enRecibo) {
+    return createPortal(
+      <div className="tie-ven-raiz">
+        <div className="tie-ven-velo" aria-hidden="true" onClick={onNo} />
+        <div className="tie-ven tie-ven-recibo" role="dialog" aria-modal="true" aria-labelledby="tie-ven-recibo-t" data-accion="tie-ventana" data-estado="recibo">
+          <ReciboAvatar recibo={recibo} idTexto="tie-ven-recibo-t" />
+          <div className="tie-ven-btns tie-ven-btns-recibo">
+            <button type="button" ref={cerrar} className="tie-ven-btn tie-ven-si" data-accion="tie-recibo-cerrar" onClick={onNo}>
+              {t('lob.eliminar.cerrar')}
+            </button>
+          </div>
+        </div>
+      </div>,
+      document.body,
+    )
+  }
   return createPortal(
     <div className="tie-ven-raiz">
       <div className="tie-ven-velo" aria-hidden="true" onClick={comprando ? undefined : onNo} />
@@ -282,7 +359,9 @@ export default function Tienda({
   onAvisoFin,
   control,
   reversos = null,
+  avatares = null,
   estanteInicial,
+  avatarInicial = null,
   onVolver,
   onLobby,
 }) {
@@ -290,10 +369,16 @@ export default function Tienda({
   const { play } = useSounds()
   const foto = useTapetes(control)
   const fotoRev = useReversos(reversos)
+  const fotoAva = useAvatares(avatares)
+  const hechos = useHechos(true)                        // `avatares_hechos`, al abrir la tienda
   const [estante, setEstante] = useState(() => normalizarEstante(estanteInicial))
-  const [abierto, setAbierto] = useState(null)        // { tipo, id } del artículo abierto, o null
+  // A3-2 · desde el ✓ de la cuadrícula del perfil se entra con la vitrina de ese personaje
+  // abierta; `vistaAvatar` toma su nivel y su piel en uso (sin `nivelAva` ni `previa`).
+  const [abierto, setAbierto] = useState(() => (esAvatarValido(avatarInicial) ? { tipo: 'avatar', id: avatarInicial } : null))
   const [previa, setPrevia] = useState(null)          // tono de vista previa (no comprado)
-  const [ventana, setVentana] = useState(null)        // null · 'confirmar' · 'comprando' · 'error'
+  const [nivelAva, setNivelAva] = useState(null)      // 1b-ii · el nivel que mira la vitrina del avatar
+  const [ventana, setVentana] = useState(null)        // null · 'confirmar' · 'comprando' · 'error' · 'recibo'
+  const [recibo, setRecibo] = useState(null)          // 1b-ii A3 · el recibo del avatar recién pagado
   const [listo, setListo] = useState(false)
   const [ocupado, setOcupado] = useState(false)       // un «Usar» o un tono en vuelo
   const [oculto, setOculto] = useState(() => ojitoGuardado.leer())
@@ -305,17 +390,26 @@ export default function Tienda({
     vivo.current = true
     control?.refrescar()
     reversos?.refrescar()
+    avatares?.refrescar()
     return () => { vivo.current = false; clearTimeout(relojListo.current) }
-  }, [control, reversos])
+  }, [control, reversos, avatares])
 
   const saldo = billetera?.saldo ?? null
   const articulo = abierto?.id ?? null
   const esReverso = abierto?.tipo === 'reverso'
-  const canal = esReverso ? reversos : control
-  // La vista del artículo abierto, con la misma forma para los dos tipos: `nombre`,
-  // `precio`, `descripcion`, `tonos` (si tiene) y lo de `vistaArticulo` / `vistaReverso`.
+  const esAvatar = abierto?.tipo === 'avatar'
+  const canal = esAvatar ? avatares : esReverso ? reversos : control
+  // La vista del artículo abierto, con la misma forma para los tres tipos: `nombre`,
+  // `precio`, `descripcion`, `tonos` (si tiene) y lo de `vistaArticulo` / `vistaReverso` /
+  // `vistaAvatar`. El avatar compra y usa el artículo de su nivel, no la base.
   let vista = null
-  if (esReverso) {
+  if (esAvatar) {
+    const v = vistaAvatar({ id: articulo, foto: fotoAva, hechos, saldo, previa, nivel: nivelAva })
+    if (v) {
+      const nombre = t(`tie.ava.nombre.${articulo}`)
+      vista = { ...v, nombre: v.nivel === 'a' ? t('tie.ava.titulo.animado', { nombre }) : nombre, titulo: nombre, tonos: true }
+    }
+  } else if (esReverso) {
     const v = vistaReverso({ id: articulo, foto: fotoRev, saldo, previa })
     if (v) vista = { ...v, nombre: t(`tie.rev.nombre.${articulo}`), descripcion: t('tie.rev.nota'), tonos: reversoConTonos(articulo) }
   } else if (abierto) {
@@ -329,8 +423,8 @@ export default function Tienda({
     setOculto(nuevo)
   }
 
-  const abrirDe = (tipo) => (id) => { play('buttonClick'); setAbierto({ tipo, id }); setPrevia(null); setListo(false) }
-  const cerrarArticulo = () => { setAbierto(null); setPrevia(null); setListo(false); setVentana(null) }
+  const abrirDe = (tipo) => (id) => { play('buttonClick'); setAbierto({ tipo, id }); setPrevia(null); setNivelAva(null); setListo(false) }
+  const cerrarArticulo = () => { setAbierto(null); setPrevia(null); setNivelAva(null); setListo(false); setVentana(null) }
   const irAEstante = (id) => { cerrarArticulo(); setEstante(id) }
 
   const cambiar = useCallback(async (llamada) => {
@@ -346,20 +440,34 @@ export default function Tienda({
     if (vista?.comprado) cambiar(() => canal.elegirTono(articulo, tn))
     else setPrevia(tn)
   }
+  // El avatar: una sola piel por personaje (8½). Si tiene alguno de los dos artículos, la
+  // piel se cambia en el servidor (gratis, vale para los dos); si no, es vista previa.
+  const elegirTonoAva = (tn) => {
+    play('buttonClick')
+    if (vista?.tieneAlgo && vista.conPiel) { if (tn !== vista.tono) cambiar(() => avatares.elegirTono(vista.conPiel, tn)) }
+    else setPrevia(tn)
+  }
+  const elegirNivelAva = (n) => { play('buttonClick'); setNivelAva(n); setListo(false) }
+  // Lo que compra y usa la vista abierta: la base del tapete o del reverso; el artículo del nivel, en el avatar.
+  const deLaVista = esAvatar ? vista?.articulo : articulo
 
   const cerrarVentana = useCallback(() => setVentana(null), [])
   const comprar = async () => {
     play('buttonClick')
     setVentana('comprando')
+    // A3 · el recibo se toma de la vista de ANTES de pagar (nivel, piel elegida, ¿mejora?).
+    const reciboAntes = esAvatar ? reciboAvatar(vista, hechos) : null
     let reloj
     const tope = new Promise((ok) => { reloj = setTimeout(() => ok(null), TOPE_COMPRA_MS) })
-    const motivo = await Promise.race([canal.comprar(articulo, vista?.tono ?? null), tope])
+    const motivo = await Promise.race([canal.comprar(deLaVista, vista?.tono ?? null), tope])
     clearTimeout(reloj)
     if (!vivo.current) return
     const r = trasCompra(motivo)
     if (r === 'error') { setVentana('error'); return }
-    setVentana(null)
     if (r === 'listo' || r === 'sin_saldo') billetera?.refrescar?.()
+    // El avatar: la ventana se queda abierta, en su estado de éxito (en vez del aviso «¡Listo!»).
+    if (r === 'listo' && reciboAntes) { setRecibo(reciboAntes); setVentana('recibo'); return }
+    setVentana(null)
     if (r === 'listo') {
       setListo(true)
       clearTimeout(relojListo.current)
@@ -377,7 +485,7 @@ export default function Tienda({
         ? <>{enUsoPie}<div className="tie-listo" role="status" data-accion="tie-listo">{t(esReverso ? 'tie.rev.listo' : 'tie.listo', { nombre: vista.nombre })}</div></>
         : enUsoPie
     } else if (vista.cta === 'usar') {
-      cta = { etiqueta: t('tie.usar'), disabled: ocupado, onClick: () => usarDe(canal)(articulo) }
+      cta = { etiqueta: t('tie.usar'), disabled: ocupado, onClick: () => usarDe(canal)(deLaVista) }
     } else {
       const falta = vista.cta === 'falta'
       cta = {
@@ -398,7 +506,7 @@ export default function Tienda({
 
   return (
     <PantallaChips
-      titulo={vista ? (esReverso ? t('tie.rev.titulo', { nombre: vista.nombre }) : vista.nombre) : t('lob.nav.tienda')}
+      titulo={vista ? (esReverso ? t('tie.rev.titulo', { nombre: vista.nombre }) : vista.titulo ?? vista.nombre) : t('lob.nav.tienda')}
       clase={`es-tienda${vista ? ' es-vitrina' : ''}`}
       cuenta={cuenta}
       saldo={saldo}
@@ -418,6 +526,7 @@ export default function Tienda({
         'data-tienda': vista ? 'vitrina' : estante,
         'data-tie-cargado': foto?.cargado ? '' : undefined,
         'data-tie-rev-cargado': fotoRev?.cargado ? '' : undefined,
+        'data-tie-ava-cargado': fotoAva?.cargado ? '' : undefined,
       }}
     >
       {!vista && (
@@ -427,6 +536,10 @@ export default function Tienda({
       {!vista && estante === 'tapetes' && (
         <ListaTapetes foto={foto} ocupado={ocupado} onAbrir={abrirDe('tapete')} onUsar={usarDe(control)} />
       )}
+      {!vista && estante === 'avatares' && (
+        <ListaAvatares foto={fotoAva} hechos={hechos} ocupado={ocupado} onAbrir={abrirDe('avatar')} onUsar={usarDe(avatares)} />
+      )}
+      {vista && esAvatar && <VitrinaAvatar vista={vista} onTono={elegirTonoAva} onNivel={elegirNivelAva} />}
       {!vista && estante === 'reversos' && (
         <ListaReversos foto={fotoRev} ocupado={ocupado} onAbrir={abrirDe('reverso')} onUsar={usarDe(reversos)} />
       )}
@@ -441,7 +554,7 @@ export default function Tienda({
           </p>
         </section>
       )}
-      {vista && !esReverso && (
+      {vista && !esReverso && !esAvatar && (
         <section className="tie-vitrina" data-accion="tie-vitrina" data-tap={articulo}>
           <Vitrina tapete={articulo} tono={vista.tono} />
           {vista.tonos && <SelectorTono tapete={articulo} tono={vista.tono} onElegir={elegirTono} />}
@@ -453,7 +566,7 @@ export default function Tienda({
         </section>
       )}
       {vista && ventana && (
-        <Ventana estado={ventana} art={vista} saldo={saldo} onNo={cerrarVentana} onSi={comprar} />
+        <Ventana estado={ventana} art={vista} saldo={saldo} recibo={ventana === 'recibo' ? recibo : null} onNo={cerrarVentana} onSi={comprar} />
       )}
     </PantallaChips>
   )
