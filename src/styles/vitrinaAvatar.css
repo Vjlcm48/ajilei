@@ -14,7 +14,7 @@
   border: 1.5px solid var(--text-secondary);
   overflow: hidden;
 }
-.tie-ava-art { min-height: max(64px, calc(var(--u) * 16)); }
+.tie-art.tie-ava-art { min-height: max(64px, calc(var(--u) * 16)); }
 .tie-ava-precios { display: inline-flex; align-items: center; gap: 0.35em; flex-wrap: wrap; white-space: normal; }
 .tie-ava-precio { font-size: inherit; font-weight: 600; }
 .tie-ava-pend,
