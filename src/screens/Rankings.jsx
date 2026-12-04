@@ -20,6 +20,8 @@ import { TEXTOS_RNK_ES } from '../config/textos.rnk.es'
 import heptacoinUrl from '../assets/heptacoin.svg?no-inline'
 import { ENLACE_PLAY } from '../lib/sumaCore'
 import { iconoSumaMente64 as iconoSumaMente } from '../lib/sumaIconos'
+import Avatar from '../components/Avatar'
+import { useAvatarPropio, useAvataresDe } from '../hooks/useAvatares'
 
 // ── RNK-1c · La pantalla «Rankings» ─────────────────────────────────────────
 // Rector: AJILEI_RNK-1_Fase1c-i_v1.0.md §2.3. Autoridad visual: la lámina
@@ -108,7 +110,7 @@ function Lugar({ pais, estado }) {
   )
 }
 
-function Fila({ puesto, username, cifra, fortunas, yo, pais = null, estado = null, onJugador, t }) {
+function Fila({ puesto, username, cifra, fortunas, yo, pais = null, estado = null, avatar = null, onJugador, t }) {
   const podio = puesto <= 3
   return (
     <button
@@ -121,7 +123,7 @@ function Fila({ puesto, username, cifra, fortunas, yo, pais = null, estado = nul
       <span className="rnk-pos">
         {podio ? <span className="rnk-medalla">{puesto}</span> : cifraTexto(puesto)}
       </span>
-      <span className="rnk-av" aria-hidden="true">{inicialDe(username)}</span>
+      <span className="rnk-av" aria-hidden="true"><Avatar avatar={avatar} inicial={inicialDe(username)} /></span>
       <span className="rnk-nom">
         <b>{username}</b>
         {yo && <span className="rnk-yo">{t('rnk.tu.yo')}</span>}
@@ -200,6 +202,10 @@ export default function Rankings({
   // no vale: mientras llega la nueva, «Cargando…».
   const actual = respuesta?.clave === clave ? respuesta : null
   const estado = estadoDe(actual)
+  // TIE-1b 1b-ii · los avatares (INV-95): el propio del canal; los de las filas, UNA
+  // llamada a `avatares_de` por carga de la lista (solo los nombres que aún no pidió).
+  const propio = useAvatarPropio()
+  const avatarDe = useAvataresDe(estado === 'listo' ? actual.top.filas.map((f) => f.username) : null)
   const fortunas = pestana === 'fortunas'
   const usuario = cuenta?.username ?? ''
   const mio = estado === 'listo' || estado === 'vacio' ? actual.mio.mio : null
@@ -256,7 +262,7 @@ export default function Rankings({
           {mio ? (
             <Fila
               puesto={mio.puesto} username={usuario} cifra={mio.cifra} fortunas={fortunas} yo
-              pais={cuenta?.pais ?? null} estado={cuenta?.estado ?? null} onJugador={onJugador} t={t}
+              pais={cuenta?.pais ?? null} estado={cuenta?.estado ?? null} avatar={propio} onJugador={onJugador} t={t}
             />
           ) : banda ? (
             // Sin puntos todavía, la banda también abre tu tarjeta (§0).
@@ -324,6 +330,7 @@ export default function Rankings({
                     yo={f.esTu || esTu(f, usuario)}
                     pais={f.pais}
                     estado={f.estado}
+                    avatar={f.esTu || esTu(f, usuario) ? propio : avatarDe(f.username)}
                     onJugador={onJugador}
                     t={t}
                   />
@@ -359,6 +366,7 @@ export default function Rankings({
           api={api}
           username={perfil.username}
           inicial={perfil.inicial}
+          avatar={perfil.propio ? null : avatarDe(perfil.username)}
           propio={perfil.propio}
           correo={perfil.propio ? (cuenta?.correo ?? '') : ''}
           onCerrar={cerrarPerfil}

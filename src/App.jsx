@@ -28,7 +28,7 @@ import Bautizo from './screens/Bautizo'
 // producción devuelve `null` en su primera línea y desaparece del bundle.
 import { useBilletera } from './hooks/useBilletera'
 import { billeteraApi } from './lib/billeteraApi'
-import { simulacionBilletera, simulacionMesaIA, simulacionConstancia, simulacionVideo, simulacionRanking, simulacionCuenta, simulacionPerfil, simulacionConsulta, simulacionTienda, mesaContraHumanosDev } from './dev/billeteraFalsa'
+import { simulacionBilletera, simulacionMesaIA, simulacionConstancia, simulacionVideo, simulacionRanking, simulacionCuenta, simulacionPerfil, simulacionConsulta, simulacionTienda, simulacionAvatares, mesaContraHumanosDev } from './dev/billeteraFalsa'
 import { perfilApi } from './lib/perfilApi'
 import { cuentaApi } from './lib/cuentaApi'
 import { limpiarAparato } from './lib/limpiarAparato'
@@ -39,6 +39,9 @@ import { crearControlTapetes } from './lib/controlTapetes'
 import { crearAlmacenTapetes } from './hooks/useTapetes'
 import { crearControlReversos } from './lib/controlReversos'
 import { crearAlmacenReversos } from './hooks/useReversos'
+import { crearControlAvatares } from './lib/controlAvatares'
+import { crearAlmacenAvatares, enchufarAvatares, canalAvatares } from './hooks/useAvatares'
+import { avataresApi } from './lib/avataresApi'
 // ECO-1c · la mesa contra las IAS vive en el servidor: la API, la marca del
 // dispositivo (P-4) y la entrada que siembran los moldes de humano en desarrollo
 // (P-6). PES-1 · el canal de cada mesa llega con `trozos.controlMesa`, al sentarse.
@@ -406,6 +409,18 @@ function App() {
     api: apiTienda,
     almacen: crearAlmacenReversos(),
   }))
+  // TIE-1b 1b-ii · y el de los avatares (`lib/controlAvatares`), la tercera instancia. Lo
+  // leen la tienda y los nueve huecos del avatar (INV-95) por `hooks/useAvatares`, que lo
+  // recibe aquí una vez con la API de lectura (`avatares_de`, `avatares_hechos`). Si ya hay
+  // uno enchufado, ése: StrictMode llama dos veces a este inicializador y se queda con un
+  // resultado, y la tienda y los huecos tienen que leer EL MISMO canal.
+  const [avatares] = useState(() => {
+    const ya = canalAvatares()
+    if (ya) return ya
+    const control = crearControlAvatares({ api: apiTienda, almacen: crearAlmacenAvatares() })
+    enchufarAvatares({ control, api: simulacionAvatares() ?? avataresApi })
+    return control
+  })
   const [controlMesa, setControlMesa] = useState(null)
   const controlRef = useRef(null)
   // Sentarse: `null`, `{ fase: 'enviando' }` o `{ fase: 'error', codigo }`. El
@@ -590,7 +605,7 @@ function App() {
   useEffect(() => { video.cuenta(uidCompleto) }, [video, uidCompleto])
   // TIE-1 1a · al entrar con sesión, el inventario del servidor (INV-76). Otra
   // cuenta en la misma carga de página relee el suyo.
-  useEffect(() => { if (uidCompleto) { tapetes.refrescar(); reversos.refrescar() } }, [tapetes, reversos, uidCompleto])
+  useEffect(() => { if (uidCompleto) { tapetes.refrescar(); reversos.refrescar(); avatares.refrescar() } }, [tapetes, reversos, avatares, uidCompleto])
 
   // MED-1a T2 · el latido de sesión, con la condición de `marcar_ingreso` (la
   // cuenta con perfil y billetera). Con el bypass, y con él la simulación, no
@@ -1178,6 +1193,8 @@ function App() {
         onAvisoFin={finAviso}
         onVolver={() => setScreen(desdePerfil)}
         onLobby={() => setScreen('lobby')}
+        avatares={avatares}
+        onEstanteAvatares={() => abrirTienda('avatares')}
       />,
     )
   }
@@ -1213,6 +1230,7 @@ function App() {
         onAvisoFin={finAviso}
         control={tapetes}
         reversos={reversos}
+        avatares={avatares}
         estanteInicial={tienda.estante}
         onVolver={() => setScreen(tienda.desde === 'tienda' ? 'lobby' : tienda.desde)}
         onLobby={() => setScreen('lobby')}

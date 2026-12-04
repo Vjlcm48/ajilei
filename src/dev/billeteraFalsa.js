@@ -48,6 +48,8 @@ import { crearCuentaApi } from '../lib/cuentaApi'
 import { crearPerfilApi } from '../lib/perfilApi'
 import { crearConsultaApi } from '../lib/consultaApi'
 import { crearTiendaApi } from '../lib/tiendaApi'
+import { crearAvataresApi } from '../lib/avataresApi'
+import { fijarFuenteAnimados } from '../lib/avatarUrl'
 import { saldoOculto } from '../lib/saldoOculto'
 import { crearBanco, VIDEO_MINIMO_S_SQL, diaChicagoSQL, sumarDias } from './bancoImitado'
 import { sembradosRanking, PUNTOS_DEL_BYPASS, SEMANA_DEL_BYPASS } from './sembradosRanking'
@@ -366,6 +368,21 @@ export function mesaContraHumanosDev() {
 //   ?tie=rev-comprado → el verde (oscuro) comprado; en uso, el oficial: «Usar»
 //   ?tie=rev-en-uso   → el azul claro EN USO y el verde (actual) comprado: la mesa
 //                       contra las IAS pinta las cartas del jugador en azul claro
+// TIE-1b 1b-ii · los avatares (el estante, la vitrina y los nueve huecos), 31.400:
+//   ?tie=ava-comprado → Carmen estática t3 EN USO y Omar estático t1 comprado
+//   ?tie=ava-pendiente→ Jennifer animada t3 EN USO (no está hecha: pendiente, se pinta
+//                       el estático y la vitrina dice «hasta 72 h»)
+//   ?tie=ava-animado  → Carmen animada t1 EN USO (hecha: se mueve)
+// Tramo A3 · el recibo de la compra (`?tie=ava-recibo-<caso>`, 31.400). El mando solo siembra;
+// la compra la hace quien prueba (Avatares → el personaje → «Animado» si toca → Comprar → Sí).
+// Los «hechos» de más son de mentira: con la piel 1 de Carmen el recibo pinta su animado real.
+//   ava-recibo-estatico  → nada comprado: comprar un estático (p. ej. Jennifer)
+//   ava-recibo-animado-0 → nada comprado: Jennifer animada (ningún tono hecho)
+//   ava-recibo-animado-n → nada comprado; Carmen con t1 y t2 hechos: Carmen animada, «las dos»
+//   ava-recibo-animado-4 → nada comprado; Carmen con los cuatro hechos: Carmen animada
+//   ava-recibo-mejora-0  → Jennifer estática t1 EN USO: mejorarla (ningún tono hecho)
+//   ava-recibo-mejora-n  → Carmen estática t1 EN USO, t1 y t2 hechos: mejorarla
+//   ava-recibo-mejora-4  → Carmen estática t1 EN USO, los cuatro hechos: mejorarla
 // Sin mando, el banco recién nacido (5.000, nada comprado). Cada llamada tarda
 // `TIENDA_TARDA_MS`, para que «Comprando…» se vea.
 export const TIE_PARAM = 'tie'
@@ -402,13 +419,67 @@ export function simulacionTienda() {
       { tipo: 'reverso', articulo: 'azul', tono: 'claro', en_uso: true },
     ])
   }
+  if (mando === 'ava-comprado') {
+    b.sembrarInventario([
+      { tipo: 'avatar', articulo: 'f01', tono: 't3', en_uso: true },
+      { tipo: 'avatar', articulo: 'm01', tono: 't1' },
+    ])
+  }
+  if (mando === 'ava-pendiente') {
+    b.sembrarInventario([
+      { tipo: 'avatar', articulo: 'f02', tono: 't3' },
+      { tipo: 'avatar', articulo: 'f02.animado', tono: 't3', en_uso: true },
+    ])
+  }
+  if (mando === 'ava-animado') {
+    b.sembrarInventario([
+      { tipo: 'avatar', articulo: 'f01', tono: 't1' },
+      { tipo: 'avatar', articulo: 'f01.animado', tono: 't1', en_uso: true },
+    ])
+  }
+  const recibo = /^ava-recibo-(animado|mejora)-(0|n|4)$/.exec(mando ?? '')
+  if (recibo) {
+    const [, caso, n] = recibo
+    const base = n === '0' ? 'f02' : 'f01'
+    if (caso === 'mejora') b.sembrarInventario([{ tipo: 'avatar', articulo: base, tono: 't1', en_uso: true }])
+    // f01 t1 ya está hecho desde la migración; aquí se suman los de mentira.
+    for (const tn of n === 'n' ? ['t2'] : n === '4' ? ['t2', 't3', 't4'] : []) b.marcarHecho(base, tn)
+  }
   if (mando === 'ojito') saldoOculto.guardar(true)
-  const espera = (v) => new Promise((ok) => setTimeout(() => ok(v), TIENDA_TARDA_MS))
+  const espera =(v) => new Promise((ok) => setTimeout(() => ok(v), TIENDA_TARDA_MS))
   return crearTiendaApi({
     rpc: (nombre, params) => (mando === 'error' && nombre === 'comprar_articulo'
       ? espera({ data: null, error: { code: 'XX000', message: 'mando ?tie=error' } })
       : b.rpc(nombre, params).then(espera)),
   })
+}
+
+// ── TIE-1b 1b-ii · Los avatares de los demás y los hechos, contra el banco ───
+// El avatar en uso de nueve de los sembrados (Rankings y la sala `?sal=espera-nombres`):
+// dos animados hechos que se mueven, uno pendiente (se pinta estático) y seis estáticos.
+// Los demás, la inicial. Y los 6 animados en local (`dev/animadosLocales.js`).
+function avataresDelBypass(b) {
+  b.sembrarAvatares([
+    { username: 'Chamo_Pro', avatar: 'f01', tono: 't1', nivel: 'a' },
+    { username: 'Bachaquero_VE', avatar: 'm02', tono: 't2', nivel: 'a' },
+    { username: 'MaracuchaBrava_', avatar: 'f04', tono: 't3', nivel: 's' },
+    { username: 'ElCatire88', avatar: 'm01', tono: 't1', nivel: 's' },
+    { username: 'LaNegraTomasa', avatar: 'f06', tono: 't4', nivel: 's' },
+    { username: 'Pana_Jose', avatar: 'm03', tono: 't2', nivel: 'a' },
+    { username: 'Yulimar77', avatar: 'f03', tono: 't2', nivel: 's' },
+    { username: 'Cocuy_Pecayero', avatar: 'm05', tono: 't3', nivel: 's' },
+    { username: 'Tigrito_21', avatar: 'm06', tono: 't4', nivel: 's' },
+  ])
+}
+
+/** La API de lectura de los avatares (`lib/avataresApi`) contra el banco, o `null` fuera del bypass. */
+export function simulacionAvatares() {
+  if (!import.meta.env.DEV) return null
+  const b = bancoDelBypass()
+  if (!b) return null
+  avataresDelBypass(b)
+  import('./animadosLocales.js').then((m) => fijarFuenteAnimados(m.urlLocal))
+  return crearAvataresApi(b)
 }
 
 /** Para las pruebas: un banco nuevo en la siguiente llamada. */

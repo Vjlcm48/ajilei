@@ -7,6 +7,8 @@ import { lineasDe, estadoPerfil } from './miniPerfilCore'
 import Bandera from './Bandera'
 import { textoLugar } from '../lib/lugarCore'
 import heptacoinUrl from '../assets/heptacoin.svg?no-inline'
+import Avatar from './Avatar'
+import { useAvatarPropio } from '../hooks/useAvatares'
 
 // ── RNK-1c-ii · El mini-perfil ──────────────────────────────────────────────
 // Rector: AJILEI_RNK-1_Fase1c-ii_v1.0.md §2.1. Autoridad visual: la lámina
@@ -83,8 +85,11 @@ function Corona() {
   )
 }
 
-export default function MiniPerfil({ username, inicial, propio = false, correo = '', onCerrar, onNoHay, onEditar, api }) {
+export default function MiniPerfil({ username, inicial, avatar = null, propio = false, correo = '', onCerrar, onNoHay, onEditar, api }) {
   const { t } = useIdioma()
+  // TIE-1b 1b-ii · el avatar (INV-95): el propio del canal (Rankings, sala y victoria);
+  // el ajeno lo trae quien abre la tarjeta, que ya lo pidió para su fila o su silla.
+  const avatarPropio = useAvatarPropio()
   const idNombre = useId()
   const cerrar = useRef(null)
   const [respuesta, setRespuesta] = useState(null)
@@ -143,7 +148,7 @@ export default function MiniPerfil({ username, inicial, propio = false, correo =
 
         <div className="mp-id">
           {/* El sitio de la imagen de AVA-1: hoy, la inicial. */}
-          <div className="mp-av" aria-hidden="true">{inicial}</div>
+          <div className="mp-av" aria-hidden="true"><Avatar avatar={propio ? avatarPropio : avatar} inicial={inicial} /></div>
           <div className="mp-nom">
             <b id={idNombre}>{nombre}</b>
             <Corona />

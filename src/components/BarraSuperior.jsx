@@ -12,6 +12,8 @@ import { useAvisoSaldo } from '../hooks/useAvisoSaldo'
 import { useVideo } from '../hooks/useVideo'
 import { vidaAviso } from '../hooks/avisoSaldoCore'
 import { monedaPosada } from '../hooks/constanciaCore'
+import Avatar from './Avatar'
+import { useAvatarPropio } from '../hooks/useAvatares'
 
 // ── SAL-B1 · La barra superior, extraída para poder reusarla ────────────────
 // Rector: AJILEI_SAL-B1_Fase1_v1.0.md §3.1 — «barra superior del lobby (misma
@@ -95,6 +97,8 @@ export default function BarraSuperior({
   onOjito,
 }) {
   const { t } = useIdioma()
+  // TIE-1b 1b-ii · el avatar propio (INV-95); sin él, el icono de persona de siempre.
+  const propio = useAvatarPropio()
   const { play } = useSounds()
 
   // ── ECO-1c · El aviso de saldo ─────────────────────────────────────────
@@ -159,7 +163,7 @@ export default function BarraSuperior({
         aria-label={t('lob.perfil.aria')}
         onClick={onPerfil}
       >
-        <span className="lob-avatar" aria-hidden="true"><IconoUsuario /></span>
+        <span className="lob-avatar" aria-hidden="true"><Avatar avatar={propio} inicial={<IconoUsuario />} eager /></span>
         <span className="lob-nombre">{usuario || ' '}</span>
       </SoundButton>
 

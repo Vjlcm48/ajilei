@@ -17,6 +17,8 @@ import { useSounds, reproducir } from '../hooks/useSounds'
 import { useSoundContext } from '../context/useSoundContext'
 import { enmascararCorreo } from '../hooks/lobbyCore'
 import { copiarTexto } from '../lib/copiarTexto'
+import Avatar from './Avatar'
+import { useAvatarPropio } from '../hooks/useAvatares'
 
 // ── CFG-1 1a · La hoja del ⚙, una sola para todas las pantallas ────────────
 // Rector: AJILEI_CFG-1_Fase1a_v1.0.md §2 y §3.2. Lámina `laminas/cfg1a`
@@ -58,6 +60,8 @@ import { copiarTexto } from '../lib/copiarTexto'
 
 export default function HojaContenido({ abierta, onCerrar, avisar, cuenta, onCerrarSesion }) {
   const { t, idioma } = useIdioma()
+  // TIE-1b 1b-ii · el avatar propio en la cabecera de la hoja (INV-95).
+  const propio = useAvatarPropio()
   const { play } = useSounds()
   const { soundEnabled, toggle: alternarSonido } = useSoundContext()
 
@@ -149,7 +153,7 @@ export default function HojaContenido({ abierta, onCerrar, avisar, cuenta, onCer
           } : {}
           return (
             <Cabecera className={`lob-hoja-cuenta${abre ? ' cfg-tocable' : ''}`} {...puerta}>
-              <span className="lob-avatar" aria-hidden="true"><IconoUsuario /></span>
+              <span className="lob-avatar" aria-hidden="true"><Avatar avatar={propio} inicial={<IconoUsuario />} /></span>
               <span>
                 <b className={usuario ? '' : 'lob-hueco'}>{usuario || ' '}</b>
                 {/* CFG-1 1b · la bandera SIN texto (§0-11): una línea más pasaría la

@@ -20,6 +20,8 @@
 // TUT-1 tanda 1 añade `ajilei.guia` (local), las marcas del tutorial en el aparato: 21 claves, 17 accesores.
 // TIE-1b 1b-i añade `ajilei.reverso` y `ajilei.reverso.tono` (local), la copia del reverso en uso,
 // molde de las del tapete (manda el servidor, INV-76): 23 claves, 18 accesores.
+// TIE-1b 1b-ii añade `ajilei.avatar` y `ajilei.avatar.tono` (local), la copia del avatar en uso,
+// con el mismo molde: 25 claves, 19 accesores.
 // Fuera de alcance: la sesión de Supabase (`sb-…-auth-token`), que la escribe
 // la biblioteca y no el código de `src/`.
 import { describe, it, expect } from 'vitest'
@@ -34,6 +36,8 @@ const CLAVES = [
   { clave: 'ajilei.tapete.tono', almacen: 'local', fuente: 'TIE-1 Fase 1a · Tienda_v1.2 §13.6 · useTapetes.js · copia del tono en uso; manda el servidor (INV-77)' },
   { clave: 'ajilei.reverso', almacen: 'local', fuente: 'TIE-1b Fase 1b-i §2 · useReversos.js · copia del reverso en uso; manda el servidor (INV-76)' },
   { clave: 'ajilei.reverso.tono', almacen: 'local', fuente: 'TIE-1b Fase 1b-i §2 · useReversos.js · copia del tono del reverso en uso; manda el servidor (INV-76)' },
+  { clave: 'ajilei.avatar', almacen: 'local', fuente: 'TIE-1b Fase 1b-ii §3.1 · useAvatares.js · copia del avatar en uso (la barra lo pinta antes del servidor); manda el servidor (INV-76)' },
+  { clave: 'ajilei.avatar.tono', almacen: 'local', fuente: 'TIE-1b Fase 1b-ii §3.1 · useAvatares.js · copia de la piel del avatar en uso; manda el servidor (INV-76)' },
   { clave: 'ajilei.tapetes.comprados', almacen: 'local', fuente: 'Tapetes_v1.0:52-53 · hoy solo LEGADO: TIE-1 1a la borra al arrancar y no la lee (INV-76)' },
   { clave: 'ajilei.fraseVictoria', almacen: 'local', fuente: 'LOB1_Fase0:302 · frasesVictoria.js' },
   { clave: 'ajilei.melodiaCelebracion', almacen: 'local', fuente: 'LOB1_Fase0:302 · melodiasCelebracion.js' },
@@ -60,6 +64,7 @@ const ACCESORES = [
   'src/hooks/useIdioma.js',        // ajilei.idioma
   'src/hooks/useTapetes.js',       // ajilei.tapete, ajilei.tapete.tono, y el legado ajilei.tapetes.comprados (sólo lo borra)
   'src/hooks/useReversos.js',      // ajilei.reverso, ajilei.reverso.tono (TIE-1b 1b-i)
+  'src/hooks/useAvatares.js',      // ajilei.avatar, ajilei.avatar.tono (TIE-1b 1b-ii)
   'src/main.jsx',                  // ajilei.recargaPorChunk (sessionStorage)
   'src/lib/dispositivo.js',        // ajilei.dispositivo (ECO-1c, P-4)
   'src/lib/saldoRecordado.js',     // ajilei.saldoVisto (IOS-1c, S2)

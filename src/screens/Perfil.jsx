@@ -18,6 +18,9 @@ import { PAISES } from '../config/paises'
 import { ESTADOS_VE } from '../config/estados'
 import { buscarPaises, textoLugar, paisDe, DIASPORA } from '../lib/lugarCore'
 import { fechaCorta } from '../lib/perfilApi'
+import Avatar from '../components/Avatar'
+import { useAvatarPropio, useAvatares, useHechos } from '../hooks/useAvatares'
+import { celdasPerfil } from '../hooks/avataresCore'
 
 // ── CFG-1 1b · La pantalla de perfil ────────────────────────────────────────
 // Rector: AJILEI_CFG-1_Fase1b_v1.0.md §2.5–§2.6, con lo decidido por Victor
@@ -47,22 +50,38 @@ import { fechaCorta } from '../lib/perfilApi'
 function Chev() { return <span className="lob-chev" aria-hidden="true">›</span> }
 
 // ── V4 · el avatar ─────────────────────────────────────────────────────────
-// La cuadrícula ES la de AVA-1: la primera celda es el círculo de hoy (la única
-// opción, marcada) y las demás son huecos del mismo tamaño. AVA-1 cambia los
-// huecos por avatares y no toca la pantalla.
-function Avatares({ inicial, t }) {
+// La cuadrícula ES la de AVA-1. TIE-1b 1b-ii (decisión 6 del rector, geometría igual): la
+// primera celda es el círculo de hoy (`inicial`), después los personajes comprados, en el
+// orden del catálogo (tocar = usar: el animado si lo tiene, si no el estático), y las
+// celdas que sobran hasta ocho son «+», que abre el estante Avatares. La marcada es la que
+// está en uso. Con más de siete comprados, la cuadrícula crece de fila en fila.
+function Avatares({ inicial, foto, hechos, ocupado, onUsar, onTienda, t }) {
+  const { celdas, mas } = celdasPerfil(foto, hechos)
   return (
     <div className="pf-avatares">
       <div className="pf-av-rejilla" role="radiogroup" aria-label={t('perfil.fila.avatar')}>
-        <button type="button" className="pf-av-celda is-elegida" role="radio" aria-checked="true" data-accion="pf-av-inicial">
-          <span className="pf-av pf-av-c">{inicial}</span>
-          <span className="pf-av-marca" aria-hidden="true">✓</span>
-        </button>
-        {Array.from({ length: 7 }, (_, i) => (
-          <span key={i} className="pf-av-celda is-hueco" aria-hidden="true"><span className="pf-av pf-av-c" /></span>
+        {celdas.map((c) => (
+          <button
+            key={c.id}
+            type="button"
+            className={`pf-av-celda${c.enUso ? ' is-elegida' : ''}`}
+            role="radio"
+            aria-checked={c.enUso}
+            data-accion={c.id === 'inicial' ? 'pf-av-inicial' : `pf-av-${c.id}`}
+            disabled={ocupado && !c.enUso}
+            onClick={c.enUso ? undefined : () => onUsar(c.articulo)}
+          >
+            <span className="pf-av pf-av-c"><Avatar avatar={c.avatar} inicial={inicial} /></span>
+            {c.enUso && <span className="pf-av-marca" aria-hidden="true">✓</span>}
+          </button>
+        ))}
+        {Array.from({ length: mas }, (_, i) => (
+          <button key={`mas${i}`} type="button" className="pf-av-celda is-hueco" data-accion="pf-av-mas" aria-label={t('perfil.avatar.pronto')} onClick={onTienda}>
+            <span className="pf-av pf-av-c" aria-hidden="true">+</span>
+          </button>
         ))}
       </div>
-      <p className="pf-av-pronto"><span>{t('perfil.avatar.pronto')}</span><span className="lob-pastilla">{t('lob.toast.pronto')}</span></p>
+      <p className="pf-av-pronto"><span>{t('perfil.avatar.pronto')}</span></p>
     </div>
   )
 }
@@ -184,10 +203,11 @@ function ElegirEstado({ estado, guardando, onElegir, t }) {
 
 // ── La cabecera: el círculo, el nombre y el lugar ──────────────────────────
 function Cabecera({ cuenta }) {
+  const propio = useAvatarPropio()
   const lugar = textoLugar(cuenta.pais, cuenta.estado)
   return (
     <section className="pf-cab" data-accion="pf-cab">
-      <div className="pf-av pf-av-grande" aria-hidden="true">{inicialDe(cuenta.username)}</div>
+      <div className="pf-av pf-av-grande" aria-hidden="true"><Avatar avatar={propio} inicial={inicialDe(cuenta.username)} eager /></div>
       <b className="pf-nom pf-trunca">{cuenta.username}</b>
       <span className="pf-lugar">
         <Bandera pais={cuenta.pais} />
@@ -199,6 +219,7 @@ function Cabecera({ cuenta }) {
 
 // ── V1-A · filas que abren su editor ───────────────────────────────────────
 function Filas({ cuenta, correoPropio, pendiente, abrir, t }) {
+  const propio = useAvatarPropio()
   const lugar = textoLugar(cuenta.pais, cuenta.estado)
   const correo = enmascararCorreo(correoPropio)
   const hasta = cuenta.proximoCambio instanceof Date ? cuenta.proximoCambio : null
@@ -206,7 +227,7 @@ function Filas({ cuenta, correoPropio, pendiente, abrir, t }) {
     <div className="pf-filas">
       <SoundButton className="lob-fila pf-fila" data-accion="pf-fila-avatar" onClick={() => abrir('avatar')}>
         <span className="pf-fila-l">{t('perfil.fila.avatar')}</span>
-        <span className="pf-valor"><span className="pf-av pf-av-mini" aria-hidden="true">{inicialDe(cuenta.username)}</span></span>
+        <span className="pf-valor"><span className="pf-av pf-av-mini" aria-hidden="true"><Avatar avatar={propio} inicial={inicialDe(cuenta.username)} /></span></span>
         <Chev />
       </SoundButton>
       <SoundButton className="lob-fila pf-fila" data-accion="pf-fila-nombre" onClick={() => abrir('nombre')}>
@@ -247,9 +268,13 @@ const TITULO = { inicio: 'perfil.titulo', nombre: 'perfil.titulo', correo: 'perf
 
 const apiCorreo = simulacionCorreo() ?? correoApi
 
-export default function Perfil({ cuenta, billetera, aviso, onAvisoFin, onVolver, onLobby }) {
+export default function Perfil({ cuenta, billetera, aviso, onAvisoFin, onVolver, onLobby, avatares = null, onEstanteAvatares }) {
   const { t } = useIdioma()
   const [sub, setSub] = useState('inicio')
+  // TIE-1b 1b-ii · la cuadrícula del avatar: lo comprado (el canal) y los hechos.
+  const fotoAv = useAvatares(avatares)
+  const hechosAv = useHechos(sub === 'avatar' && Object.keys(fotoAv?.comprados ?? {}).some((a) => a.endsWith('.animado')))
+  const [usandoAv, setUsandoAv] = useState(false)
   const [busqueda, setBusqueda] = useState('')
   // El estado vino de elegir Venezuela en la lista: la flecha vuelve a ella.
   const [desdePais, setDesdePais] = useState(false)
@@ -322,7 +347,17 @@ export default function Perfil({ cuenta, billetera, aviso, onAvisoFin, onVolver,
       {!lista && sub !== 'avatar' && <Filas cuenta={cuenta} correoPropio={cambioCorreo.correo} pendiente={cambioCorreo.pendiente} abrir={abrir} t={t} />}
       {sub === 'avatar' && (
         <section className="pf-sec pf-sec-avatar">
-          <Avatares inicial={inicialDe(cuenta.username)} t={t} />
+          <Avatares
+            inicial={inicialDe(cuenta.username)} foto={fotoAv} hechos={hechosAv} ocupado={usandoAv} t={t}
+            onUsar={async (articulo) => {
+              if (!avatares || usandoAv) return
+              setUsandoAv(true)
+              const motivo = await avatares.usar(articulo)
+              setUsandoAv(false)
+              if (motivo !== 'ok') avisar('perfil.error')
+            }}
+            onTienda={() => onEstanteAvatares?.()}
+          />
         </section>
       )}
       {sub === 'pais' && (

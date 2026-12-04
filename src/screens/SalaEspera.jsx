@@ -15,6 +15,8 @@ import { useDesborde } from '../hooks/useDesborde'
 import { montoTexto } from '../config/tapetes'
 import { claveDeError, esMesa } from '../lib/salasApi'
 import { marcar } from '../dev/medirArranque'
+import Avatar from '../components/Avatar'
+import { useAvatarPropio, useAvataresDe } from '../hooks/useAvatares'
 import {
   enlaceDeSala,
   finDe,
@@ -169,6 +171,10 @@ export default function SalaEspera({
     if (fin === 'activa') fns.current.aPartida()
   }, [fin, sala])
   const sillas = sillasDe(sala, asientos ?? [], uid)
+  // TIE-1b 1b-ii · los avatares de las sillas (INV-95): el propio del canal; los demás, una
+  // llamada a `avatares_de` por carga, y otra con los nombres que lleguen después.
+  const propio = useAvatarPropio()
+  const avatarDe = useAvataresDe(sillas.filter((s) => !s.vacia && !s.esTu).map((s) => s.username))
   const abierta = sala?.tipo === 'abierta'
   const nombreAnfitrion = sillas.find((s) => s.esAnfitrion)?.username ?? '…'
   const reloj = useCronometroSala(api, sala?.expira_en ?? null)
@@ -650,7 +656,7 @@ export default function SalaEspera({
             const dentro = (
               <>
                 <div className="sal-esp-av">
-                  {s.vacia ? null : <span className="sal-esp-ini" aria-hidden="true">{s.inicial}</span>}
+                  {s.vacia ? null : <Avatar avatar={s.esTu ? propio : avatarDe(s.username)} inicial={<span className="sal-esp-ini" aria-hidden="true">{s.inicial}</span>} />}
                 </div>
                 <div className="sal-esp-n">{s.vacia ? t('sal.espera.vacia') : s.username ?? '?'}</div>
                 <div className="sal-esp-tag">
@@ -758,6 +764,7 @@ export default function SalaEspera({
           api={apiRanking}
           username={perfil.username}
           inicial={perfil.inicial}
+          avatar={perfil.propio ? null : avatarDe(perfil.username)}
           propio={perfil.propio}
           correo={perfil.propio ? (cuenta?.correo ?? '') : ''}
           onCerrar={() => setPerfil(null)}

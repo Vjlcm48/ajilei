@@ -18,10 +18,14 @@
 // sin cambio).
 //
 // `catalogo`: { porDefecto, conTonos(id), normalizar(id), normalizarTono(id, tono),
-//               desdeInventario(filas) } — las semánticas puras del tipo.
+//               desdeInventario(filas), piel? } — las semánticas puras del tipo.
+// TIE-1b 1b-ii · `piel(comprados, id, tono, accion)` (opcional, solo el avatar): lo que el
+// servidor arrastra en la misma transacción — una piel por persona y base, y el animado
+// que crea el estático —, para que la foto diga lo mismo sin releer. Sin ella, nada cambia.
 
 export function crearControlCosmetico({ tipo, catalogo, api, almacen }) {
   const { porDefecto, conTonos, normalizar, normalizarTono, desdeInventario } = catalogo
+  const piel = catalogo.piel ?? ((comprados) => comprados)
   const copia = almacen?.leer() ?? { enUso: porDefecto, tono: null }
   const enUsoCopia = normalizar(copia.enUso)
   let foto = Object.freeze({
@@ -59,7 +63,7 @@ export function crearControlCosmetico({ tipo, catalogo, api, almacen }) {
     async comprar(id, tono = null) {
       const t = conTonos(id) ? normalizarTono(id, tono) : null
       const motivo = await api.comprar(tipo, id, t)
-      if (motivo === 'ok') fija({ comprados: { ...foto.comprados, [id]: t }, enUso: id, tono: t })
+      if (motivo === 'ok') fija({ comprados: piel({ ...foto.comprados, [id]: t }, id, t, 'comprar'), enUso: id, tono: t })
       else if (motivo === 'ya_comprado') await refrescar()
       return motivo
     },
@@ -75,9 +79,11 @@ export function crearControlCosmetico({ tipo, catalogo, api, almacen }) {
     async elegirTono(id, tono) {
       const motivo = await api.elegirTono(tipo, id, tono)
       if (motivo === 'ok') {
+        const comprados = piel({ ...foto.comprados, [id]: tono }, id, tono, 'tono')
         fija({
-          comprados: { ...foto.comprados, [id]: tono },
-          ...(foto.enUso === id ? { tono } : {}),
+          comprados,
+          // El tono en uso es el de lo comprado en uso (con la piel, también el del hermano).
+          ...(Object.hasOwn(comprados, foto.enUso ?? '') ? { tono: comprados[foto.enUso] } : {}),
         })
       }
       return motivo

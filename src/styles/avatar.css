@@ -1,0 +1,11 @@
+/* ── TIE-1b 1b-ii · La imagen del avatar dentro de su hueco ────────────────────
+   `components/Avatar.jsx`. Llena la caja del hueco, que NO cambia (INV-95, Δ = 0 medido
+   en la lámina): el círculo, el borde y el fondo de hoy son los del hueco, y el fondo es
+   lo que se ve mientras carga. La misma regla que `[AVA-1]` en salas.css. */
+.av-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
