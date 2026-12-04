@@ -156,3 +156,9 @@ capturas-mesaia/
 capturas-constancia/
 # ECO-1g · las del modo `video`, mismo criterio.
 capturas-video/
+
+# TIE-1b 1b-ii · salidas de scripts/avatares/exportar.mjs, regenerables con
+# `npm run avatares:medir` / `avatares:exportar`: las medidas y la copia de los
+# animados para Storage (viven en el bucket `avatares`, no en el repo).
+scripts/avatares/medidas.json
+scripts/avatares/salida-storage/
