@@ -3,8 +3,11 @@
 .env.local
 .env.*.local
 
-# Claude Code (configuración local del IDE)
-.claude/
+# Claude Code: lo local se ignora; settings.json, hooks/ y agents/ viajan con el repo (AGE-1)
+.claude/*
+!.claude/settings.json
+!.claude/hooks/
+!.claude/agents/
 
 # Logs
 logs

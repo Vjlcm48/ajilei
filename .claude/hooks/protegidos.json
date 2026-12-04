@@ -1,0 +1,17 @@
+{
+  "fuente": "docs/AJILEI_Protegidos_v1.0.md · lista v1.9 (siete archivos, rutas comprobadas en la Fase 0 de AGE-1) + los cuatro del propio cerrojo",
+  "regla": "Quien mueve la lista canónica, recablea este espejo en la misma tanda.",
+  "archivos": [
+    "src/engine/gameEngine.js",
+    "src/engine/aiPlayer.js",
+    "src/engine/deck.js",
+    "src/engine/pozos.js",
+    "src/config/seatLayouts.js",
+    "src/styles/opponentPanel.css",
+    "src/styles/gameTable.css",
+    "CLAUDE.md",
+    ".claude/settings.json",
+    ".claude/hooks/cerrojos.mjs",
+    ".claude/hooks/protegidos.json"
+  ]
+}
