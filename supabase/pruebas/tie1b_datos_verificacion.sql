@@ -2,20 +2,21 @@
 -- AJILEI · TIE-1b · Sub-tanda 1b-0 — La tienda completa con datos fabricados
 -- ═══════════════════════════════════════════════════════════════════════════
 -- Ficha AJILEI_TIE-1b_Fase1b-0_Servidor_v1.0.md §1.F. Migración que verifica:
--- supabase/migrations/20261203150000_tie1b_tienda.sql.
+-- supabase/migrations/20261203150000_tie1b_tienda.sql; los precios del avatar,
+-- desde la 1b-ii (tramo S2, 4-dic), de 20261204180000_tie1b_precios.sql.
 --
 -- NO SE PEGA EN EL SQL EDITOR. El guion de Victor es `tie1b_verificacion.sql`,
 -- que no escribe nada. Éste lo corre SÓLO `npm run guiones`, en un banco en
 -- memoria, para probar lo que escribe: comprar y usar reversos, el avatar con
--- su piel, la mejora estático → animado (12.500) y el animado sin estático
--- (20.000 y dos filas), el `pack` en «Esta semana», Premium verdadero y falso,
+-- su piel, la mejora estático → animado (18.000) y el animado sin estático
+-- (30.000 y dos filas), el `pack` en «Esta semana», Premium verdadero y falso,
 -- y el `insert` de `profiles` por columnas.
 --
 -- NO DEJA RASTRO, como los demás: `begin;` … `rollback;`, y una función en
 -- `pg_temp` que lo deshace lanzando `tie1bd_deshacer`.
 --
--- LAS CUENTAS (todas se deshacen): `tieb_a_verif` (la que compra, con 60.000
--- HC), `tieb_n_verif` (la del alta, que se inserta como el cliente).
+-- LAS CUENTAS (todas se deshacen): `tieb_a_verif` (la que compra, con 80.000
+-- HC; eran 60.000 hasta los precios de la 1b-ii S2), `tieb_n_verif` (la del alta, que se inserta como el cliente).
 -- ═══════════════════════════════════════════════════════════════════════════
 
 begin;
@@ -98,8 +99,8 @@ begin
            'tie1b.verif.' || u.n || '@example.invalid', '', now(), now(), '{}', '{}'
       from (values (A, 'a'), (NU, 'n')) as u(id, n);
     insert into public.profiles (id, username) values (A, 'tieb_a_verif');
-    if public.ia_saldo_actual(A) <> 60000 then
-      perform public.ajuste_admin(A, 60000 - public.ia_saldo_actual(A), 'TIE-1b 1b-0 · verificación');
+    if public.ia_saldo_actual(A) <> 80000 then
+      perform public.ajuste_admin(A, 80000 - public.ia_saldo_actual(A), 'TIE-1b 1b-0 · verificación');
     end if;
     compra := 'compra:' || A::text || ':';
 
@@ -137,33 +138,33 @@ begin
     t3 := pg_temp.tie1bd_llamar(A, 'select public.elegir_tono(''avatar'', ''f02'', ''t3'')');
     t4 := pg_temp.tie1bd_llamar(A, 'select public.elegir_tono(''avatar'', ''f02'', ''claro'')');
     t5 := pg_temp.tie1bd_llamar(A, 'select public.comprar_articulo(''avatar'', ''f04'', ''oscuro'')');
-    v_o := v_o || 3; v_p := v_p || 'D3 · avatar f02 sin tono: ok en t1, en uso (−7.500); elegir t3 → ok; claro → tono_invalido; f04 en oscuro → tono_invalido'::text;
+    v_o := v_o || 3; v_p := v_p || 'D3 · avatar f02 sin tono: ok en t1, en uso (−12.000); elegir t3 → ok; claro → tono_invalido; f04 en oscuro → tono_invalido'::text;
     v_r := v_r || case when t1 = 'ok' and t2 = 'f02:t1:1' and t3 = 'ok' and t4 = 'tono_invalido' and t5 = 'tono_invalido'
-                        and pg_temp.tie1bd_inv(A, 'avatar') = 'f02:t3:1' and public.ia_saldo_actual(A) = s0 - 7500
+                        and pg_temp.tie1bd_inv(A, 'avatar') = 'f02:t3:1' and public.ia_saldo_actual(A) = s0 - 12000
                        then 'PASA' else 'FALLA' end;
     v_d := v_d || format('comprar → %s (%s) · t3 → %s · claro → %s · f04 oscuro → %s · ahora=%s · gastó=%s',
                          t1, t2, t3, t4, t5, pg_temp.tie1bd_inv(A, 'avatar'), s0 - public.ia_saldo_actual(A));
 
-    -- ── D4 · la mejora: animado con el estático → 12.500 ─────────────────
+    -- ── D4 · la mejora: animado con el estático → 18.000 ─────────────────
     s0 := public.ia_saldo_actual(A);
     t1 := pg_temp.tie1bd_llamar(A, 'select public.comprar_articulo(''avatar'', ''f02.animado'')');
     s1 := public.ia_saldo_actual(A);
     select count(*) into n from public.movimientos
-     where jugador_id = A and tipo = 'compra' and monto = -12500 and clave_idem = compra || 'avatar:f02.animado';
-    v_o := v_o || 4; v_p := v_p || 'D4 · f02.animado con el estático: ok, −12.500 con clave compra:…:avatar:f02.animado; una fila más, en uso, con la piel del estático (t3); el estático fuera de uso'::text;
-    v_r := v_r || case when t1 = 'ok' and s0 - s1 = 12500 and n = 1
+     where jugador_id = A and tipo = 'compra' and monto = -18000 and clave_idem = compra || 'avatar:f02.animado';
+    v_o := v_o || 4; v_p := v_p || 'D4 · f02.animado con el estático: ok, −18.000 (30.000 − 12.000) con clave compra:…:avatar:f02.animado; una fila más, en uso, con la piel del estático (t3); el estático fuera de uso'::text;
+    v_r := v_r || case when t1 = 'ok' and s0 - s1 = 18000 and n = 1
                         and pg_temp.tie1bd_inv(A, 'avatar') = 'f02:t3:0,f02.animado:t3:1' then 'PASA' else 'FALLA' end;
     v_d := v_d || format('→ %s · gastó=%s · movimiento=%s · inventario=%s', t1, s0 - s1, n, pg_temp.tie1bd_inv(A, 'avatar'));
 
-    -- ── D5 · el animado sin estático → 20.000 y dos filas ────────────────
+    -- ── D5 · el animado sin estático → 30.000 y dos filas ────────────────
     s0 := public.ia_saldo_actual(A);
     t1 := pg_temp.tie1bd_llamar(A, 'select public.comprar_articulo(''avatar'', ''m05.animado'', ''t3'')');
     s1 := public.ia_saldo_actual(A);
     select count(*) into n from public.movimientos where jugador_id = A and tipo = 'compra' and clave_idem like compra || 'avatar:m05%';
     select count(*) into n1 from public.movimientos
-     where jugador_id = A and tipo = 'compra' and monto = -20000 and clave_idem = compra || 'avatar:m05.animado';
-    v_o := v_o || 5; v_p := v_p || 'D5 · m05.animado en t3 sin el estático: ok, −20.000 en UN movimiento; dos filas (m05 t3 fuera de uso, m05.animado t3 en uso); f02.animado se apaga'::text;
-    v_r := v_r || case when t1 = 'ok' and s0 - s1 = 20000 and n = 1 and n1 = 1
+     where jugador_id = A and tipo = 'compra' and monto = -30000 and clave_idem = compra || 'avatar:m05.animado';
+    v_o := v_o || 5; v_p := v_p || 'D5 · m05.animado en t3 sin el estático: ok, −30.000 en UN movimiento; dos filas (m05 t3 fuera de uso, m05.animado t3 en uso); f02.animado se apaga'::text;
+    v_r := v_r || case when t1 = 'ok' and s0 - s1 = 30000 and n = 1 and n1 = 1
                         and pg_temp.tie1bd_inv(A, 'avatar') = 'f02:t3:0,f02.animado:t3:0,m05:t3:0,m05.animado:t3:1'
                        then 'PASA' else 'FALLA' end;
     v_d := v_d || format('→ %s · gastó=%s · movimientos de m05=%s · inventario=%s', t1, s0 - s1, n, pg_temp.tie1bd_inv(A, 'avatar'));
@@ -197,7 +198,7 @@ begin
     select f.cifra into s0 from public.semana_fortunas(d, h) f where f.jugador_id = A;
     m := public.aplicar_movimiento(A, 'pack', 5000, 'stripe:cs_test_tie1b', 'stripe', 'cs_test_tie1b', 'Pack · verificación');
     select f.cifra into s1 from public.semana_fortunas(d, h) f where f.jugador_id = A;
-    v_o := v_o || 8; v_p := v_p || 'D8 · las compras (−47.500) no entran en la semana; un pack +5.000 (clave stripe:…) entra entero'::text;
+    v_o := v_o || 8; v_p := v_p || 'D8 · las compras (−67.500) no entran en la semana; un pack +5.000 (clave stripe:…) entra entero'::text;
     v_r := v_r || case when s0 is null and m.motivo = 'aplicado' and s1 = 5000 then 'PASA' else 'FALLA' end;
     v_d := v_d || format('antes del pack=%s · pack → %s · después=%s', coalesce(s0::text, 'sin fila'), m.motivo, s1);
 

@@ -141,4 +141,20 @@ describe('MED-1a T3 · las pruebas con filas fabricadas', () => {
     expect(p.comprobar([{ seccion: 'medicion_invalida', nombre: 'filas', valor: 0, estado: 'OK' }]).length).toBeGreaterThan(0)
     expect(p.comprobar([])).toEqual(['no trae la fila medicion_invalida · filas'])
   })
+
+  it('TIE · 01 (1b-ii A3) · un animado comprado pide los cuatro tonos: siete filas, la compra más vieja primero', () => {
+    const p = de('tie_01_pedidos.sql')
+    const fila = (base, tono) => {
+      const horas = base === 'f01' ? 20 : 10
+      const comprado = new Date(Date.UTC(2026, 11, 4, 12) - horas * 3600000)
+      return { username: 'tie01_pedido', base, tono, comprado_en: comprado.toISOString(), vence_en: new Date(+comprado + 72 * 3600000).toISOString(), horas: `${horas}.0` }
+    }
+    const bien = [['f01', 't2'], ['f01', 't3'], ['f01', 't4'], ['f02', 't1'], ['f02', 't2'], ['f02', 't3'], ['f02', 't4']].map(([b, t]) => fila(b, t))
+    expect(p.comprobar(bien)).toEqual([])
+    // La consulta de antes (solo el tono de la fila) daba una: f02 t3.
+    expect(p.comprobar([fila('f02', 't3')])).toHaveLength(1)
+    // El tono hecho (f01 t1) no sale.
+    expect(p.comprobar([fila('f01', 't1'), ...bien])).toHaveLength(1)
+    expect(p.comprobar(bien.map((f) => (f.base === 'f02' ? { ...f, horas: '11.0' } : f)))).toHaveLength(4)
+  })
 })

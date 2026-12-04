@@ -189,8 +189,10 @@ export const PRUEBAS_CON_DATOS = Object.freeze([
       ]
     },
   }),
-  // TIE-1b · los pedidos: una cuenta con f02.animado en t3 (pendiente), f01.animado en t1 (hecho en
-  // la siembra de la migración) y el estático m05 (no es animado). Una fila: f02 t3, vence a las 72 h.
+  // TIE-1b · los pedidos: una cuenta con f02.animado en t3 (ningún tono hecho), f01.animado en t1 (t1
+  // hecho en la siembra de la migración) y el estático m05 (no es animado). 1b-ii A3 (decisión de
+  // Victor del 4-dic): un animado pide los cuatro tonos, así que salen siete filas, la compra más
+  // vieja primero: f01 t2·t3·t4 (20 h) y f02 t1·t2·t3·t4 (10 h), cada una con las fechas de su pedido.
   Object.freeze({
     archivo: 'tie_01_pedidos.sql',
     siembra: `
@@ -204,15 +206,14 @@ export const PRUEBAS_CON_DATOS = Object.freeze([
              ('e1a3a000-0000-4000-8000-00000000c001', 'avatar', 'f01.animado', 't1', false, now() - interval '20 hours'),
              ('e1a3a000-0000-4000-8000-00000000c001', 'avatar', 'm05', 't2', false, now() - interval '30 hours')`,
     comprobar(filas) {
-      if (filas.length !== 1) return [`devolvió ${filas.length} filas y se esperaba 1 (f02 t3)`]
-      const f = filas[0]
-      return [
-        ...distinto('username', f.username, 'tie01_pedido'),
-        ...distinto('base', f.base, 'f02'),
-        ...distinto('tono', f.tono, 't3'),
-        ...distinto('horas', num(f.horas), 10),
-        ...distinto('vence_en − comprado_en (h)', (new Date(f.vence_en) - new Date(f.comprado_en)) / 3600000, 72),
-      ]
+      const esperado = ['f01:t2', 'f01:t3', 'f01:t4', 'f02:t1', 'f02:t2', 'f02:t3', 'f02:t4']
+      const vistas = filas.map((f) => `${f.base}:${f.tono}`)
+      if (vistas.join() !== esperado.join()) return [`devolvió ${vistas.join(', ') || 'nada'} y se esperaba ${esperado.join(', ')}`]
+      return filas.flatMap((f) => [
+        ...distinto(`${f.base}:${f.tono} · username`, f.username, 'tie01_pedido'),
+        ...distinto(`${f.base}:${f.tono} · horas`, num(f.horas), f.base === 'f01' ? 20 : 10),
+        ...distinto(`${f.base}:${f.tono} · vence_en − comprado_en (h)`, (new Date(f.vence_en) - new Date(f.comprado_en)) / 3600000, 72),
+      ])
     },
   }),
 ])

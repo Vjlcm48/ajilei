@@ -2,7 +2,9 @@
 -- AJILEI · TIE-1b · Sub-tanda 1b-0 — Verificación del servidor de la tienda
 -- ═══════════════════════════════════════════════════════════════════════════
 -- Ficha AJILEI_TIE-1b_Fase1b-0_Servidor_v1.0.md §1.F.
--- Migración que verifica: supabase/migrations/20261203150000_tie1b_tienda.sql.
+-- Migración que verifica: supabase/migrations/20261203150000_tie1b_tienda.sql;
+-- la fila A3, desde la 1b-ii (tramo S2, 4-dic), los precios de
+-- supabase/migrations/20261204180000_tie1b_precios.sql.
 --
 -- CÓMO SE USA: se pega ENTERO en el SQL Editor DESPUÉS del `db push`, se corre
 -- UNA vez y se guarda como «TIE-1b · verificación». Devuelve UNA tabla
@@ -114,16 +116,16 @@ begin
     v_r := v_r || case when t1 = '3000/5000/7500/25000' and ok1 and t2 = '10000/15000/25000/50000' then 'PASA' else 'FALLA' end;
     v_d := v_d || format('reversos=%s · oficial, grafito y verde-b sin precio=%s · tapetes=%s', t1, ok1, t2);
 
-    -- ── A3 · avatares: 12 bases × (7500, 20000) ──────────────────────────
-    select count(*) filter (where public.precio_articulo('avatar', b) = 7500),
-           count(*) filter (where public.precio_articulo('avatar', b || '.animado') = 20000)
+    -- ── A3 · avatares: 12 bases × (12000, 30000) (1b-ii S2, 4-dic) ───────
+    select count(*) filter (where public.precio_articulo('avatar', b) = 12000),
+           count(*) filter (where public.precio_articulo('avatar', b || '.animado') = 30000)
       into n1, n2
       from unnest(BASES) b;
     ok1 := public.precio_articulo('avatar', 'f07') is null and public.precio_articulo('avatar', 'f01.dorado') is null
        and public.precio_articulo('avatar', 'carmen') is null and public.precio_articulo('avatar', null) is null;
-    v_o := v_o || 3; v_p := v_p || 'A3 · avatares: las 12 bases a 7500 y sus animados a 20000; otro id, sin precio'::text;
+    v_o := v_o || 3; v_p := v_p || 'A3 · avatares: las 12 bases a 12000 y sus animados a 30000; otro id, sin precio'::text;
     v_r := v_r || case when n1 = 12 and n2 = 12 and ok1 then 'PASA' else 'FALLA' end;
-    v_d := v_d || format('estáticos a 7500=%s de 12 · animados a 20000=%s de 12 · f07, f01.dorado, carmen y nulo sin precio=%s', n1, n2, ok1);
+    v_d := v_d || format('estáticos a 12000=%s de 12 · animados a 30000=%s de 12 · f07, f01.dorado, carmen y nulo sin precio=%s', n1, n2, ok1);
 
     -- ── A4 · los tonos (T de la lámina, §0.3) ────────────────────────────
     t1 := concat_ws('/', public.articulo_con_tonos('reverso', 'verde'), public.articulo_con_tonos('reverso', 'azul'),
@@ -247,13 +249,17 @@ begin
     select pg_get_constraintdef(oid) into t1 from pg_constraint
      where conrelid = 'public.avatares_hechos'::regclass and contype = 'p';
     select c.relrowsecurity into ok1 from pg_class c where c.oid = 'public.avatares_hechos'::regclass;
-    select count(*) into n2 from pg_policies where schemaname = 'public' and tablename = 'avatares_hechos';
-    ok2 := not has_table_privilege('authenticated', 'public.avatares_hechos', 'select')
-       and not has_table_privilege('anon', 'public.avatares_hechos', 'select')
-       and not has_table_privilege('authenticated', 'public.avatares_hechos', 'insert');
-    v_o := v_o || 12; v_p := v_p || 'A12 · avatares_hechos: (base, tono, nivel, hecho_en), PK de tres; RLS sin políticas; el cliente no la lee ni la escribe'::text;
+    -- TIE-1b 1b-ii (`tie1b_avatares`, bloque B): el cliente la LEE desde entonces,
+    -- con una sola política de lectura; escribirla sigue cerrado.
+    select count(*) into n2 from pg_policies where schemaname = 'public' and tablename = 'avatares_hechos'
+       and not (policyname = 'avatares_hechos_lectura' and cmd = 'SELECT');
+    ok2 := not has_table_privilege('anon', 'public.avatares_hechos', 'select')
+       and not has_table_privilege('authenticated', 'public.avatares_hechos', 'insert')
+       and not has_table_privilege('authenticated', 'public.avatares_hechos', 'update')
+       and not has_table_privilege('authenticated', 'public.avatares_hechos', 'delete');
+    v_o := v_o || 12; v_p := v_p || 'A12 · avatares_hechos: (base, tono, nivel, hecho_en), PK de tres; RLS sin más política que la de lectura de la 1b-ii; el cliente no la escribe'::text;
     v_r := v_r || case when n1 = 4 and t1 = 'PRIMARY KEY (base, tono, nivel)' and ok1 and n2 = 0 and ok2 then 'PASA' else 'FALLA' end;
-    v_d := v_d || format('columnas=%s de 4 · %s · RLS=%s · políticas=%s · cerrada al cliente=%s', n1, coalesce(t1, 'sin PK'), ok1, n2, ok2);
+    v_d := v_d || format('columnas=%s de 4 · %s · RLS=%s · otras políticas=%s · cerrada a la escritura=%s', n1, coalesce(t1, 'sin PK'), ok1, n2, ok2);
 
     -- ── A13 · la siembra: 48 estáticos y los 6 animados de hoy ───────────
     select count(*), count(*) filter (where nivel = 's'), count(*) filter (where nivel = 'a')
@@ -360,8 +366,10 @@ begin
     t3 := pg_temp.tie1b_llamar(U, 'select public.tono_valido(''avatar'', ''t1'')::text');
     t4 := pg_temp.tie1b_llamar(U, 'select count(*)::text from public.avatares_hechos');
     t5 := pg_temp.tie1b_llamar(U, 'select count(*)::text from public.premium');
-    v_o := v_o || 103; v_p := v_p || 'B3 · como el cliente: es_premium, precio_articulo y tono_valido → 42501; avatares_hechos → 42501; premium → sólo lo suyo (0)'::text;
-    v_r := v_r || case when t1 = 'ERROR·42501' and t2 = 'ERROR·42501' and t3 = 'ERROR·42501' and t4 = 'ERROR·42501' and t5 = '0'
+    -- TIE-1b 1b-ii: avatares_hechos la lee el cliente entera (antes, 42501).
+    select count(*) into n from public.avatares_hechos;
+    v_o := v_o || 103; v_p := v_p || 'B3 · como el cliente: es_premium, precio_articulo y tono_valido → 42501; avatares_hechos → todas sus filas (1b-ii); premium → sólo lo suyo (0)'::text;
+    v_r := v_r || case when t1 = 'ERROR·42501' and t2 = 'ERROR·42501' and t3 = 'ERROR·42501' and t4 = n::text and t5 = '0'
                        then 'PASA' else 'FALLA' end;
     v_d := v_d || format('es_premium=%s · precio=%s · tono_valido=%s · avatares_hechos=%s · premium=%s', t1, t2, t3, t4, t5);
 

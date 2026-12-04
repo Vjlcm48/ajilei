@@ -81,20 +81,49 @@ export const LIMITE_CONSULTA_SQL = 30
 // minuto de `comprar_articulo`, en `limite_dinero` desde la 1d-ii como el de la 1e.
 // El espejo los lee de `20261031150000_tie1a_inventario.sql`.
 // TIE-1b 1b-i · el reverso, de `20261203150000_tie1b_tienda.sql` (A.1–A.4): verde 3.000 ·
-// negro 5.000 · azul 7.500 · tricolor 25.000, tonos en verde y azul, el oficial gratis. El
-// avatar (también en `tie1b`) entra con la 1b-ii: hasta entonces aquí es `tipo_invalido`.
-export const TIPOS_INVENTARIO_SQL = /* @__PURE__ */ Object.freeze(['tapete', 'reverso'])
+// negro 5.000 · azul 7.500 · tricolor 25.000, tonos en verde y azul, el oficial gratis.
+// TIE-1b 1b-ii · el avatar (también de `tie1b`, A.1–A.6): `<base>` 12.000 y `<base>.animado`
+// 30.000 en las 12 bases (los precios, de `tie1b_precios`, 1b-ii S2), todos con piel t1…t4 (por defecto t1), `inicial` gratis; la mejora
+// (6½) y la piel compartida (8½ y `elegir_tono`) van en las funciones de abajo.
+// Una función y una llamada `@__PURE__`, no un `split()` suelto en el módulo: así no llega a dist.
+const articulosAvatarSQL = () => 'f01 f02 f03 f04 f05 f06 m01 m02 m03 m04 m05 m06'.split(' ').flatMap((b) => [b, `${b}.animado`])
+const preciosAvatarSQL = () => Object.fromEntries(articulosAvatarSQL().map((a) => [a, a.endsWith('.animado') ? 30000 : 12000]))
+export const TIPOS_INVENTARIO_SQL = /* @__PURE__ */ Object.freeze(['tapete', 'reverso', 'avatar'])
 export const PRECIOS_ARTICULO_SQL = /* @__PURE__ */ Object.freeze({
   tapete: /* @__PURE__ */ Object.freeze({ grafito: 10000, azul: 15000, vinotinto: 25000, tricolor: 50000 }),
   reverso: /* @__PURE__ */ Object.freeze({ verde: 3000, negro: 5000, azul: 7500, tricolor: 25000 }),
+  avatar: /* @__PURE__ */ Object.freeze(/* @__PURE__ */ preciosAvatarSQL()),
 })
 export const CON_TONOS_SQL = /* @__PURE__ */ Object.freeze({
   tapete: /* @__PURE__ */ Object.freeze(['grafito', 'azul', 'vinotinto']),
   reverso: /* @__PURE__ */ Object.freeze(['verde', 'azul']),
+  avatar: /* @__PURE__ */ Object.freeze(/* @__PURE__ */ articulosAvatarSQL()),
 })
-export const GRATIS_SQL = /* @__PURE__ */ Object.freeze({ tapete: 'verde', reverso: 'oficial' })
+export const GRATIS_SQL = /* @__PURE__ */ Object.freeze({ tapete: 'verde', reverso: 'oficial', avatar: 'inicial' })
 export const TONOS_SQL = /* @__PURE__ */ Object.freeze(['claro', 'actual', 'oscuro'])
+// `tono_valido` y `tono_por_defecto` (A.3): el avatar, la piel.
+export const TONOS_AVATAR_SQL = /* @__PURE__ */ Object.freeze(['t1', 't2', 't3', 't4'])
+const tonosDe = (tipo) => (tipo === 'avatar' ? TONOS_AVATAR_SQL : TONOS_SQL)
+const tonoPorDefecto = (tipo) => (tipo === 'avatar' ? 't1' : 'actual')
 export const LIMITE_COMPRA_SQL = 30
+// TIE-1b 1b-ii · `20261204160000_tie1b_avatares.sql`: el tope de `avatares_de` y las 54
+// filas que la migración `tie1b` siembra en `avatares_hechos` (C.2), como `<base>_<tono>_<nivel>`.
+export const TOPE_AVATARES_DE_SQL = 200
+export const AVATARES_HECHOS_SQL = /* @__PURE__ */ Object.freeze([
+  'f01_t1_s', 'f01_t2_s', 'f01_t3_s', 'f01_t4_s',
+  'f02_t1_s', 'f02_t2_s', 'f02_t3_s', 'f02_t4_s',
+  'f03_t1_s', 'f03_t2_s', 'f03_t3_s', 'f03_t4_s',
+  'f04_t1_s', 'f04_t2_s', 'f04_t3_s', 'f04_t4_s',
+  'f05_t1_s', 'f05_t2_s', 'f05_t3_s', 'f05_t4_s',
+  'f06_t1_s', 'f06_t2_s', 'f06_t3_s', 'f06_t4_s',
+  'm01_t1_s', 'm01_t2_s', 'm01_t3_s', 'm01_t4_s',
+  'm02_t1_s', 'm02_t2_s', 'm02_t3_s', 'm02_t4_s',
+  'm03_t1_s', 'm03_t2_s', 'm03_t3_s', 'm03_t4_s',
+  'm04_t1_s', 'm04_t2_s', 'm04_t3_s', 'm04_t4_s',
+  'm05_t1_s', 'm05_t2_s', 'm05_t3_s', 'm05_t4_s',
+  'm06_t1_s', 'm06_t2_s', 'm06_t3_s', 'm06_t4_s',
+  'f01_t1_a', 'f03_t2_a', 'f06_t4_a', 'm02_t2_a', 'm05_t3_a', 'm06_t3_a',
+])
 // CFG-1 1b · el freno del nombre (`freno_nombre_hasta`: 30 días en UTC, que no
 // tiene cambio de hora, así que son 30 × 24 h exactas), la forma del CHECK de
 // SUP-2a, los códigos de estado de la lista sellada y una MUESTRA de los
@@ -259,6 +288,10 @@ export function crearBanco({
     consultas: null,           // { usadas, ultimaMesa, ultimaMano }
     // TIE-1 1a · las filas de `inventario` de la cuenta (el gratis no tiene)
     inventario: [],            // { tipo, articulo, tono, en_uso, adquirido_en }
+    // TIE-1b 1b-ii · el avatar en uso de los DEMÁS (el propio sale de `inventario`) y la
+    // tabla `avatares_hechos`, que el cliente lee entera.
+    avataresAjenos: new Map(), // lower(username) → { username, avatar, tono: 1…4, nivel: 's' | 'a' }
+    hechos: [...AVATARES_HECHOS_SQL],
     // TUT-1 T3 · la fila de `premios_guiada` de este correo, o ninguna; y lo que el
     // banco no modela por sí solo: manos cerradas entre personas y el premio del invitado.
     premioGuiada: null,        // { monto, tramo }
@@ -970,17 +1003,32 @@ export function crearBanco({
     if (precio === null) return 'no_existe'
     let tono = null
     if (conTonosArt(p_tipo, p_articulo)) {
-      tono = p_tono ?? 'actual'
-      if (!TONOS_SQL.includes(tono)) return 'tono_invalido'
+      if (p_tono !== null && !tonosDe(p_tipo).includes(p_tono)) return 'tono_invalido'
+      tono = p_tono
     } else if (p_tono !== null) {
       return 'sin_tono'
     }
     if (filaInv(p_tipo, p_articulo)) return 'ya_comprado'
-    const r = aplicar('compra', -precio, `compra:${b.perfil.id}:${p_tipo}:${p_articulo}`, `${p_tipo}:${p_articulo}`)
+    // 6½ · el animado sobre el estático es una mejora: se cobra la diferencia y, sin tono
+    // pedido, lleva el del estático.
+    let cobro = precio
+    const base = p_tipo === 'avatar' && p_articulo.endsWith('.animado') ? p_articulo.slice(0, -'.animado'.length) : null
+    const estatico = base ? filaInv('avatar', base) : null
+    if (estatico) {
+      cobro = precio - precioArticulo('avatar', base)
+      tono = tono ?? estatico.tono
+    }
+    if (conTonosArt(p_tipo, p_articulo)) tono = tono ?? tonoPorDefecto(p_tipo)
+    const r = aplicar('compra', -cobro, `compra:${b.perfil.id}:${p_tipo}:${p_articulo}`, `${p_tipo}:${p_articulo}`)
     if (r.motivo === 'saldo_insuficiente') return 'sin_saldo'
     if (r.motivo !== 'aplicado' && r.motivo !== 'repetido') return r.motivo
     apagarTipo(p_tipo)
     b.inventario.push({ tipo: p_tipo, articulo: p_articulo, tono, en_uso: true, adquirido_en: iso(ahora()) })
+    // 8½ · una sola piel por persona; sin el estático, se crea (fuera de uso).
+    if (base) {
+      if (estatico) estatico.tono = tono
+      else b.inventario.push({ tipo: 'avatar', articulo: base, tono, en_uso: false, adquirido_en: iso(ahora()) })
+    }
     return 'ok'
   }
 
@@ -999,10 +1047,15 @@ export function crearBanco({
     if (!TIPOS_INVENTARIO_SQL.includes(p_tipo)) return 'tipo_invalido'
     if (!gratisArt(p_tipo, p_articulo) && precioArticulo(p_tipo, p_articulo) === null) return 'no_existe'
     if (!conTonosArt(p_tipo, p_articulo)) return 'sin_tono'
-    if (!TONOS_SQL.includes(p_tono)) return 'tono_invalido'
+    if (!tonosDe(p_tipo).includes(p_tono)) return 'tono_invalido'
     const f = filaInv(p_tipo, p_articulo)
     if (!f) return 'no_comprado'
     f.tono = p_tono
+    // La piel del avatar es una por base: el estático y el animado a la vez.
+    if (p_tipo === 'avatar') {
+      const base = p_articulo.endsWith('.animado') ? p_articulo.slice(0, -'.animado'.length) : p_articulo
+      for (const x of b.inventario) if (x.tipo === 'avatar' && (x.articulo === base || x.articulo === `${base}.animado`)) x.tono = p_tono
+    }
     return 'ok'
   }
 
@@ -1011,6 +1064,30 @@ export function crearBanco({
       .filter((f) => p_tipo === null || f.tipo === p_tipo)
       .sort((x, y) => x.tipo.localeCompare(y.tipo) || x.adquirido_en.localeCompare(y.adquirido_en) || x.articulo.localeCompare(y.articulo))
       .map((f) => ({ jugador_id: b.perfil.id, ...f }))
+  }
+
+  // ── TIE-1b 1b-ii · `avatares_de` ─────────────────────────────────────────
+  // Por cada NOMBRE pedido (sin mayúsculas, como `profiles_username_lower_uniq`),
+  // el avatar en uso, con el nombre tal como está en el perfil: el propio, de
+  // `inventario`; el de los demás, de lo sembrado. Sin avatar (la inicial) o sin
+  // cuenta, sin fila. Más de 200: el SQL lanza `limite`, que aquí también se lanza
+  // y `rpc` devuelve como error.
+  function avataresDe({ p_nombres = null } = {}) {
+    const nombres = Array.isArray(p_nombres) ? p_nombres : []
+    if (nombres.length > TOPE_AVATARES_DE_SQL) throw Object.assign(new Error('limite'), { code: 'P0001' })
+    const filas = []
+    for (const clave of new Set(nombres.filter((n) => typeof n === 'string').map((n) => n.toLowerCase()))) {
+      if (clave === usuario.toLowerCase()) {
+        const f = b.inventario.find((x) => x.tipo === 'avatar' && x.en_uso)
+        if (f) {
+          const animado = f.articulo.endsWith('.animado')
+          filas.push({ username: usuario, avatar: f.articulo.split('.')[0], tono: Number(String(f.tono ?? 't1').slice(1)), nivel: animado ? 'a' : 's' })
+        }
+      } else if (b.avataresAjenos.has(clave)) {
+        filas.push({ ...b.avataresAjenos.get(clave) })
+      }
+    }
+    return filas
   }
 
   // ── TUT-1 T3 · el premio de la guiada ────────────────────────────────────
@@ -1079,6 +1156,7 @@ export function crearBanco({
     usar_articulo: usarArticulo,
     elegir_tono: elegirTono,
     mi_inventario: miInventario,
+    avatares_de: avataresDe,
     premio_guiada_estado: premioGuiadaEstado,
     noche_estado: nocheEstado,
     cobrar_guiada: cobrarGuiada,
@@ -1090,7 +1168,21 @@ export function crearBanco({
     rpc(nombre, params = {}) {
       const f = RPC[nombre]
       if (!f) return Promise.resolve({ data: null, error: { code: 'PGRST202', message: `sin función ${nombre}` } })
-      return Promise.resolve({ data: f(params ?? {}), error: null })
+      // Una función que lanza (el `raise exception` del SQL, como `avatares_de` con más
+      // de 200 ids) contesta como PostgREST: sin datos y con el error.
+      try {
+        return Promise.resolve({ data: f(params ?? {}), error: null })
+      } catch (e) {
+        return Promise.resolve({ data: null, error: { code: e.code ?? 'P0001', message: e.message } })
+      }
+    },
+    /** Como `supabase.from(tabla).select(…)`, sólo para lo que el cliente lee entero: `avatares_hechos` (TIE-1b 1b-ii). */
+    from(tabla) {
+      return {
+        select: () => Promise.resolve(tabla === 'avatares_hechos'
+          ? { data: b.hechos.map((h) => { const [base, tono, nivel] = h.split('_'); return { base, tono, nivel } }), error: null }
+          : { data: null, error: { code: '42P01', message: `el banco imitado no lee ${tabla}` } }),
+      }
     },
     /** La misma llamada, síncrona: para el arnés y las pruebas. */
     llamar(nombre, params = {}) {
@@ -1137,6 +1229,19 @@ export function crearBanco({
     },
     /** Lo que el guion hace con `delete from inventario` (B3b): la fila se va, el libro se queda. */
     borrarFilaInventario(tipo, articulo) { b.inventario = b.inventario.filter((f) => !(f.tipo === tipo && f.articulo === articulo)) },
+    // ── TIE-1b 1b-ii · los avatares de los demás y `avatares_hechos` ────────
+    /** Mando del bypass y del arnés: el avatar en uso de otros jugadores,
+     *  `[{ username, avatar, tono: 't1'…'t4', nivel: 's' | 'a' }]` (reemplaza lo sembrado). */
+    sembrarAvatares(filas) {
+      b.avataresAjenos = new Map(filas.map((f) => [String(f.username).toLowerCase(),
+        { username: f.username, avatar: f.avatar, tono: Number(String(f.tono).slice(1)), nivel: f.nivel ?? 's' }]))
+    },
+    /** Lo que Victor hace en el SQL Editor al subir un animado: su fila en `avatares_hechos`. */
+    marcarHecho(base, tono, nivel = 'a') {
+      const h = `${base}_${tono}_${nivel}`
+      if (!b.hechos.includes(h)) b.hechos.push(h)
+    },
+    get hechos() { return [...b.hechos] },
     // ── CFG-1 1c · la Edge Function `eliminar_cuenta` ──────────────────────
     // No es una RPC: contesta `{ status, cuerpo }`, lo que la función manda por
     // HTTP. La guarda es la de `partida_abierta_de`: una mesa IA abierta (la de

@@ -35,6 +35,9 @@ export const GUIONES_VIGENTES = Object.freeze([
   // TIE-1b 1b-0: el de Victor (no escribe nada) y el de datos (compras, mejora, pack, Premium), sólo aquí.
   Object.freeze({ archivo: 'tie1b_verificacion.sql', filas: 23, migracion: '20261203150000_tie1b_tienda.sql' }),
   Object.freeze({ archivo: 'tie1b_datos_verificacion.sql', filas: 12, migracion: '20261203150000_tie1b_tienda.sql' }),
+  // TIE-1b 1b-ii: el de Victor (no escribe nada) y el de datos (con avatar y sin él, el pendiente), sólo aquí.
+  Object.freeze({ archivo: 'tie1b_avatares_verificacion.sql', filas: 7, migracion: '20261204160000_tie1b_avatares.sql' }),
+  Object.freeze({ archivo: 'tie1b_avatares_datos_verificacion.sql', filas: 5, migracion: '20261204160000_tie1b_avatares.sql' }),
 ])
 
 /**
