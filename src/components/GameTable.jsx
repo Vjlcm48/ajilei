@@ -2608,7 +2608,7 @@ export default function GameTable({ stake, numPlayers = 2, nivel, entrada = null
             {!isGameOver && (
               <UtilitiesTrigger open={utilMenu.open} onToggle={utilMenu.toggle} registerTrigger={utilMenu.registerTrigger} />
             )}
-            <SoundButton className="btn-leave" onClick={() => setConfirmLeave(true)} title="Abandonar mesa">✕</SoundButton>
+            <SoundButton className="btn-leave" onClick={partida && isGameOver ? salir : () => setConfirmLeave(true)} title="Abandonar mesa">✕</SoundButton>
           </div>
         </header>
 
