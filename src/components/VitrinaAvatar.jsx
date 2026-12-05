@@ -57,11 +57,6 @@ export function ReciboAvatar({ recibo, idTexto }) {
   )
 }
 
-/** V2 · el disco de la fila: 56 px CSS con el personaje en su nivel más alto (el pendiente, estático). */
-export function MiniAvatar({ avatar }) {
-  return <span className="tie-ava-mini" aria-hidden="true"><Avatar avatar={avatar} /></span>
-}
-
 /**
  * V3 · la vitrina: el personaje grande, el conmutador Estático / Animado (siempre, punto 9),
  * las cuatro pieles y la línea de la ficha.

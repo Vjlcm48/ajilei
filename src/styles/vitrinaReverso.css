@@ -22,14 +22,3 @@
   overflow: hidden;
   box-shadow: 0 0 0 1px rgba(var(--gold-brand-rgb), 0.45);
 }
-/* La minicarta de la fila del estante: el alto de la pastilla de los tapetes
-   (`.tie-pastilla`), en la proporción de la carta de mesa. */
-.tie-minicarta {
-  display: block;
-  height: calc(var(--u) * 8.5);
-  min-height: 28px;
-  aspect-ratio: 1005 / 1420;
-  border-radius: calc(var(--u) * 0.9);
-  overflow: hidden;
-  box-shadow: 0 0 0 1px rgba(var(--gold-brand-rgb), 0.45);
-}

@@ -9,68 +9,9 @@
    mide 44 o más (INV-07): estantes, filas, «Usar», muestras, enlace y botones.
    La vitrina es de vitrina.css. */
 
-/* PES-1 §3-B · de `video.css`: solo las pinta el estante Monedas. Delante de las
-   reglas de esta hoja, que les dan su filete: es el orden que tenían. */
-/* ══ LAS FILAS DE «CONSEGUIR MONEDAS» ══════════════════════════════════
-   TIE-1 1a · la hoja que colgaba de la píldora (`.vid-hoja`) se retira con
-   `HojaMonedas`: el «+» abre la tienda en el estante Monedas, que pinta estas
-   mismas filas (`tienda.css` les da su filete fuera de `.vid-raiz`). */
-.vid-fila {
-  width: 100%;
-  min-height: max(44px, calc(var(--u) * 12));
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: calc(var(--u) * 2.4);
-  padding: calc(var(--u) * 1.8) 0;
-  background: none;
-  border: 0;
-  border-top: 1px solid var(--vid-linea);
-  text-align: left;
-  cursor: pointer;
-}
-.vid-fila-ico {
-  width: calc(var(--u) * 8);
-  height: calc(var(--u) * 8);
-  min-width: 28px;
-  min-height: 28px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  color: var(--green-abyss);
-  background: var(--gold-brand);
-}
-.vid-fila-ico svg { width: 56%; height: 56%; }
-.vid-fila-txt { min-width: 0; display: grid; gap: 0.15em; }
-.vid-fila-txt b { font-size: calc(var(--u) * 3.4); font-weight: 500; color: var(--text-primary); }
-.vid-fila-premio {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35em;
-  font-size: calc(var(--u) * 3.4);
-  font-weight: 700;
-  color: var(--gold-brand);
-  white-space: nowrap;
-}
-.vid-fila-premio .chip-token { width: 1.15em; height: 1.15em; }
-.vid-fila:disabled { cursor: default; }
-.vid-fila:disabled .vid-fila-ico { background: none; color: var(--text-muted); border: 1px solid var(--vid-linea); }
-.vid-fila:disabled .vid-fila-txt b { color: var(--text-muted); }
-.vid-fila:disabled .vid-fila-premio { color: var(--text-muted); }
-.vid-fila:disabled .vid-fila-premio .chip-token { opacity: 0.45; }
-.vid-fila-off { cursor: default; }
-.vid-fila-off .vid-fila-ico { background: none; color: var(--text-muted); border: 1px solid var(--vid-linea); }
-.vid-fila-off .vid-fila-txt b { color: var(--text-muted); }
-/* La pastilla «Pronto», la del lobby (`.lob-pastilla`). */
-.vid-pastilla {
-  font-size: calc(var(--u) * 2.65);
-  color: var(--text-muted);
-  border: 1px solid var(--vid-linea);
-  border-radius: 999px;
-  padding: 0.12em 0.7em;
-  white-space: nowrap;
-}
-
+/* TIE-2 · las filas de «Conseguir monedas» (`.vid-fila`, de video.css desde PES-1), la fila
+   de pestañas, las listas y las filas de packs y planes se retiraron con el escaparate
+   (`tiendaEscaparate.css`). Aquí queda lo de la carcasa, la vitrina y la ventana. */
 
 /* ── El cuerpo ─────────────────────────────────────────────────────────────── */
 /* Aire bajo la cabecera (D-2 de la lámina): las zonas de 44 de la flecha y la
@@ -85,90 +26,10 @@
    toque de la fila que pasa por debajo (MEDIDO en 915×412, `tie.zona`). */
 .sal.es-anclada .sal-cuerpo.es-tienda:not(.es-vitrina) > .sal-accion { pointer-events: none; }
 
-/* ── V2-B · los cinco estantes ─────────────────────────────────────────────── */
-/* Pestañas con `aria-pressed` y el contorno de oro de todos los chips. En
-   teléfono, fila desplazable con máscara a la derecha; la activa se trae a la
-   vista (Tienda.jsx). Donde caben, las cinco sin desplazar ni máscara. */
-.tie-estantes {
-  gap: calc(var(--u) * 1.6);
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  scrollbar-width: none;
-  scroll-snap-type: x proximity;
-  scroll-padding-inline: calc(var(--u) * 2);
-  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - var(--u) * 6), transparent);
-          mask-image: linear-gradient(90deg, #000 calc(100% - var(--u) * 6), transparent);
-}
-.tie-estantes::-webkit-scrollbar { display: none; }
-.tie-estantes .sal-chip {
-  flex: none;
-  scroll-snap-align: start;
-  min-height: 44px;
-  height: auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: calc(var(--u) * 1.2);
-  padding: 0 calc(var(--u) * 3.2);
-  white-space: nowrap;
-}
-.tie-estante.is-pronto { color: var(--text-muted); cursor: default; }
-.tie-estante .tie-pronto { font-size: 0.72em; padding: 0.1em 0.6em; }
-@media (min-width: 760px) {
-  .tie-estantes { flex-wrap: wrap; overflow: visible; -webkit-mask-image: none; mask-image: none; }
-}
-
-/* ── El estante Monedas: las filas de la hoja de antes (video.css) ─────────── */
-/* Fuera de `.vid-raiz` las filas no tienen su filete ni su letra: se les da el
-   de la carcasa (los dos valen lo mismo, `--text-primary` al 0,14). */
-.tie-monedas { display: grid; --vid-linea: var(--linea); }
-.tie-monedas .vid-fila { font: inherit; color: inherit; }
-.tie-monedas .vid-fila:last-child { border-bottom: 1px solid var(--linea); }
-
-/* ── V3-A · la lista de tapetes ────────────────────────────────────────────── */
-.tie-lista { display: grid; }
-.tie-art {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: calc(var(--u) * 2);
-  border-top: 1px solid var(--linea);
-  min-height: max(56px, calc(var(--u) * 14));
-}
-.tie-art:last-child { border-bottom: 1px solid var(--linea); }
-.tie-art-abre {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  gap: calc(var(--u) * 2.6);
-  min-height: 44px;
-  align-self: stretch;
-  padding: 0;
-  background: none;
-  border: 0;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.tie-art-txt { display: grid; gap: 0.1em; min-width: 0; }
-.tie-art-txt b { font-weight: 500; font-size: calc(var(--u) * 3.6); }
-.tie-art-txt small { color: var(--text-secondary); font-size: calc(var(--u) * 2.8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tie-pastilla {
-  display: flex;
-  width: calc(var(--u) * 13);
-  height: calc(var(--u) * 8.5);
-  min-width: 44px;
-  min-height: 28px;
-  border-radius: calc(var(--u) * 1.6);
-  overflow: hidden;
-  border: 1px solid rgba(var(--gold-brand-rgb), 0.25);
-}
-.tie-franja { flex: 1; }
+/* ── Lo de la vitrina que antes compartía con las filas ───────────────────── */
 .tie-enuso { color: var(--gold-brand); font-weight: 600; white-space: nowrap; font-size: calc(var(--u) * 3.3); }
 .tie-precio { display: inline-flex; align-items: center; gap: 0.35em; white-space: nowrap; font-weight: 600; font-size: calc(var(--u) * 3.3); color: var(--text-primary); }
 .tie-precio .chip-token { width: 1.1em; height: 1.1em; }
-.tie-usar.sal-chip { min-height: 44px; height: auto; padding: 0 calc(var(--u) * 3.6); }
 .tie-comprado { color: var(--text-secondary); }
 
 /* ── V4-A · la vista del artículo ──────────────────────────────────────────── */
@@ -295,34 +156,11 @@
 .tie-ven-btn[disabled] { opacity: 0.55; cursor: default; }
 .tie-ven-si[aria-busy="true"] { opacity: 0.8; }
 
-/* ── TIE-1b 1b-iii · Packs y Premium (Tienda v1.6) ─────────────────────────────
-   Las filas de la lámina 1b-iiiL, selladas en el STOP-L (molde de `.vid-fila`): texto,
-   precio en dólares y el botón «Pronto» con la forma de un chip, en UNA fila en los siete
-   tamaños. Aditiva: clases nuevas; los empates, por especificidad, nunca por orden. */
-.tie-filas { display: grid; }
-.tie-fila {
-  min-height: max(44px, calc(var(--u) * 12));
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: calc(var(--u) * 2.4);
-  padding: calc(var(--u) * 1.8) 0;
-  border-top: 1px solid var(--vid-linea, var(--linea));
-}
-.tie-fila-txt { display: grid; gap: 0.1em; min-width: 0; }
-.tie-fila-txt b { font-weight: 500; font-size: calc(var(--u) * 3.6); color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tie-fila-txt small { color: var(--text-secondary); font-size: calc(var(--u) * 2.8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tie-fila-txt .tie-fila-oro { color: var(--gold-brand); font-weight: 500; }
-.tie-fila-usd { white-space: nowrap; font-weight: 600; font-size: calc(var(--u) * 4.4); color: var(--text-primary); }
-.sal-chip.tie-pronto-boton {
-  min-height: 44px; height: auto; padding: 0 calc(var(--u) * 3.6);
-  display: inline-flex; align-items: center; justify-content: center;
-  white-space: nowrap; cursor: default; color: var(--text-muted);
-}
-.tie-fila.is-tenue { opacity: 0.45; }
+/* ── TIE-1b 1b-iii · Premium (Tienda v1.6): el pie, la nota, los beneficios y «Eres
+   Premium». TIE-2: las filas de packs y planes se retiraron; esto lo pinta el escaparate
+   (`tiendaEscaparate.css` ajusta márgenes y la tinta de la nota en su tarjeta). */
 .tie-pie,
 .tie-nota { margin: calc(var(--u) * 2) 0 0; font-size: calc(var(--u) * 2.7); line-height: 1.35; color: var(--text-muted); }
-.tie-filas .tie-nota { color: var(--text-secondary); }
 .tie-benef { list-style: none; margin: 0 0 calc(var(--u) * 2); padding: 0; display: grid; gap: calc(var(--u) * 1.2); font-size: calc(var(--u) * 3.2); color: var(--text-primary); }
 .tie-benef li,
 .tie-eres { display: flex; align-items: center; gap: calc(var(--u) * 2); }

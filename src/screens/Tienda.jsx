@@ -5,27 +5,22 @@ import '../styles/tienda.css'
 import PantallaChips from '../components/PantallaChips'
 import Vitrina from '../components/Vitrina'
 import ChipToken from '../components/ChipToken'
-import { IconoPlay } from '../components/IconosVideo'
 import { CAJA } from '../components/zonaAccionCore'
 import { useIdioma } from '../hooks/useIdioma'
 import { useSounds } from '../hooks/useSounds'
-import { useVideo } from '../hooks/useVideo'
 import { useTapetes } from '../hooks/useTapetes'
-import { estaComprado } from '../hooks/tapetesCore'
-import { ESTANTES, normalizarEstante, vistaArticulo, vistaReverso, filasReversos, vistaAvatar, filasAvatares, reciboAvatar, trasCompra, teQuedaran, TOPE_COMPRA_MS } from '../hooks/tiendaCore'
-import { TAPETES, TONOS, conTonos, montoTexto } from '../config/tapetes'
+import { normalizarEstante, vistaArticulo, vistaReverso, vistaAvatar, reciboAvatar, trasCompra, teQuedaran, TOPE_COMPRA_MS } from '../hooks/tiendaCore'
+import { TONOS, conTonos, montoTexto } from '../config/tapetes'
 import { saldoOculto as ojitoGuardado } from '../lib/saldoOculto'
-import VitrinaReverso, { MiniReverso, SelectorTonoReverso } from '../components/VitrinaReverso'
+import VitrinaReverso, { SelectorTonoReverso } from '../components/VitrinaReverso'
 import { useReversos } from '../hooks/useReversos'
 import { reversoConTonos } from '../config/reversos'
 import { sumarTextos } from '../config/textos'
 import { TEXTOS_TIE_ES } from '../config/textos.tie.es'
-import VitrinaAvatar, { MiniAvatar, ReciboAvatar } from '../components/VitrinaAvatar'
+import VitrinaAvatar, { ReciboAvatar } from '../components/VitrinaAvatar'
 import { useAvatares, useHechos } from '../hooks/useAvatares'
-import { PRECIO_ESTATICO, PRECIO_ANIMADO, PRECIO_MEJORA, esAvatarValido } from '../config/avatares'
-import Corona from '../components/Corona'
-import { PACKS, usdTexto } from '../config/packs'
-import { PLANES_PREMIUM, usdAlMes } from '../config/premiumPlanes'
+import { esAvatarValido } from '../config/avatares'
+import Escaparate from './TiendaEscaparate'
 
 // TIE-1b 1b-i · los textos de la tienda viajan con su trozo (INV-84).
 sumarTextos('es', TEXTOS_TIE_ES)
@@ -46,21 +41,23 @@ sumarTextos('es', TEXTOS_TIE_ES)
 // tres llamadas; aquí no se decide nada por adelantado. Al entrar se relee el
 // inventario.
 //
-// ── EL ESTANTE MONEDAS ES LA HOJA DE ANTES ──────────────────────────────────
-// Las dos filas de «Conseguir monedas» (`HojaMonedas`, retirada), con sus
-// clases `vid-*` y sus textos `video.*`: el video por el contexto del video
-// (`MarcoVideo` envuelve esta pantalla) y los paquetes, «Pronto».
+// ── TIE-2 · EL ESCAPARATE ───────────────────────────────────────────────────
+// La barra 3 + 2 y los cinco estantes con estrella y cuadrícula viven en
+// `TiendaEscaparate.jsx` (sustituyen a la fila de pestañas, las listas y las filas
+// de antes). Tocar una tarjeta abre la vitrina de aquí; «Usar» usa por el canal.
+// El estante Monedas lleva la tarjeta de videos (el contexto del video: `MarcoVideo`
+// envuelve esta pantalla) y los packs, «Pronto»; Premium, sus planes, «Pronto».
 //
 // ── TIE-1b 1b-i · LOS REVERSOS ──────────────────────────────────────────────
 // Segundo estante vivo, con su canal (`lib/controlReversos`, misma fábrica que el de
-// los tapetes). La fila lleva la minicarta del reverso como disco; tocarla abre
+// los tapetes). Tocar su tarjeta abre
 // `VitrinaReverso`: la carta grande sobre el tapete EN USO del jugador (D-8), con los
 // tonos si los tiene. La ventana de compra es la misma, con el nombre y el precio del
 // artículo abierto. `abierto` = `{ tipo: 'tapete' | 'reverso', id }`.
 //
 // ── TIE-1b 1b-ii · LOS AVATARES ─────────────────────────────────────────────
-// Tercer estante vivo, con su canal (`lib/controlAvatares`, la misma fábrica). Una fila
-// por personaje con su disco de 56 (V2); tocarla abre `VitrinaAvatar` (V3, ajuste L-1).
+// Tercer estante vivo, con su canal (`lib/controlAvatares`, la misma fábrica). Tocar la
+// tarjeta de un personaje abre `VitrinaAvatar` (V3, ajuste L-1).
 // Un personaje son DOS artículos (`f01` y `f01.animado`): la vitrina conmuta el nivel y
 // compra, usa o cambia la piel del artículo de ese nivel (`vistaAvatar().articulo`). La
 // mejora y la piel compartida las decide el servidor; aquí solo se enseña su precio. La
@@ -72,178 +69,6 @@ sumarTextos('es', TEXTOS_TIE_ES)
 // saldo» y «Te quedarán» SIEMPRE: no se compra a ciegas.
 
 const AVISO_LISTO_MS = 2600
-
-function Estantes({ activo, onElegir, onPronto }) {
-  const { t } = useIdioma()
-  const fila = useRef(null)
-  // En teléfono la fila desplaza: la activa, a la vista.
-  useEffect(() => {
-    const b = fila.current?.querySelector('[aria-pressed="true"]')
-    const f = fila.current
-    if (!b || !f || f.scrollWidth <= f.clientWidth) return
-    const izq = b.offsetLeft - f.offsetLeft
-    if (izq < f.scrollLeft || izq + b.offsetWidth > f.scrollLeft + f.clientWidth) f.scrollLeft = izq
-  }, [activo])
-  return (
-    <div ref={fila} className="sal-chips tie-estantes" role="group" aria-label={t('lob.nav.tienda')}>
-      {ESTANTES.map((e) => (
-        <button
-          key={e.id}
-          type="button"
-          className={`sal-chip tie-estante${e.pronto ? ' is-pronto' : ''}`}
-          data-accion={`tie-estante-${e.id}`}
-          aria-pressed={activo === e.id}
-          aria-disabled={e.pronto ? 'true' : undefined}
-          onClick={() => (e.pronto ? onPronto() : onElegir(e.id))}
-        >
-          <span>{t(`tie.estante.${e.id}`)}</span>
-          {e.pronto && <span className="lob-pastilla tie-pronto">{t('lob.toast.pronto')}</span>}
-        </button>
-      ))}
-    </div>
-  )
-}
-
-// ── TIE-1b 1b-iii · Packs y Premium (Tienda v1.6) ───────────────────────────
-// Rector: AJILEI_TIE-1b_Fase1b-iii_Premium_v1.0.md §2.3, con lo sellado en el STOP-L
-// (rótulo b: la cifra en HC; la prueba gratis tal cual; «Eres Premium»). Nada se vende
-// hasta PAS-1: el botón tiene la forma del de comprar y dice «Pronto» (el aviso de hoy al
-// tocarlo). El pie de impuestos, una vez bajo las filas.
-function Pronto({ onPronto }) {
-  const { t } = useIdioma()
-  return (
-    <button type="button" className="sal-chip tie-pronto-boton" data-accion="tie-pronto" aria-disabled="true" onClick={onPronto}>
-      {t('lob.toast.pronto')}
-    </button>
-  )
-}
-
-function FilasPacks({ onPronto }) {
-  const { t } = useIdioma()
-  return (
-    <div className="tie-filas" data-accion="paquetes">
-      {PACKS.map((p) => (
-        <div key={p.id} className={`tie-fila${p.mejorValor ? ' is-mejor' : ''}`} data-accion="pack" data-pack={p.id}>
-          <span className="tie-fila-txt">
-            <b>{t('sal.armar.entrada.monto', { hc: montoTexto(p.hc) })}</b>
-            {p.mejorValor && <small className="tie-fila-oro">{t('tie.pack.mejor')}</small>}
-          </span>
-          <span className="tie-fila-usd">{usdTexto(p.usd)}</span>
-          <Pronto onPronto={onPronto} />
-        </div>
-      ))}
-      <p className="tie-pie" data-accion="tie-impuestos">{t('tie.impuestos')}</p>
-    </div>
-  )
-}
-
-const BENEFICIOS = ['tie.premium.sin_anuncios', 'tie.premium.bono', 'tie.premium.corona', 'tie.premium.pausa']
-
-// `premium` = el `esPremium` de `App` (`mi_premium()`, INV-97). `mi_premium()` no devuelve el
-// plan: quien ya lo es ve «Eres Premium» encima de las filas y las tres atenuadas.
-function EstantePremium({ premium = false, onPronto }) {
-  const { t } = useIdioma()
-  return (
-    <div className="tie-filas tie-premium" data-accion="tie-premium" data-premium={premium ? 'si' : 'no'}>
-      <ul className="tie-benef">
-        {BENEFICIOS.map((k) => (
-          <li key={k}>
-            {k === 'tie.premium.corona' ? <Corona className="tie-benef-ico" /> : <span className="tie-benef-ico tie-benef-punto" aria-hidden="true" />}
-            <span>{t(k)}</span>
-          </li>
-        ))}
-      </ul>
-      {premium && <p className="tie-eres" data-accion="tie-premium-eres"><Corona className="tie-benef-ico" />{t('tie.premium.eres')}</p>}
-      {PLANES_PREMIUM.map((p) => (
-        <div key={p.meses} className={`tie-fila${premium ? ' is-tenue' : ''}`} data-accion="plan" data-meses={p.meses}>
-          <span className="tie-fila-txt">
-            <b>{t(`tie.premium.plan.${p.meses}`)}</b>
-            <small>{t('tie.premium.al_mes', { precio: usdTexto(usdAlMes(p)) })} · {t('tie.premium.bono_mes', { hc: montoTexto(p.bonoMes) })}</small>
-            <small>{t('tie.premium.total', { hc: montoTexto(p.total) })}</small>
-          </span>
-          <span className="tie-fila-usd">{usdTexto(p.usd)}</span>
-          <Pronto onPronto={onPronto} />
-        </div>
-      ))}
-      <p className="tie-nota" data-accion="tie-prueba">{t('tie.premium.prueba')}</p>
-      <p className="tie-pie" data-accion="tie-impuestos">{t('tie.impuestos')}</p>
-    </div>
-  )
-}
-
-function EstanteMonedas({ onPronto }) {
-  const { t } = useIdioma()
-  const { play } = useSounds()
-  const video = useVideo()
-  // La hoja de antes preguntaba al abrirse cuántos videos quedan hoy; el
-  // estante lo hace al montarse.
-  const mirar = video?.mirar
-  useEffect(() => { mirar?.() }, [mirar])
-  return (
-    <div className="tie-monedas" data-accion="tie-monedas">
-      <button
-        type="button"
-        className="vid-fila"
-        data-accion="video-pedir"
-        disabled={video?.apagado === true}
-        onClick={() => { play('buttonClick'); video?.pedir() }}
-      >
-        <span className="vid-fila-ico"><IconoPlay /></span>
-        <span className="vid-fila-txt">
-          <b>{t('video.hoja.video')}</b>
-          <small className="vid-quedan" data-accion="video-quedan">{video?.contador ?? ' '}</small>
-        </span>
-        <span className="vid-fila-premio"><ChipToken size="icon" />{t('video.premio.corto', { hc: montoTexto(video?.premio ?? 0) })}</span>
-      </button>
-      {/* TIE-1b 1b-iii · las cuatro filas de packs sustituyen a «Paquetes de monedas · Pronto». */}
-      <FilasPacks onPronto={onPronto} />
-    </div>
-  )
-}
-
-// La pastilla de la lista: tres franjas (claro · actual · oscuro) en los que
-// tienen tonos; una sola en el verde y el tricolor.
-function Pastilla({ id }) {
-  return (
-    <span className="tie-pastilla" aria-hidden="true">
-      {conTonos(id)
-        ? TONOS.map((tn) => <Vitrina key={tn} tapete={id} tono={tn} tamano="muestra" className="tie-franja" />)
-        : <Vitrina tapete={id} tamano="muestra" className="tie-franja" />}
-    </span>
-  )
-}
-
-function ListaTapetes({ foto, ocupado, onAbrir, onUsar }) {
-  const { t } = useIdioma()
-  const enUso = foto?.enUso
-  return (
-    <div className="tie-lista" data-accion="tie-lista">
-      {TAPETES.map((tap) => {
-        const comprado = tap.precio === 0 || (foto?.cargado === true && estaComprado(tap.id, foto.comprados))
-        return (
-          <div key={tap.id} className={`tie-art${enUso === tap.id ? ' is-enuso' : ''}`} data-tap={tap.id}>
-            <button type="button" className="tie-art-abre" data-accion="tie-art" onClick={() => onAbrir(tap.id)}>
-              <Pastilla id={tap.id} />
-              <span className="tie-art-txt">
-                <b>{tap.nombre}</b>
-                <small>{tap.descripcion}</small>
-              </span>
-            </button>
-            {enUso === tap.id
-              ? <span className="tie-enuso" data-accion="tie-enuso">✓ {t('tie.en_uso')}</span>
-              : comprado
-                ? (
-                  <button type="button" className="sal-chip tie-usar" data-accion="tie-usar" disabled={ocupado} onClick={() => onUsar(tap.id)}>
-                    {t('tie.usar')}
-                  </button>
-                )
-                : <span className="tie-precio"><ChipToken size="icon" />{montoTexto(tap.precio)}</span>}
-          </div>
-        )
-      })}
-    </div>
-  )
-}
 
 function SelectorTono({ tapete, tono, onElegir }) {
   const { t } = useIdioma()
@@ -263,90 +88,6 @@ function SelectorTono({ tapete, tono, onElegir }) {
           <span>{t(`tie.tono.${tn}`)}</span>
         </button>
       ))}
-    </div>
-  )
-}
-
-// TIE-1b 1b-i · la lista de reversos (molde de `ListaTapetes`): minicarta, nombre, lo
-// que cuesta o «Gratis» / «Comprado», y a la derecha «✓ En uso», «Usar» o «Comprar».
-function ListaReversos({ foto, ocupado, onAbrir, onUsar }) {
-  const { t } = useIdioma()
-  return (
-    <div className="tie-lista" data-accion="tie-lista-reversos">
-      {filasReversos(foto).map((v) => (
-        <div key={v.id} className={`tie-art tie-art-rev${v.enUso ? ' is-enuso' : ''}`} data-rev={v.id}>
-          <button type="button" className="tie-art-abre" data-accion="tie-art" onClick={() => onAbrir(v.id)}>
-            <MiniReverso reverso={v.id} tono={v.tono} className="tie-minicarta" />
-            <span className="tie-art-txt">
-              <b>{t(`tie.rev.nombre.${v.id}`)}</b>
-              {v.gratis
-                ? <small>{t('tie.gratis')}</small>
-                : v.comprado
-                  ? <small>{t('tie.comprado')}</small>
-                  : <small className="tie-precio"><ChipToken size="icon" />{montoTexto(v.precio)} HC</small>}
-            </span>
-          </button>
-          {v.enUso
-            ? <span className="tie-enuso" data-accion="tie-enuso">✓ {t('tie.en_uso')}</span>
-            : v.comprado
-              ? (
-                <button type="button" className="sal-chip tie-usar" data-accion="tie-usar" disabled={ocupado} onClick={() => onUsar(v.id)}>
-                  {t('tie.usar')}
-                </button>
-              )
-              : (
-                <button type="button" className="sal-chip tie-usar tie-rev-comprar" data-accion="tie-rev-comprar" onClick={() => onAbrir(v.id)}>
-                  {t('tie.rev.comprar')}
-                </button>
-              )}
-        </div>
-      ))}
-    </div>
-  )
-}
-
-// TIE-1b 1b-ii · V2 · la lista de avatares (molde de `ListaReversos`): el disco de 56, el
-// nombre y la línea de su estado; a la derecha «✓ En uso», «Usar» o «Comprar».
-function ListaAvatares({ foto, hechos, ocupado, onAbrir, onUsar }) {
-  const { t } = useIdioma()
-  const precio = (n) => <span className="tie-precio tie-ava-precio"><ChipToken size="icon" />{montoTexto(n)}</span>
-  const cargado = foto?.cargado === true
-  return (
-    <div className="tie-lista tie-ava-lista" data-accion="tie-lista-avatares">
-      {filasAvatares(foto, hechos).map((f) => {
-        const enUso = f.nivelEnUso !== null
-        const linea = f.estado === 'sin'
-          ? <small className="tie-ava-precios">{t('tie.ava.estatico')} {precio(PRECIO_ESTATICO)} · {t('tie.ava.animado')} {precio(PRECIO_ANIMADO)}</small>
-          : f.estado === 'estatico'
-            ? <small className="tie-ava-precios">{t(enUso ? 'tie.ava.estatico.uso' : 'tie.ava.estatico.tuyo')} · {t('tie.ava.animado')} {precio(PRECIO_MEJORA)}</small>
-            : f.estado === 'animado'
-              ? <small>{t(enUso && f.nivelEnUso === 'a' ? 'tie.ava.animado.uso' : 'tie.ava.animado.tuyo')}</small>
-              : <small className="tie-ava-pend">{t('tie.ava.pendiente')}</small>
-        return (
-          <div key={f.base} className={`tie-art tie-ava-art${enUso ? ' is-enuso' : ''}`} data-ava={f.base} data-ava-estado={f.estado}>
-            <button type="button" className="tie-art-abre" data-accion="tie-art" onClick={() => onAbrir(f.base)}>
-              <MiniAvatar avatar={f.pinta} />
-              <span className="tie-art-txt">
-                <b>{t(`tie.ava.nombre.${f.base}`)}</b>
-                {linea}
-              </span>
-            </button>
-            {enUso
-              ? <span className="tie-enuso" data-accion="tie-enuso">✓ {t('tie.en_uso')}</span>
-              : f.estado !== 'sin'
-                ? (
-                  <button type="button" className="sal-chip tie-usar" data-accion="tie-usar" disabled={ocupado || !cargado} onClick={() => onUsar(f.usar)}>
-                    {t('tie.usar')}
-                  </button>
-                )
-                : (
-                  <button type="button" className="sal-chip tie-usar" data-accion="tie-ava-comprar" onClick={() => onAbrir(f.base)}>
-                    {t('tie.rev.comprar')}
-                  </button>
-                )}
-          </div>
-        )
-      })}
     </div>
   )
 }
@@ -599,20 +340,23 @@ export default function Tienda({
       }}
     >
       {!vista && (
-        <Estantes activo={estante} onElegir={(id) => { play('buttonClick'); irAEstante(id) }} onPronto={() => avisoRef.current?.avisar('lob.toast.pronto')} />
-      )}
-      {!vista && estante === 'monedas' && <EstanteMonedas onPronto={() => avisoRef.current?.avisar('lob.toast.pronto')} />}
-      {!vista && estante === 'premium' && <EstantePremium premium={premium} onPronto={() => avisoRef.current?.avisar('lob.toast.pronto')} />}
-      {!vista && estante === 'tapetes' && (
-        <ListaTapetes foto={foto} ocupado={ocupado} onAbrir={abrirDe('tapete')} onUsar={usarDe(control)} />
-      )}
-      {!vista && estante === 'avatares' && (
-        <ListaAvatares foto={fotoAva} hechos={hechos} ocupado={ocupado} onAbrir={abrirDe('avatar')} onUsar={usarDe(avatares)} />
+        <Escaparate
+          estante={estante}
+          onElegir={(id) => { play('buttonClick'); irAEstante(id) }}
+          foto={foto}
+          fotoRev={fotoRev}
+          fotoAva={fotoAva}
+          hechos={hechos}
+          saldo={saldo}
+          oculto={oculto}
+          ocupado={ocupado}
+          premium={premium}
+          onAbrir={{ tapete: abrirDe('tapete'), reverso: abrirDe('reverso'), avatar: abrirDe('avatar') }}
+          onUsar={{ tapete: usarDe(control), reverso: usarDe(reversos), avatar: usarDe(avatares) }}
+          onPronto={() => avisoRef.current?.avisar('lob.toast.pronto')}
+        />
       )}
       {vista && esAvatar && <VitrinaAvatar vista={vista} onTono={elegirTonoAva} onNivel={elegirNivelAva} />}
-      {!vista && estante === 'reversos' && (
-        <ListaReversos foto={fotoRev} ocupado={ocupado} onAbrir={abrirDe('reverso')} onUsar={usarDe(reversos)} />
-      )}
       {vista && esReverso && (
         <section className="tie-vitrina" data-accion="tie-vitrina-reverso" data-rev={articulo} data-rev-tono={vista.tono ?? undefined}>
           <VitrinaReverso reverso={articulo} tono={vista.tono} tapete={foto?.enUso} tapeteTono={foto?.tono} />

@@ -4,7 +4,8 @@
    `.tie-vitrina`; aquí solo lo propio del avatar. La imagen la pinta `Avatar` (`.av-img`,
    avatar.css), que llena la caja. */
 
-/* V2 · el disco de la fila: 56 px CSS (ficha §2). */
+/* V2 · el disco de 56 px CSS (ficha §2). TIE-2: la cara de la cuadrícula del escaparate
+   (`.tie-cara`, tiendaEscaparate.css) lo lleva a ~3×; las filas de antes se retiraron. */
 .tie-ava-mini {
   width: 56px;
   height: 56px;
@@ -14,11 +15,7 @@
   border: 1.5px solid var(--text-secondary);
   overflow: hidden;
 }
-.tie-art.tie-ava-art { min-height: max(64px, calc(var(--u) * 16)); }
-.tie-ava-precios { display: inline-flex; align-items: center; gap: 0.35em; flex-wrap: wrap; white-space: normal; }
-.tie-ava-precio { font-size: inherit; font-weight: 600; }
-.tie-ava-pend,
-.tie-art-txt small.tie-ava-pend { color: var(--gold-brand); }
+.tie-ava-pend { color: var(--gold-brand); }
 
 /* V3 · la vitrina. Ajuste L-1: 160 px CSS en teléfono, 200 en PC (el corte de DSK:
    acostado y ≥ 601 de alto). El HUECO mide eso siempre; el animado de 256 se pinta a 102

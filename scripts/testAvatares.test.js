@@ -372,10 +372,13 @@ describe('6. TIE-1b 1b-ii · el estante y la vitrina', () => {
 describe('7. TIE-1b 1b-ii · INV-95: el avatar vive en nueve huecos y nunca en la mesa', () => {
   const src = archivos('src', (n) => /\.(jsx?|css)$/.test(n))
   const usan = src.filter((a) => /\.jsx$/.test(a) && /<Avatar\b/.test(codigo(a)) && !a.endsWith('components/Avatar.jsx'))
-  it('`<Avatar>` solo en las pantallas de los huecos (y en la vitrina de la tienda)', () => {
+  it('`<Avatar>` solo en las pantallas de los huecos (y en la vitrina y el estante de la tienda)', () => {
+    // TIE-2 · la cara del estante Avatares (antes `MiniAvatar`, en VitrinaAvatar.jsx) vive en el
+    // escaparate (`TiendaEscaparate.jsx`): la referencia se traduce, el hueco es el mismo.
     expect(usan.sort()).toEqual([
       'src/components/BarraSuperior.jsx', 'src/components/HojaContenido.jsx', 'src/components/MiniPerfil.jsx',
       'src/components/VitrinaAvatar.jsx', 'src/screens/Perfil.jsx', 'src/screens/Rankings.jsx', 'src/screens/SalaEspera.jsx',
+      'src/screens/TiendaEscaparate.jsx',
     ])
   })
   it('los nueve: barra, hoja ⚙, perfil ×3, fila de Rankings, mini-perfil (Rankings, sala y victoria), silla', () => {

@@ -13,6 +13,8 @@ import { createContext, useContext } from 'react'
 //   mirar()       pregunta al servidor cuántos quedan hoy (`mi_video`)
 //   premio        lo que paga un video: lo dice el servidor
 //   contador      «Te quedan N de 8 hoy» · «Vuelven en 5 h 12 min» · `null`
+//   quedan, tope  TIE-2 · lo mismo en número (los puntitos de la tienda): `quedan` es
+//                 `null` mientras el servidor no contesta; `tope`, el del día (8)
 //   apagado       el tope del día alcanzado
 //   pildora       mientras dura la celebración, `{ cifra, brilla }`: lo que
 //                 enseña la píldora en vez del saldo

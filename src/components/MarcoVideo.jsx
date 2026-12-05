@@ -78,10 +78,14 @@ export default function MarcoVideo({ control, avisoEnCurso = false, onMonedas, c
     mirar: control.mirar,
     premio,
     contador,
+    // TIE-2 · los puntitos de la tarjeta de videos: el MISMO dato del contador, en número
+    // (`null` mientras el servidor no contesta) y el tope del día. La regla no cambia.
+    quedan: foto.estado ? Math.max(0, foto.estado.quedan) : null,
+    tope,
     apagado,
     ocupado,
     pildora: cifra === null ? null : { cifra, brilla },
-  }), [control, onMonedas, premio, contador, apagado, ocupado, cifra, brilla])
+  }), [control, onMonedas, premio, contador, foto.estado, tope, apagado, ocupado, cifra, brilla])
 
   return (
     <VideoContext.Provider value={valor}>
