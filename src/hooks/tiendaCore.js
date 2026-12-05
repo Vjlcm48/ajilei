@@ -1,4 +1,4 @@
-import { TAPETE_POR_DEFECTO, tapetePorId, conTonos, esGratuito } from '../config/tapetes'
+import { TAPETES, TAPETE_POR_DEFECTO, tapetePorId, conTonos, esGratuito } from '../config/tapetes'
 import { estaComprado, normalizarTapete, normalizarTono } from './tapetesCore'
 import { REVERSOS, REVERSO_POR_DEFECTO, IDS_REVERSO, esReversoValido, normalizarTonoReverso } from '../config/reversos'
 import { AVATARES, IDS_AVATAR, TONOS_AVATAR, PRECIO_ESTATICO, PRECIO_ANIMADO, PRECIO_MEJORA, esAvatarValido, articuloDe, normalizarTonoAvatar } from '../config/avatares'
@@ -220,4 +220,20 @@ export function filasAvatares(foto, hechos = null) {
       pinta: paraPintar({ base, tono: e.tono ?? 't1', nivel: e.tieneAni ? 'a' : 's' }, hechos),
     }
   })
+}
+
+// ── TIE-2 · «Alcanza para…» del estante Monedas (sellado en la lámina 1L-c) ──
+// Del catálogo real: el artículo de HC más caro que cabe en el pack (tapetes, reversos y el
+// avatar estático; un empate de precio, para el tapete) y `mas` si lo que sobra llega al
+// artículo de HC más barato. `null` si no cabe ninguno. El texto lo pone la pantalla.
+const ORDEN_TIPO = Object.freeze({ tapete: 0, reverso: 1, avatar: 2 })
+export function alcanzaDe(hc) {
+  const arts = [
+    ...TAPETES.filter((x) => x.precio > 0).map((x) => ({ tipo: 'tapete', id: x.id, precio: x.precio })),
+    ...Object.entries(REVERSOS).filter(([, r]) => r.precio > 0).map(([id, r]) => ({ tipo: 'reverso', id, precio: r.precio })),
+    { tipo: 'avatar', id: 'estatico', precio: PRECIO_ESTATICO },
+  ]
+  const [a] = arts.filter((x) => x.precio <= hc).sort((x, y) => y.precio - x.precio || ORDEN_TIPO[x.tipo] - ORDEN_TIPO[y.tipo])
+  if (!a) return null
+  return { ...a, mas: hc - a.precio >= Math.min(...arts.map((x) => x.precio)) }
 }

@@ -124,6 +124,22 @@ export const TEXTOS_TIE_ES = /* @__PURE__ */ Object.freeze({
   'tie.premium.total':        '{hc} HC en total',
   'tie.premium.prueba':       'Prueba gratis 3 días, sin tarjeta. Las monedas llegan con el primer pago.',
   'tie.premium.eres':         'Eres Premium',
+  // ── TIE-2 · el escaparate (sellado en las láminas 1L, 1L-b, 1L-c y Lc-1) ─────
+  // Las cintas de las estrellas, sus líneas, «Te faltan» bajo el precio (en una línea) y
+  // «Alcanza para…» de los packs (`tiendaCore.alcanzaDe`).
+  'tie.edicion':              'Edición Especial',
+  'tie.te_faltan':            'Te faltan {n}',
+  'tie.rev.desc_estrella':    'Tus cartas vestidas de tricolor',
+  'tie.ava.cinta':            'Animada',
+  'tie.ava.desc_estrella':    'Incluye los cuatro tonos',
+  'tie.pack.cinta':           'Mejor valor',
+  'tie.alcanza':              'Alcanza para {que}',
+  'tie.alcanza.mas':          'Alcanza para {que} y más',
+  'tie.alcanza.tapete':       'el tapete {nombre}',
+  'tie.alcanza.reverso':      'el reverso {nombre}',
+  'tie.alcanza.avatar':       'un avatar',
+  'tie.premium.cinta':        'Más monedas al mes',
+  'tie.video.cinta':          'GRATIS',
 })
 
 // ── TIE-1b 1b-iii · La corona (`components/Corona.jsx`) ─────────────────────

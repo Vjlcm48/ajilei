@@ -21,7 +21,7 @@ import {
 import { crearAlmacenTapetes } from '../src/hooks/useTapetes.js'
 import { crearControlTapetes } from '../src/lib/controlTapetes.js'
 import { crearTiendaApi, traducirInventario, traducirMotivo } from '../src/lib/tiendaApi.js'
-import { vistaArticulo, trasCompra, teQuedaran, normalizarEstante, enUsoFila, filaTapetes, ESTANTES } from '../src/hooks/tiendaCore.js'
+import { vistaArticulo, trasCompra, teQuedaran, normalizarEstante, enUsoFila, filaTapetes, ESTANTES, alcanzaDe } from '../src/hooks/tiendaCore.js'
 import TEXTOS_ES from '../src/config/textos.es.js'
 import { crearBanco, PRECIOS_ARTICULO_SQL, CON_TONOS_SQL, LIMITE_COMPRA_SQL } from '../src/dev/bancoImitado.js'
 import { RAIZ } from './arnes/fuente.mjs'
@@ -283,6 +283,15 @@ describe('7. TIE-1 1a · tiendaCore', () => {
     expect(normalizarEstante('avatares')).toBe('avatares')
     expect(normalizarEstante('premium')).toBe('premium')
     expect(normalizarEstante(undefined)).toBe('tapetes')
+  })
+  it('TIE-2 · «Alcanza para…» de cada pack, del catálogo (los de la lámina 1L-c)', () => {
+    const de = (hc) => { const a = alcanzaDe(hc); return a && `${a.tipo}:${a.id}${a.mas ? '+' : ''}` }
+    // 5.000 → el reverso Negro; 12.000 → el avatar estático (gana al grafito de 10.000);
+    // 20.000 → el tapete Azul profundo (15.000) y sobran 5.000 ≥ 3.000: «y más»; 50.000 → el
+    // Tricolor. Un empate de precio va al tapete; menos que lo más barato, nada.
+    expect([5000, 12000, 20000, 50000].map(de)).toEqual(['reverso:negro', 'avatar:estatico', 'tapete:azul+', 'tapete:tricolor'])
+    expect(de(25000)).toBe('tapete:vinotinto')
+    expect(de(2999)).toBeNull()
   })
   it('la fila «Tapetes» del ⚙: lo que está en uso; sin canal, el verde sin tono', () => {
     expect(enUsoFila(null)).toEqual({ id: 'verde', tono: null })

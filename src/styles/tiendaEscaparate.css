@@ -1,0 +1,574 @@
+/* ── TIE-2 · El escaparate de la tienda (los cinco estantes) ─────────────────────
+   Rector: AJILEI_TIE-2_Fase1_Codigo_v1.0.md §0.1; lo sellado en las láminas 1L, 1L-b, 1L-c
+   y sus ajustes (L-1…L-3, Lb-1, Lc-1). Pinta `screens/TiendaEscaparate.jsx`.
+   Hoja ADITIVA sobre la carcasa `.sal` (salas.css) y tienda.css: sin `!important`; los
+   empates se ganan por especificidad, nunca por el orden de carga. Dentro de esta hoja, las
+   reglas de `@media` van detrás de las que matizan (mismo archivo, orden fijo).
+   Dorado en tres niveles: N1 el borde de las tarjetas, N2 la estrella con brillo suave, N3 la
+   pastilla Premium de la barra. Toda zona táctil mide 44 o más (INV-07): las pastillas de la
+   acción, más bajas a la vista, la completan con su `::after` (no mueve nada). */
+
+/* La barra de desplazamiento de los estantes: la de la lista de Rankings (`.rnk-lista`):
+   `scrollbar-width: thin` (salas.css, que el cuerpo de la tienda ya lleva) y
+   `scrollbar-color` translúcido sin carril (rankings.css). Con puntero fino (PC, donde la
+   barra ocupa sitio) se separa 8 px de las tarjetas: el cuerpo crece 8 px hacia la derecha y
+   los devuelve como relleno, así las tarjetas miden y se alinean igual. Con puntero táctil la
+   barra flota sobre el contenido y solo cambia su color. La vitrina, como estaba. */
+.sal.es-anclada .sal-cuerpo.es-tienda:has(> .tie-escaparate) {
+  scrollbar-color: rgba(var(--text-primary-rgb), 0.25) transparent;
+  --tie-sb-sep: 8px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .sal.es-anclada .sal-cuerpo.es-tienda:has(> .tie-escaparate) {
+    box-sizing: border-box;
+    width: min(100%, calc(var(--col) + var(--tie-sb-sep)));
+    margin-left: max(0px, calc((100% - var(--col)) / 2));
+    margin-right: auto;
+    padding-right: var(--tie-sb-sep);
+  }
+}
+
+.tie-escaparate {
+  display: grid;
+  row-gap: calc(var(--u) * 3);
+  --tie-oro-n1: rgba(var(--gold-brand-rgb), 0.62);
+}
+
+/* ── La barra de estantes, 3 + 2 centradas ──────────────────────────────────── */
+/* Seis columnas: cada pastilla ocupa dos; la cuarta empieza en la segunda, así las dos de
+   abajo miden lo mismo que las de arriba y quedan centradas. Nunca desplaza. */
+.tie-estantes {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: calc(var(--u) * 2) calc(var(--u) * 1.6);
+}
+.tie-estantes .tie-estante {
+  grid-column: span 2;
+  min-height: 46px;
+  min-width: 0;
+  padding: 0 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3em;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--text-primary-rgb), 0.24);
+  background: rgba(0, 0, 0, 0.28);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: clamp(18px, calc(var(--u) * 5), 23px);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.12s, color 0.12s, border-color 0.12s;
+}
+.tie-estantes .tie-estante:nth-child(4) { grid-column: 2 / span 2; }
+/* N3 · Premium, distinto en los dos estados: corona, filo dorado intenso y tinta dorada. */
+.tie-estantes .tie-estante.es-premium {
+  gap: 0.22em;
+  border: 1.5px solid var(--gold-brand);
+  background: linear-gradient(180deg, rgba(var(--gold-brand-rgb), 0.30) 0%, rgba(var(--gold-brand-rgb), 0.10) 100%);
+  color: var(--gold-hover);
+  font-weight: 700;
+  box-shadow: 0 0 10px rgba(var(--gold-brand-rgb), 0.28);
+}
+.tie-estantes .tie-estante-corona { width: 0.96em; height: 0.8em; }
+/* El seleccionado (S-a, D-1): relleno verde sólido con blanco (4,58:1), nunca solo borde
+   dorado, que es de Premium. 0,4,0 gana al Premium de reposo (0,3,0). */
+.tie-escaparate .tie-estantes .tie-estante[aria-pressed="true"] {
+  background: #2c8552;
+  border-color: #2c8552;
+  color: #fff;
+  font-weight: 700;
+}
+.tie-escaparate .tie-estantes .tie-estante.es-premium[aria-pressed="true"] {
+  border-color: var(--gold-brand);
+  box-shadow: inset 0 0 0 2px var(--gold-brand), 0 0 12px rgba(var(--gold-brand-rgb), 0.45);
+}
+
+/* ── Tapetes: la mesa ovalada en miniatura ──────────────────────────────────── */
+/* Raíz `.vit` con `data-tapete`: hereda los tokens del tapete (tapetes.css) en tono «Medio».
+   Las `cqw` miden contra esta raíz. UN SOLO BORDE: el aro dorado (2 px; 3 px en la estrella)
+   y, dentro, el tapete. */
+.tie-mini.vit {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+.tie-mini .tie-mini-ovalo {
+  position: absolute;
+  inset: 8% 6% 10%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 2px solid var(--gold-brand);
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow: 0 2cqw 4cqw rgba(0, 0, 0, 0.5);
+}
+.tie-hero .tie-mini .tie-mini-ovalo { border-width: 3px; }
+/* FIDELIDAD: las dos capas de la vitrina (vitrina.css + luz.css + tapetes.css) tal cual; aquí
+   SOLO geometría. 0,3,0 gana a `.vit .vit-fondo` (0,2,0) y a `.vit-mesa` (0,1,0) sin tocar
+   sus propiedades de color. */
+.tie-mini.vit .vit-fondo {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: auto;
+  height: auto;
+  aspect-ratio: auto;
+  padding: 0;
+  border-radius: 0;
+}
+.tie-mini.vit .vit-mesa {
+  display: block;
+  border: 0;
+  border-radius: 0;
+  /* La viñeta interior de la mesa de la vitrina, sin su línea dorada ni su sombra exterior. */
+  box-shadow: inset 0 0 8cqw rgba(0, 0, 0, 0.35);
+}
+/* El halo: solo la estrella, POR FUERA del tapete (detrás del óvalo), luz cálida suave. */
+.tie-hero .tie-mini.vit {
+  aspect-ratio: 2.3 / 1;
+  background: radial-gradient(ellipse 60% 66% at 50% 50%,
+    rgba(var(--gold-brand-rgb), 0.30) 0%, rgba(var(--gold-brand-rgb), 0.10) 58%, rgba(var(--gold-brand-rgb), 0) 80%);
+}
+
+/* ── El reflejo de luz de las estrellas: una franja diagonal que cruza cada 6 s ── */
+@keyframes tie-reflejo {
+  0%   { transform: translateX(-120%) skewX(-18deg); }
+  40%  { transform: translateX(320%) skewX(-18deg); }
+  100% { transform: translateX(320%) skewX(-18deg); }
+}
+/* En el óvalo del Tricolor, en cada carta del abanico (recortado por ella, escalonado 0,2 s),
+   en cada moneda del montón (escalonado por su posición, `--tie-d`) y en la medalla. */
+.tie-mini.con-brillo .tie-mini-ovalo::after,
+.tie-abanico.con-brillo .playing-card::after,
+.tie-pila.con-brillo .tie-moneda::after,
+.tie-pre-escena.con-brillo .tie-medalla::after {
+  z-index: 2;
+  content: '';
+  position: absolute;
+  inset: -20% auto -20% 0;
+  width: 38%;
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.20) 50%, rgba(255, 255, 255, 0) 100%);
+  transform: translateX(-120%) skewX(-18deg);
+  animation: tie-reflejo 6s ease-in-out infinite;
+  pointer-events: none;
+}
+.tie-abanico.con-brillo .playing-card:nth-child(2)::after { animation-delay: 0.2s; }
+.tie-abanico.con-brillo .playing-card:nth-child(3)::after { animation-delay: 0.4s; }
+.tie-pila.con-brillo .tie-moneda::after { animation-delay: var(--tie-d, 0s); }
+@media (prefers-reduced-motion: reduce) {
+  .tie-mini.con-brillo .tie-mini-ovalo::after,
+  .tie-abanico.con-brillo .playing-card::after,
+  .tie-pila.con-brillo .tie-moneda::after,
+  .tie-pre-escena.con-brillo .tie-medalla::after { animation: none; opacity: 0; }
+}
+
+/* ── Reversos: el abanico de tres cartas boca abajo ─────────────────────────── */
+/* Cada carta es la `PlayingCard` de la mesa: su fondo, filo, radio y sombra son los de la
+   mesa. Aquí SOLO la colocación (alto al 80 %, proporción 1005:1420, el giro). 0,2,0 gana al
+   ancho y al alto de `.playing-card`. `isolation`: la cinta queda siempre encima. */
+.tie-abanico {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  isolation: isolate;
+}
+.tie-abanico .playing-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: auto;
+  height: 80%;
+  aspect-ratio: 1005 / 1420;
+  transform-origin: 50% 100%;
+}
+.tie-abanico .playing-card:nth-child(1) { transform: translate(-50%, -50%) translateX(-40%) rotate(-12deg); }
+.tie-abanico .playing-card:nth-child(2) { transform: translate(-50%, -53%); z-index: 1; }
+.tie-abanico .playing-card:nth-child(3) { transform: translate(-50%, -50%) translateX(40%) rotate(12deg); z-index: 2; }
+.tie-hero .tie-abanico,
+.tie-hero .tie-ava-escena {
+  background: radial-gradient(ellipse 50% 66% at 50% 50%,
+    rgba(var(--gold-brand-rgb), 0.30) 0%, rgba(var(--gold-brand-rgb), 0.10) 58%, rgba(var(--gold-brand-rgb), 0) 80%);
+}
+.tie-hero .tie-abanico { aspect-ratio: 2.3 / 1; }
+/* En la estrella, las cartas al 72 %: la de la derecha guarda aire con la cinta. */
+.tie-hero .tie-abanico .playing-card { height: 72%; }
+
+/* ── Avatares: la cara de la cuadrícula y Carmen en la estrella ─────────────── */
+/* La cara: el disco de la fila de antes (`.tie-ava-mini`, vitrinaAvatar.css) a ~3× (hasta
+   168 px; nunca más ancha que la tarjeta). 0,3,0 gana a su 56 px (0,1,0). */
+.tie-tarjeta .tie-cara.tie-ava-mini {
+  justify-self: center;
+  width: min(100%, 168px);
+  height: auto;
+  aspect-ratio: 1;
+}
+/* Carmen animada: la escena a todo el ancho (16:9, hasta 300 px de alto) y, dentro, el disco
+   de la vitrina (`.tie-ava-grande`) a 102 px (D-9). Si el animado cae, el estático llena la
+   escena. */
+.tie-ava-escena {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 300px;
+}
+.tie-ava-escena .tie-ava-disco.tie-ava-grande {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 102px;
+  height: 102px;
+  transform: translate(-50%, -50%);
+}
+.tie-ava-escena[data-anim="caido"] .tie-ava-disco.tie-ava-grande {
+  width: auto;
+  height: 90%;
+  aspect-ratio: 1;
+}
+
+/* ── Monedas: el montón de Heptacoins ───────────────────────────────────────── */
+/* La escena es contenedor de TAMAÑO: el diámetro `--d` sale de su alto (`cqh`), así el montón
+   de cuatro filas ocupa ≈ 82 % del alto y los chicos crecen fila a fila con el mismo diámetro.
+   Cada moneda es la `ChipToken` en una caja redonda que recorta su reflejo. */
+.tie-pila,
+.tie-pre-escena {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  container-type: size;
+  isolation: isolate;
+}
+.tie-pila { align-items: flex-end; padding-bottom: 6%; box-sizing: border-box; }
+.tie-pila-monton { --d: 32.8cqh; display: flex; flex-direction: column; align-items: center; }
+.tie-pila-fila { display: flex; }
+.tie-pila-fila + .tie-pila-fila { margin-top: calc(var(--d) * -0.5); }
+.tie-pila .tie-moneda {
+  position: relative;
+  display: block;
+  width: var(--d);
+  height: var(--d);
+  border-radius: 50%;
+  overflow: hidden;
+  box-shadow: 0 calc(var(--d) * 0.06) calc(var(--d) * 0.12) rgba(0, 0, 0, 0.5);
+}
+/* El avance de una moneda a la siguiente: 0,72 diámetros (`PASO` en TiendaEscaparate.jsx). */
+.tie-pila .tie-moneda + .tie-moneda { margin-left: calc(var(--d) * -0.28); }
+.tie-pila .tie-moneda .chip-token { display: block; width: 100%; height: 100%; }
+.tie-hero :is(.tie-pila, .tie-pre-escena) {
+  aspect-ratio: 2.3 / 1;
+  background: radial-gradient(ellipse 50% 66% at 50% 50%,
+    rgba(var(--gold-brand-rgb), 0.30) 0%, rgba(var(--gold-brand-rgb), 0.10) 58%, rgba(var(--gold-brand-rgb), 0) 80%);
+}
+
+/* ── Premium: la corona en su medalla ───────────────────────────────────────── */
+/* Un disco de fieltro oscuro con el aro dorado del óvalo (2 px; 3 px en la estrella) y la
+   corona de siempre (`Corona`, corona.css) al 56 %. */
+.tie-pre-escena { align-items: center; }
+.tie-medalla {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 80cqh;
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px solid var(--gold-brand);
+  background: radial-gradient(circle at 50% 38%, rgba(var(--gold-brand-rgb), 0.20) 0%, rgba(0, 0, 0, 0.35) 72%), var(--green-abyss);
+  box-shadow: 0 2cqh 5cqh rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+}
+.tie-hero .tie-medalla { border-width: 3px; }
+.tie-medalla .tie-medalla-corona { width: 56%; height: auto; }
+
+/* ── La tarjeta de videos «GRATIS» (arriba de Monedas) ──────────────────────── */
+/* A todo el ancho y con el borde N1, pero baja: el ▶ de 64 px y dos líneas. Es un <button>:
+   `font: inherit`. */
+.tie-tarjeta.tie-video {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 16px;
+  width: 100%;
+  min-height: 0;
+  padding: 14px 16px;
+  font: inherit;
+  line-height: 1.15;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.tie-tarjeta.tie-video:disabled { cursor: default; }
+.tie-video-play {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  color: var(--green-abyss);
+  background: var(--gold-brand);
+  box-shadow: 0 0 0 0 rgba(var(--gold-brand-rgb), 0.45);
+}
+.tie-video-play svg { width: 46%; height: 46%; margin-left: 6%; }
+/* El pulso: el ▶ late suave (1 → 1,06) con un aro que se abre y se apaga. Sin reflejo. */
+.tie-video.con-pulso .tie-video-play { animation: tie-pulso 2.4s ease-in-out infinite; }
+@keyframes tie-pulso {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(var(--gold-brand-rgb), 0.45); }
+  50%      { transform: scale(1.06); box-shadow: 0 0 0 10px rgba(var(--gold-brand-rgb), 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tie-video.con-pulso .tie-video-play { animation: none; }
+}
+.tie-video-txt { display: grid; gap: 6px; min-width: 0; justify-items: start; }
+.tie-video-premio {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  font-size: clamp(24px, calc(var(--u) * 6.6), 32px);
+  font-weight: 800;
+  line-height: 1;
+  color: var(--gold-brand);
+  white-space: nowrap;
+}
+.tie-video-premio .chip-token { width: 1.1em; height: 1.1em; flex: none; }
+.tie-video-puntos { display: flex; gap: 6px; }
+.tie-video-puntos.is-vacio { visibility: hidden; }
+.tie-punto {
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 1.5px solid var(--gold-brand);
+}
+.tie-punto.is-visto { background: var(--gold-brand); }
+.tie-video-quedan {
+  min-height: 1.2em;
+  font-size: clamp(13px, calc(var(--u) * 3.6), 16px);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+/* Sin videos hoy: lo de la fila apagada de antes, en la tarjeta. */
+.tie-video:disabled .tie-video-play { background: none; color: var(--text-muted); border: 1px solid var(--linea); box-shadow: none; }
+.tie-video:disabled .tie-video-premio { color: var(--text-muted); }
+.tie-video:disabled .tie-video-premio .chip-token { opacity: 0.45; }
+.tie-video:disabled .tie-punto { border-color: var(--text-muted); }
+.tie-video:disabled .tie-punto.is-visto { background: var(--text-muted); }
+
+/* ── El estante: la estrella y la cuadrícula ────────────────────────────────── */
+/* La columna del estante es el contenedor `tie-columna`: la cuadrícula decide por SU ancho
+   (D-8), no por el de la pantalla. La columna de la tarjeta es `minmax(0, 1fr)` (con `auto`
+   un nombre largo empujaba la pieza fuera del centro) y la tarjeta es el contenedor de su
+   letra. */
+.tie-surtido { display: grid; row-gap: calc(var(--u) * 2.6); container: tie-columna / inline-size; }
+.tie-surtido .tie-pie { margin: 0; }
+.tie-surtido .tie-eres { margin: 0; }
+.tie-tarjeta {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  container-type: inline-size;
+  align-content: start;
+  gap: 6px;
+  padding: 8px 8px 6px;
+  border-radius: 14px;
+  border: 1.5px solid var(--tie-oro-n1);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(0, 0, 0, 0.20) 100%), var(--surface-card);
+  overflow: hidden;
+}
+/* N2 · la estrella: dorado intenso con brillo suave. */
+.tie-tarjeta.tie-hero {
+  border: 2px solid var(--gold-brand);
+  box-shadow: 0 0 0 1px rgba(var(--gold-brand-rgb), 0.25), 0 0 18px rgba(var(--gold-brand-rgb), 0.38);
+  padding: 8px 10px 8px;
+}
+.tie-tarjeta .tie-art-abre {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  line-height: 1;
+  text-align: center;
+  cursor: pointer;
+}
+.tie-tarjeta .tie-nombre {
+  font-size: clamp(16px, calc(var(--u) * 4.4), 23px);
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+.tie-tarjeta.tie-hero .tie-nombre { font-size: clamp(19px, calc(var(--u) * 5.4), 28px); }
+/* El nombre de las pequeñas sale del ancho de su tarjeta (`cqi`): «Azul profundo», el más
+   largo, cabe en una línea con ≥ 8 px a cada lado. */
+.tie-rejilla .tie-tarjeta .tie-nombre {
+  font-size: min(26px, calc(100cqi / 7.6));
+  max-width: 100%;
+}
+.tie-hero-pie {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+.tie-txt { display: grid; gap: 2px; min-width: 0; }
+.tie-desc { font-size: clamp(13px, calc(var(--u) * 3.6), 16px); color: var(--text-secondary); line-height: 1.2; }
+/* «Alcanza para…» y el bono al mes en la cuadrícula: bajo el nombre, centrado. Si no cabe en
+   una línea pasa a dos (nunca se corta); la letra baja con la tarjeta hasta 12 px. */
+.tie-rejilla .tie-tarjeta .tie-desc {
+  font-size: clamp(12px, calc(100cqi / 11), 15px);
+  text-wrap: balance;
+  max-width: 100%;
+}
+/* «Eres Premium»: las tarjetas de los planes, atenuadas. */
+.tie-tarjeta.is-tenue { opacity: 0.45; }
+/* Beneficios y prueba gratis, en una tarjeta con borde N1. */
+.tie-tarjeta.tie-beneficios { padding: 12px 14px; }
+.tie-beneficios .tie-benef { margin: 0; }
+.tie-beneficios .tie-nota { color: var(--text-secondary); }
+
+/* La cinta, en la esquina de la estrella. */
+.tie-cinta {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 140px;
+  height: 140px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.tie-cinta > span {
+  position: absolute;
+  top: 34px;
+  right: -48px;
+  width: 204px;
+  padding: 4px 0;
+  transform: rotate(45deg);
+  text-align: center;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-dark);
+  background: linear-gradient(180deg, var(--gold-hover) 0%, var(--gold-brand) 60%, var(--gold-brand-deep) 100%);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+/* «Más monedas al mes» (18 letras) no cabía en la esquina de 140: caja de 170 y cinta de 250. */
+.tie-de-premium .tie-cinta { width: 170px; height: 170px; }
+.tie-de-premium .tie-cinta > span { top: 44px; right: -56px; width: 250px; }
+/* «GRATIS»: el verde de S-a con un poco de luz arriba y la letra en negro (4,58:1 en el tramo
+   más oscuro). */
+.tie-cinta.tie-cinta-gratis > span {
+  color: #000;
+  background: linear-gradient(180deg, #37985f 0%, #2c8552 60%, #2c8552 100%);
+}
+
+/* La cuadrícula: dos columnas; cuatro desde 600 px de columna. */
+.tie-rejilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--u) * 2.6); }
+@container tie-columna (min-width: 600px) {
+  .tie-rejilla { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+/* Pocas tarjetas (Monedas: tres; Premium: dos): cada una del ancho de una columna de la misma
+   regla y la fila incompleta, centrada. */
+.tie-rejilla.es-centrada { display: flex; flex-wrap: wrap; justify-content: center; }
+.tie-rejilla.es-centrada > .tie-tarjeta { flex: 0 0 calc((100% - var(--u) * 2.6) / 2); min-width: 0; }
+@container tie-columna (min-width: 600px) {
+  .tie-rejilla.es-centrada > .tie-tarjeta { flex-basis: calc((100% - var(--u) * 2.6 * 3) / 4); }
+}
+
+/* ── La acción: misma caja en todos los estados ─────────────────────────────── */
+/* La pastilla DISCRETA (L-2): fondo oscuro translúcido, filo de 1,5 px, cifra crema en
+   negrita más pequeña que el nombre (divisor 9 contra el 7,6 del nombre), moneda de la altura
+   de la cifra (`1cap`; 0,75 em donde no exista). Nunca pasa de la caja de contenido de su
+   tarjeta; si no cabe, baja la letra con el ancho de la tarjeta (`cqi`); nunca se recorta.
+   «Usar» y «✓ En uso», en la misma caja. «Te faltan X» va en una línea con su sitio guardado
+   (O1). */
+.tie-accion { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 2px; }
+.tie-accion :is(.tie-boton-precio, .tie-usar, .tie-enuso-marca) {
+  box-sizing: border-box;
+  min-width: min(100%, 6.4em);
+  max-width: 100%;
+  min-height: 2.15em;
+  padding: 0 0.85em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.34em;
+  border-radius: 999px;
+  border-width: 1.5px;
+  border-style: solid;
+  background: rgba(0, 0, 0, 0.42);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: min(15px, calc(100cqi / 9));
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.tie-hero .tie-accion :is(.tie-boton-precio, .tie-usar, .tie-enuso-marca) { font-size: min(17px, calc(100cqi / 9)); }
+.tie-accion .tie-boton-precio { border-color: var(--gold-brand); cursor: pointer; }
+.tie-accion .tie-usar { border-color: rgba(var(--text-primary-rgb), 0.5); cursor: pointer; }
+.tie-accion .tie-usar[disabled] { opacity: 0.5; cursor: default; }
+.tie-accion .tie-enuso-marca { border-color: rgba(127, 224, 160, 0.45); background: rgba(46, 139, 85, 0.16); }
+.tie-accion .tie-check { color: #7fe0a0; }
+.tie-accion .chip-token { flex: none; }
+.tie-accion .tie-boton-precio .chip-token {
+  width: 0.75em;
+  height: 0.75em;
+  width: 1cap;
+  height: 1cap;
+  margin: 0;
+}
+/* INV-07 · la zona de 44: las dos pastillas tocables miden ≈ 32 a la vista; su `::after` la
+   completa hacia abajo, sobre la línea «Te faltan» (texto, no tocable), y 2 px hacia arriba,
+   dentro del hueco de 6 que la separa de la pieza. A lo ancho no sale de su caja de relleno
+   (el borde ya es de la pastilla): así no desborda y nada se lee como cortado. */
+.tie-accion :is(.tie-boton-precio, .tie-usar) { position: relative; }
+.tie-accion :is(.tie-boton-precio, .tie-usar)::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -2px;
+  bottom: min(-2px, calc(100% - 42px));
+}
+.tie-accion .tie-falta {
+  min-height: 1.25em;
+  font-size: min(clamp(12px, calc(var(--u) * 3.4), 14px), calc(100cqi / 9.4));
+  line-height: 1.25;
+  text-align: center;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  visibility: hidden;
+}
+.tie-accion .tie-falta.is-on { visibility: visible; }
+
+/* ── Pantalla baja y teléfono acostado (detrás de las reglas que matizan) ─────── */
+/* Con menos de 700 de alto, la estrella más apaisada, para que la primera fila entre. */
+@media (max-height: 700px) {
+  .tie-hero .tie-mini.vit { aspect-ratio: 2.65 / 1; }
+  .tie-hero .tie-abanico { aspect-ratio: 2.65 / 1; }
+  .tie-hero .tie-ava-escena { aspect-ratio: 2.65 / 1; }
+  .tie-hero :is(.tie-pila, .tie-pre-escena) { aspect-ratio: 2.65 / 1; }
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  .tie-hero .tie-mini.vit { aspect-ratio: 3.4 / 1; }
+  .tie-hero :is(.tie-abanico, .tie-ava-escena) { aspect-ratio: 3.4 / 1; }
+  .tie-hero :is(.tie-pila, .tie-pre-escena) { aspect-ratio: 3.4 / 1; }
+}
