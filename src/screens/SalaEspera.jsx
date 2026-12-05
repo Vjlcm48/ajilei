@@ -17,6 +17,8 @@ import { claveDeError, esMesa } from '../lib/salasApi'
 import { marcar } from '../dev/medirArranque'
 import Avatar from '../components/Avatar'
 import { useAvatarPropio, useAvataresDe } from '../hooks/useAvatares'
+import { NombreConCorona } from '../components/Corona'
+import { usePremiumDe } from '../hooks/usePremium'
 import {
   enlaceDeSala,
   finDe,
@@ -98,6 +100,8 @@ export default function SalaEspera({
   // MES-PvP 7b · la API de los rankings (`App`), la misma de Rankings y de la
   // victoria: con ella la silla ocupada abre el mini-perfil.
   apiRanking = null,
+  // TIE-1b 1b-iii · `premium_de` (`lib/premiumApi`, o el banco del bypass): la corona.
+  apiPremium = null,
   onSalir,
   onLobby,
   onPartida,
@@ -175,6 +179,8 @@ export default function SalaEspera({
   // llamada a `avatares_de` por carga, y otra con los nombres que lleguen después.
   const propio = useAvatarPropio()
   const avatarDe = useAvataresDe(sillas.filter((s) => !s.vacia && !s.esTu).map((s) => s.username))
+  // TIE-1b 1b-iii · la corona (INV-96): `premium_de` con los nombres de las sillas, una vez.
+  const esPremium = usePremiumDe(apiPremium, sillas.filter((s) => !s.vacia).map((s) => s.username))
   const abierta = sala?.tipo === 'abierta'
   const nombreAnfitrion = sillas.find((s) => s.esAnfitrion)?.username ?? '…'
   const reloj = useCronometroSala(api, sala?.expira_en ?? null)
@@ -658,7 +664,9 @@ export default function SalaEspera({
                 <div className="sal-esp-av">
                   {s.vacia ? null : <Avatar avatar={s.esTu ? propio : avatarDe(s.username)} inicial={<span className="sal-esp-ini" aria-hidden="true">{s.inicial}</span>} />}
                 </div>
-                <div className="sal-esp-n">{s.vacia ? t('sal.espera.vacia') : s.username ?? '?'}</div>
+                {!s.vacia && esPremium(s.username)
+                  ? <div className="sal-esp-n con-corona"><NombreConCorona nombre={s.username} /></div>
+                  : <div className="sal-esp-n">{s.vacia ? t('sal.espera.vacia') : s.username ?? '?'}</div>}
                 <div className="sal-esp-tag">
                   {rotuloSilla(s) ? t(rotuloSilla(s)) : ' '}
                 </div>

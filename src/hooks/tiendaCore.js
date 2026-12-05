@@ -10,13 +10,13 @@ import { estadoBase, esHecho, paraPintar } from './avataresCore'
 // servidor y en qué orden van los estantes. `Tienda.jsx` sólo pinta y llama.
 
 // Los cinco estantes de V2-B, en su orden. TIE-1b 1b-i abre «Reversos»; la 1b-ii,
-// «Avatares»; «Premium» sigue en «Pronto» (1b-iii).
+// «Avatares»; la 1b-iii, «Premium» (sus planes dicen «Pronto» hasta PAS-1, el estante no).
 export const ESTANTES = Object.freeze([
   Object.freeze({ id: 'monedas' }),
   Object.freeze({ id: 'tapetes' }),
   Object.freeze({ id: 'reversos' }),
   Object.freeze({ id: 'avatares' }),
-  Object.freeze({ id: 'premium', pronto: true }),
+  Object.freeze({ id: 'premium', pronto: false }),
 ])
 export const ESTANTE_POR_DEFECTO = 'tapetes'
 

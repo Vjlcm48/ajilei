@@ -21,6 +21,7 @@ import { fechaCorta } from '../lib/perfilApi'
 import Avatar from '../components/Avatar'
 import { useAvatarPropio, useAvatares, useHechos } from '../hooks/useAvatares'
 import { celdasPerfil } from '../hooks/avataresCore'
+import { NombreConCorona } from '../components/Corona'
 
 // ── CFG-1 1b · La pantalla de perfil ────────────────────────────────────────
 // Rector: AJILEI_CFG-1_Fase1b_v1.0.md §2.5–§2.6, con lo decidido por Victor
@@ -205,13 +206,17 @@ function ElegirEstado({ estado, guardando, onElegir, t }) {
 }
 
 // ── La cabecera: el círculo, el nombre y el lugar ──────────────────────────
-function Cabecera({ cuenta }) {
+// TIE-1b 1b-iii · `premium` (el `esPremium` de `App`, de `mi_premium()`): la corona junto al
+// nombre, fuera del «…» (INV-96); el nombre cede y la cabecera no crece (Δ = 0, lámina).
+function Cabecera({ cuenta, premium = false }) {
   const propio = useAvatarPropio()
   const lugar = textoLugar(cuenta.pais, cuenta.estado)
   return (
     <section className="pf-cab" data-accion="pf-cab">
       <div className="pf-av pf-av-grande" aria-hidden="true"><Avatar avatar={propio} inicial={inicialDe(cuenta.username)} eager /></div>
-      <b className="pf-nom pf-trunca">{cuenta.username}</b>
+      {premium
+        ? <b className="pf-nom pf-trunca con-corona"><NombreConCorona nombre={cuenta.username} /></b>
+        : <b className="pf-nom pf-trunca">{cuenta.username}</b>}
       <span className="pf-lugar">
         <Bandera pais={cuenta.pais} />
         {lugar ? <span className="pf-trunca">{lugar}</span> : null}
@@ -271,7 +276,7 @@ const TITULO = { inicio: 'perfil.titulo', nombre: 'perfil.titulo', correo: 'perf
 
 const apiCorreo = simulacionCorreo() ?? correoApi
 
-export default function Perfil({ cuenta, billetera, aviso, onAvisoFin, onVolver, onLobby, avatares = null, onEstanteAvatares, onVitrinaAvatar }) {
+export default function Perfil({ cuenta, billetera, aviso, onAvisoFin, onVolver, onLobby, premium = false, avatares = null, onEstanteAvatares, onVitrinaAvatar }) {
   const { t } = useIdioma()
   const [sub, setSub] = useState('inicio')
   // TIE-1b 1b-ii · la cuadrícula del avatar: lo comprado (el canal) y los hechos.
@@ -346,7 +351,7 @@ export default function Perfil({ cuenta, billetera, aviso, onAvisoFin, onVolver,
       raiz={{ 'data-perfil': sub }}
       avisoRef={toast}
     >
-      {!lista && sub !== 'avatar' && <Cabecera cuenta={cuenta} />}
+      {!lista && sub !== 'avatar' && <Cabecera cuenta={cuenta} premium={premium} />}
       {!lista && sub !== 'avatar' && <Filas cuenta={cuenta} correoPropio={cambioCorreo.correo} pendiente={cambioCorreo.pendiente} abrir={abrir} t={t} />}
       {sub === 'avatar' && (
         <section className="pf-sec pf-sec-avatar">

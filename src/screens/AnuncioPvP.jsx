@@ -4,6 +4,7 @@ import { SoundButton } from '../components/SoundButton'
 import { t } from '../config/textos'
 import { reentrar as reentrarPantallaCompleta } from '../lib/pantallaCompletaCore'
 import { textoEnAnuncio } from '../lib/entreManosCore'
+import Corona from '../components/Corona'
 
 // ── MES-PvP L-M 3 · §3 · La pausa de anuncio con su tarjeta ─────────
 // Sellado por Victor (2026-11-04, 2026-11-05 y 2026-11-14): la pausa cae después de las manos 7, 15, 22, 30…
@@ -41,8 +42,10 @@ export function EsperaAnuncio({ game, premiumInicial = false }) {
       <div className="pvp-anu-tarjeta" role="status">
         <p className="pvp-anu-quien">{quien}</p>
         <p className="pvp-anu-frase" data-pvp="anuncio-frase">{t('pvp.anuncio.frase')}</p>
+        {/* TIE-1b 1b-iii · la pastilla gana la corona (Tienda v1.5 §10.1) y sigue abriendo
+            «Premium · Pronto» aquí mismo: sin puerta a la tienda desde la mesa (INV-76, D-3). */}
         <button type="button" className="pvp-anu-quitar" data-accion="quitar-publicidad" onClick={() => setPremium(true)}>
-          {t('pvp.anuncio.quitar')}
+          <Corona className="pvp-anu-corona" />{t('pvp.anuncio.quitar')}
         </button>
         {premium && (
           <div className="pvp-anu-premium" role="dialog" data-pvp="premium">
@@ -52,6 +55,26 @@ export function EsperaAnuncio({ game, premiumInicial = false }) {
             </SoundButton>
           </div>
         )}
+      </div>
+    </div>,
+    raiz,
+  )
+}
+
+// ── TIE-1b 1b-iii · §2.4 · La pausa del Premium ─────────────────────────────
+// Rector: AJILEI_TIE-1b_Fase1b-iii_Premium_v1.0.md §2.4, texto (a) sellado en el STOP-L.
+// Quien es Premium no ve anuncio (árbitro v1.8: `sinAnuncio = premium`): mientras los demás
+// lo ven, la misma caja y el mismo velo que la tarjeta de quien vuelve antes, con la corona
+// y la cuenta del reloj REAL de la pausa (el vencimiento del árbitro, tope 30 s,
+// `esperas.js` PAUSA_ANUNCIO_MS; D-2). Sin «Quitar publicidad»: ya la quitó.
+export function PausaPremium({ segundos }) {
+  const raiz = document.querySelector('.game-table-screen')
+  if (!raiz) return null
+  return createPortal(
+    <div className="pvp-anu-espera" data-pvp="anuncio-espera" data-pvp-premium="">
+      <div className="pvp-anu-tarjeta pvp-anu-pausa-premium" role="status">
+        <Corona className="pvp-anu-pausa-corona" />
+        <p className="pvp-anu-frase" data-pvp="pausa-premium">{t('pvp.pausa.premium',{ n: segundos ?? '–' })}</p>
       </div>
     </div>,
     raiz,

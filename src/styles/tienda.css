@@ -294,3 +294,38 @@
 }
 .tie-ven-btn[disabled] { opacity: 0.55; cursor: default; }
 .tie-ven-si[aria-busy="true"] { opacity: 0.8; }
+
+/* ── TIE-1b 1b-iii · Packs y Premium (Tienda v1.6) ─────────────────────────────
+   Las filas de la lámina 1b-iiiL, selladas en el STOP-L (molde de `.vid-fila`): texto,
+   precio en dólares y el botón «Pronto» con la forma de un chip, en UNA fila en los siete
+   tamaños. Aditiva: clases nuevas; los empates, por especificidad, nunca por orden. */
+.tie-filas { display: grid; }
+.tie-fila {
+  min-height: max(44px, calc(var(--u) * 12));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: calc(var(--u) * 2.4);
+  padding: calc(var(--u) * 1.8) 0;
+  border-top: 1px solid var(--vid-linea, var(--linea));
+}
+.tie-fila-txt { display: grid; gap: 0.1em; min-width: 0; }
+.tie-fila-txt b { font-weight: 500; font-size: calc(var(--u) * 3.6); color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tie-fila-txt small { color: var(--text-secondary); font-size: calc(var(--u) * 2.8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tie-fila-txt .tie-fila-oro { color: var(--gold-brand); font-weight: 500; }
+.tie-fila-usd { white-space: nowrap; font-weight: 600; font-size: calc(var(--u) * 4.4); color: var(--text-primary); }
+.sal-chip.tie-pronto-boton {
+  min-height: 44px; height: auto; padding: 0 calc(var(--u) * 3.6);
+  display: inline-flex; align-items: center; justify-content: center;
+  white-space: nowrap; cursor: default; color: var(--text-muted);
+}
+.tie-fila.is-tenue { opacity: 0.45; }
+.tie-pie,
+.tie-nota { margin: calc(var(--u) * 2) 0 0; font-size: calc(var(--u) * 2.7); line-height: 1.35; color: var(--text-muted); }
+.tie-filas .tie-nota { color: var(--text-secondary); }
+.tie-benef { list-style: none; margin: 0 0 calc(var(--u) * 2); padding: 0; display: grid; gap: calc(var(--u) * 1.2); font-size: calc(var(--u) * 3.2); color: var(--text-primary); }
+.tie-benef li,
+.tie-eres { display: flex; align-items: center; gap: calc(var(--u) * 2); }
+.tie-eres { margin: 0 0 calc(var(--u) * 1.6); font-size: calc(var(--u) * 3.2); font-weight: 600; color: var(--gold-brand); }
+.tie-benef-ico { width: 1.08em; flex: none; }
+.tie-benef-ico.tie-benef-punto { height: 0.4em; width: 0.4em; margin: 0 0.34em; border-radius: 50%; background: var(--gold-brand); }

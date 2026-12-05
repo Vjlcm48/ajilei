@@ -22,6 +22,7 @@ import { ENLACE_PLAY } from '../lib/sumaCore'
 import { iconoSumaMente64 as iconoSumaMente } from '../lib/sumaIconos'
 import Avatar from '../components/Avatar'
 import { useAvatarPropio, useAvataresDe } from '../hooks/useAvatares'
+import CoronaPremium from '../components/Corona'
 
 // ── RNK-1c · La pantalla «Rankings» ─────────────────────────────────────────
 // Rector: AJILEI_RNK-1_Fase1c-i_v1.0.md §2.3. Autoridad visual: la lámina
@@ -84,7 +85,10 @@ sumarTextos('es', TEXTOS_RNK_ES)
 
 // El hueco de la corona Premium (O1): caja reservada e invisible detrás del
 // nombre, para que el día que exista no mueva ninguno. Geometría de la lámina.
-function Corona() {
+// TIE-1b 1b-iii · ya existe: con `premium` de la fila (la RPC, INV-97), la corona llena
+// esa misma caja (INV-96); sin él, la caja sigue reservada e invisible.
+function Corona({ premium = false }) {
+  if (premium) return <CoronaPremium className="rnk-corona" />
   return (
     <svg className="rnk-corona" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75"
       strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
@@ -110,7 +114,7 @@ function Lugar({ pais, estado }) {
   )
 }
 
-function Fila({ puesto, username, cifra, fortunas, yo, pais = null, estado = null, avatar = null, onJugador, t }) {
+function Fila({ puesto, username, cifra, fortunas, yo, pais = null, estado = null, avatar = null, premium = false, onJugador, t }) {
   const podio = puesto <= 3
   return (
     <button
@@ -127,7 +131,7 @@ function Fila({ puesto, username, cifra, fortunas, yo, pais = null, estado = nul
       <span className="rnk-nom">
         <b>{username}</b>
         {yo && <span className="rnk-yo">{t('rnk.tu.yo')}</span>}
-        <Corona />
+        <Corona premium={premium} />
         <Lugar pais={pais} estado={estado} />
       </span>
       <span className="rnk-cifra">
@@ -261,7 +265,7 @@ export default function Rankings({
           </div>
           {mio ? (
             <Fila
-              puesto={mio.puesto} username={usuario} cifra={mio.cifra} fortunas={fortunas} yo
+              puesto={mio.puesto} username={usuario} cifra={mio.cifra} fortunas={fortunas} yo premium={mio.premium === true}
               pais={cuenta?.pais ?? null} estado={cuenta?.estado ?? null} avatar={propio} onJugador={onJugador} t={t}
             />
           ) : banda ? (
@@ -331,6 +335,7 @@ export default function Rankings({
                     pais={f.pais}
                     estado={f.estado}
                     avatar={f.esTu || esTu(f, usuario) ? propio : avatarDe(f.username)}
+                    premium={f.premium === true}
                     onJugador={onJugador}
                     t={t}
                   />

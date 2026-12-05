@@ -28,7 +28,7 @@ import Bautizo from './screens/Bautizo'
 // producción devuelve `null` en su primera línea y desaparece del bundle.
 import { useBilletera } from './hooks/useBilletera'
 import { billeteraApi } from './lib/billeteraApi'
-import { simulacionBilletera, simulacionMesaIA, simulacionConstancia, simulacionVideo, simulacionRanking, simulacionCuenta, simulacionPerfil, simulacionConsulta, simulacionTienda, simulacionAvatares, mesaContraHumanosDev } from './dev/billeteraFalsa'
+import { simulacionBilletera, simulacionMesaIA, simulacionConstancia, simulacionVideo, simulacionRanking, simulacionCuenta, simulacionPerfil, simulacionConsulta, simulacionTienda, simulacionAvatares, simulacionPremium, mesaContraHumanosDev } from './dev/billeteraFalsa'
 import { perfilApi } from './lib/perfilApi'
 import { cuentaApi } from './lib/cuentaApi'
 import { limpiarAparato } from './lib/limpiarAparato'
@@ -42,6 +42,7 @@ import { crearAlmacenReversos } from './hooks/useReversos'
 import { crearControlAvatares } from './lib/controlAvatares'
 import { crearAlmacenAvatares, enchufarAvatares, canalAvatares } from './hooks/useAvatares'
 import { avataresApi } from './lib/avataresApi'
+import { premiumApi } from './lib/premiumApi'
 // ECO-1c · la mesa contra las IAS vive en el servidor: la API, la marca del
 // dispositivo (P-4) y la entrada que siembran los moldes de humano en desarrollo
 // (P-6). PES-1 · el canal de cada mesa llega con `trozos.controlMesa`, al sentarse.
@@ -172,7 +173,9 @@ const SIN_PRECARGA = ['lobby', 'sala-opciones', 'armar-mesa', 'sumamente']
 // Rector RNK-1 1e §0: el video de SumaMente nunca sale para Premium, y Premium
 // hoy no existe. Éste es el ÚNICO sitio de la condición: el día que exista, se
 // lee aquí (de la cuenta) y `decidir` ya sabe qué hacer con ella.
-const esPremium = false
+// TIE-1b 1b-iii · ya existe: `esPremium` es estado de `App` (más abajo), alimentado por
+// `mi_premium()` UNA vez al entrar con sesión (INV-97). Sigue siendo el único sitio de la
+// condición: de aquí la leen `decidir`, el perfil y la tienda.
 
 // `?suma` / `?suma=fin` (sólo en desarrollo): el contador a una entrada del
 // video, al cargar la página. En un build no hace nada.
@@ -390,6 +393,8 @@ function App() {
   // RNK-1c · los rankings, por el MISMO interruptor: el banco imitado del
   // bypass (con sus jugadores sembrados) o la API real.
   const [apiRanking] = useState(() => simulacionRanking() ?? rankingApi)
+  // TIE-1b 1b-iii · `mi_premium` y `premium_de`, por el MISMO interruptor (`?tie=premium`).
+  const [apiPremium] = useState(() => simulacionPremium() ?? premiumApi)
   // CFG-1 1e · Mano actual de pago, por el MISMO interruptor (con los mandos
   // `?cfg=consulta-…` del bypass) o la API real.
   const [apiConsulta] = useState(() => simulacionConsulta() ?? consultaApi)
@@ -607,6 +612,16 @@ function App() {
   // TIE-1 1a · al entrar con sesión, el inventario del servidor (INV-76). Otra
   // cuenta en la misma carga de página relee el suyo.
   useEffect(() => { if (uidCompleto) { tapetes.refrescar(); reversos.refrescar(); avatares.refrescar() } }, [tapetes, reversos, avatares, uidCompleto])
+  // TIE-1b 1b-iii · y si es Premium (`mi_premium()`, una llamada por sesión). Mientras no
+  // contesta, o si falla, no lo es: nada se pinta de más y SumaMente sigue como hoy.
+  const [premiumDeCuenta, setPremiumDeCuenta] = useState({ uid: null, es: false })
+  useEffect(() => {
+    if (!uidCompleto) return undefined
+    let vigente = true
+    apiPremium.miPremium().then((es) => { if (vigente) setPremiumDeCuenta({ uid: uidCompleto, es: es === true }) })
+    return () => { vigente = false }
+  }, [apiPremium, uidCompleto])
+  const esPremium = premiumDeCuenta.uid === uidCompleto && premiumDeCuenta.es
 
   // MED-1a T2 · el latido de sesión, con la condición de `marcar_ingreso` (la
   // cuenta con perfil y billetera). Con el bypass, y con él la simulación, no
@@ -890,7 +905,7 @@ function App() {
     const d = decidir({ n, ultimoDia: dia, hoy: diaChicago(), premium: esPremium })
     sumaContador.escribir({ n: d.n, dia: d.ultimoDia })
     setScreen(d.mostrar ? 'sumamente' : 'rankings')
-  }, [])
+  }, [esPremium])
 
   const levantarse = useCallback((fichas) => {
     const ctl = controlRef.current
@@ -1073,6 +1088,7 @@ function App() {
         billetera={billetera}
         salaInicial={sala}
         apiRanking={apiRanking}
+        apiPremium={apiPremium}
         // Salir devuelve a `SalaOpciones` y no al lobby (§7): quien acaba de
         // dejar una mesa casi siempre quiere otra, y el listado esta ahi.
         onSalir={() => { setSala(null); refrescarSaldo?.(); setScreen('sala-opciones') }}
@@ -1194,6 +1210,7 @@ function App() {
         onAvisoFin={finAviso}
         onVolver={() => setScreen(desdePerfil)}
         onLobby={() => setScreen('lobby')}
+        premium={esPremium}
         avatares={avatares}
         onEstanteAvatares={() => abrirTienda('avatares')}
         onVitrinaAvatar={(base) => abrirTienda('avatares', base)}
@@ -1233,6 +1250,7 @@ function App() {
         control={tapetes}
         reversos={reversos}
         avatares={avatares}
+        premium={esPremium}
         estanteInicial={tienda.estante}
         avatarInicial={tienda.avatar}
         onVolver={() => setScreen(tienda.desde === 'tienda' ? 'lobby' : tienda.desde)}

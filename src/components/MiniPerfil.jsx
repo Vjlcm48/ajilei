@@ -9,6 +9,7 @@ import { textoLugar } from '../lib/lugarCore'
 import heptacoinUrl from '../assets/heptacoin.svg?no-inline'
 import Avatar from './Avatar'
 import { useAvatarPropio } from '../hooks/useAvatares'
+import CoronaPremium from './Corona'
 
 // ── RNK-1c-ii · El mini-perfil ──────────────────────────────────────────────
 // Rector: AJILEI_RNK-1_Fase1c-ii_v1.0.md §2.1. Autoridad visual: la lámina
@@ -151,7 +152,8 @@ export default function MiniPerfil({ username, inicial, avatar = null, propio = 
           <div className="mp-av" aria-hidden="true"><Avatar avatar={propio ? avatarPropio : avatar} inicial={inicial} /></div>
           <div className="mp-nom">
             <b id={idNombre}>{nombre}</b>
-            <Corona />
+            {/* TIE-1b 1b-iii · con `premium` de `mini_perfil` (INV-97), la corona llena la caja (INV-96). */}
+            {estado === 'listo' && respuesta.perfil.premium === true ? <CoronaPremium className="mp-corona" /> : <Corona />}
           </div>
           {/* País y estado: hueco hasta que haya datos. */}
           {estado === 'listo' ? (

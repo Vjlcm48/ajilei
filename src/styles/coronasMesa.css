@@ -1,0 +1,13 @@
+/* ── TIE-1b 1b-iii · La corona en la mesa de personas (INV-96) ────────────────
+   Capa flotante hermana del óvalo y de los paneles (nunca dentro): `position: absolute`
+   dentro de `.game-table-screen`, sin `pointer-events`. Su bloque contenedor no siempre es la
+   mesa: las coronas se colocan medidas contra la propia capa (CoronasMesa.jsx). Aditiva, sin
+   marca de importancia. */
+.coronas-mesa { position: absolute; inset: 0; z-index: 60; pointer-events: none; }
+.coronas-mesa-una { position: absolute; display: block; }
+.coronas-mesa-una > .corona {
+  width: 100%;
+  height: 100%;
+  vertical-align: top;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6));
+}

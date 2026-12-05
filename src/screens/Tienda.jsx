@@ -5,7 +5,7 @@ import '../styles/tienda.css'
 import PantallaChips from '../components/PantallaChips'
 import Vitrina from '../components/Vitrina'
 import ChipToken from '../components/ChipToken'
-import { IconoPlay, IconoBolsa } from '../components/IconosVideo'
+import { IconoPlay } from '../components/IconosVideo'
 import { CAJA } from '../components/zonaAccionCore'
 import { useIdioma } from '../hooks/useIdioma'
 import { useSounds } from '../hooks/useSounds'
@@ -23,6 +23,9 @@ import { TEXTOS_TIE_ES } from '../config/textos.tie.es'
 import VitrinaAvatar, { MiniAvatar, ReciboAvatar } from '../components/VitrinaAvatar'
 import { useAvatares, useHechos } from '../hooks/useAvatares'
 import { PRECIO_ESTATICO, PRECIO_ANIMADO, PRECIO_MEJORA, esAvatarValido } from '../config/avatares'
+import Corona from '../components/Corona'
+import { PACKS, usdTexto } from '../config/packs'
+import { PLANES_PREMIUM, usdAlMes } from '../config/premiumPlanes'
 
 // TIE-1b 1b-i · los textos de la tienda viajan con su trozo (INV-84).
 sumarTextos('es', TEXTOS_TIE_ES)
@@ -101,7 +104,74 @@ function Estantes({ activo, onElegir, onPronto }) {
   )
 }
 
-function EstanteMonedas() {
+// ── TIE-1b 1b-iii · Packs y Premium (Tienda v1.6) ───────────────────────────
+// Rector: AJILEI_TIE-1b_Fase1b-iii_Premium_v1.0.md §2.3, con lo sellado en el STOP-L
+// (rótulo b: la cifra en HC; la prueba gratis tal cual; «Eres Premium»). Nada se vende
+// hasta PAS-1: el botón tiene la forma del de comprar y dice «Pronto» (el aviso de hoy al
+// tocarlo). El pie de impuestos, una vez bajo las filas.
+function Pronto({ onPronto }) {
+  const { t } = useIdioma()
+  return (
+    <button type="button" className="sal-chip tie-pronto-boton" data-accion="tie-pronto" aria-disabled="true" onClick={onPronto}>
+      {t('lob.toast.pronto')}
+    </button>
+  )
+}
+
+function FilasPacks({ onPronto }) {
+  const { t } = useIdioma()
+  return (
+    <div className="tie-filas" data-accion="paquetes">
+      {PACKS.map((p) => (
+        <div key={p.id} className={`tie-fila${p.mejorValor ? ' is-mejor' : ''}`} data-accion="pack" data-pack={p.id}>
+          <span className="tie-fila-txt">
+            <b>{t('sal.armar.entrada.monto', { hc: montoTexto(p.hc) })}</b>
+            {p.mejorValor && <small className="tie-fila-oro">{t('tie.pack.mejor')}</small>}
+          </span>
+          <span className="tie-fila-usd">{usdTexto(p.usd)}</span>
+          <Pronto onPronto={onPronto} />
+        </div>
+      ))}
+      <p className="tie-pie" data-accion="tie-impuestos">{t('tie.impuestos')}</p>
+    </div>
+  )
+}
+
+const BENEFICIOS = ['tie.premium.sin_anuncios', 'tie.premium.bono', 'tie.premium.corona', 'tie.premium.pausa']
+
+// `premium` = el `esPremium` de `App` (`mi_premium()`, INV-97). `mi_premium()` no devuelve el
+// plan: quien ya lo es ve «Eres Premium» encima de las filas y las tres atenuadas.
+function EstantePremium({ premium = false, onPronto }) {
+  const { t } = useIdioma()
+  return (
+    <div className="tie-filas tie-premium" data-accion="tie-premium" data-premium={premium ? 'si' : 'no'}>
+      <ul className="tie-benef">
+        {BENEFICIOS.map((k) => (
+          <li key={k}>
+            {k === 'tie.premium.corona' ? <Corona className="tie-benef-ico" /> : <span className="tie-benef-ico tie-benef-punto" aria-hidden="true" />}
+            <span>{t(k)}</span>
+          </li>
+        ))}
+      </ul>
+      {premium && <p className="tie-eres" data-accion="tie-premium-eres"><Corona className="tie-benef-ico" />{t('tie.premium.eres')}</p>}
+      {PLANES_PREMIUM.map((p) => (
+        <div key={p.meses} className={`tie-fila${premium ? ' is-tenue' : ''}`} data-accion="plan" data-meses={p.meses}>
+          <span className="tie-fila-txt">
+            <b>{t(`tie.premium.plan.${p.meses}`)}</b>
+            <small>{t('tie.premium.al_mes', { precio: usdTexto(usdAlMes(p)) })} · {t('tie.premium.bono_mes', { hc: montoTexto(p.bonoMes) })}</small>
+            <small>{t('tie.premium.total', { hc: montoTexto(p.total) })}</small>
+          </span>
+          <span className="tie-fila-usd">{usdTexto(p.usd)}</span>
+          <Pronto onPronto={onPronto} />
+        </div>
+      ))}
+      <p className="tie-nota" data-accion="tie-prueba">{t('tie.premium.prueba')}</p>
+      <p className="tie-pie" data-accion="tie-impuestos">{t('tie.impuestos')}</p>
+    </div>
+  )
+}
+
+function EstanteMonedas({ onPronto }) {
   const { t } = useIdioma()
   const { play } = useSounds()
   const video = useVideo()
@@ -125,11 +195,8 @@ function EstanteMonedas() {
         </span>
         <span className="vid-fila-premio"><ChipToken size="icon" />{t('video.premio.corto', { hc: montoTexto(video?.premio ?? 0) })}</span>
       </button>
-      <div className="vid-fila vid-fila-off" data-accion="paquetes" aria-disabled="true">
-        <span className="vid-fila-ico"><IconoBolsa /></span>
-        <span className="vid-fila-txt"><b>{t('video.hoja.paquetes')}</b></span>
-        <span className="vid-pastilla">{t('lob.toast.pronto')}</span>
-      </div>
+      {/* TIE-1b 1b-iii · las cuatro filas de packs sustituyen a «Paquetes de monedas · Pronto». */}
+      <FilasPacks onPronto={onPronto} />
     </div>
   )
 }
@@ -360,6 +427,8 @@ export default function Tienda({
   control,
   reversos = null,
   avatares = null,
+  // TIE-1b 1b-iii · el `esPremium` de `App` (`mi_premium()`): «Eres Premium» en su estante.
+  premium = false,
   estanteInicial,
   avatarInicial = null,
   onVolver,
@@ -532,7 +601,8 @@ export default function Tienda({
       {!vista && (
         <Estantes activo={estante} onElegir={(id) => { play('buttonClick'); irAEstante(id) }} onPronto={() => avisoRef.current?.avisar('lob.toast.pronto')} />
       )}
-      {!vista && estante === 'monedas' && <EstanteMonedas />}
+      {!vista && estante === 'monedas' && <EstanteMonedas onPronto={() => avisoRef.current?.avisar('lob.toast.pronto')} />}
+      {!vista && estante === 'premium' && <EstantePremium premium={premium} onPronto={() => avisoRef.current?.avisar('lob.toast.pronto')} />}
       {!vista && estante === 'tapetes' && (
         <ListaTapetes foto={foto} ocupado={ocupado} onAbrir={abrirDe('tapete')} onUsar={usarDe(control)} />
       )}

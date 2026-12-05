@@ -276,12 +276,12 @@ describe('7. TIE-1 1a · tiendaCore', () => {
     expect(teQuedaran(31400, 10000)).toBe(21400)
     expect(teQuedaran(null, 10000)).toBe(0)
     expect(ESTANTES.map((e) => e.id)).toEqual(['monedas', 'tapetes', 'reversos', 'avatares', 'premium'])
-    // TIE-1b 1b-i abre «Reversos» (`testReversos.test.js`) y la 1b-ii «Avatares»
-    // (`testAvatares.test.js`); el último sigue en «Pronto».
-    expect(ESTANTES.filter((e) => e.pronto).map((e) => e.id)).toEqual(['premium'])
+    // TIE-1b 1b-i abre «Reversos» (`testReversos.test.js`), la 1b-ii «Avatares»
+    // (`testAvatares.test.js`) y la 1b-iii «Premium»: ningún estante sigue en «Pronto».
+    expect(ESTANTES.filter((e) => e.pronto).map((e) => e.id)).toEqual([])
     expect(normalizarEstante('monedas')).toBe('monedas')
     expect(normalizarEstante('avatares')).toBe('avatares')
-    expect(normalizarEstante('premium')).toBe('tapetes')
+    expect(normalizarEstante('premium')).toBe('premium')
     expect(normalizarEstante(undefined)).toBe('tapetes')
   })
   it('la fila «Tapetes» del ⚙: lo que está en uso; sin canal, el verde sin tono', () => {

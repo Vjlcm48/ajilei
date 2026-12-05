@@ -17,7 +17,8 @@ import MensajesMesa from './MensajesMesa'
 import NochePastilla from '../components/NochePastilla'
 import { AVISO_RELOJ_S } from '../lib/sorteoMesaCore'
 import RecargaPvP from './RecargaPvP'
-import { AnuncioSimulado, EsperaAnuncio } from './AnuncioPvP'
+import { AnuncioSimulado, EsperaAnuncio, PausaPremium } from './AnuncioPvP'
+import CoronasMesa from '../components/CoronasMesa'
 import { marcar, midiendo } from '../dev/medirArranque'
 
 // ── MES-PvP 3 · La partida entre personas ───────────────────────────────────
@@ -218,8 +219,14 @@ function MesaViva({ sala, partida, cuenta, billetera, tapetes, apiRanking, apiCo
       {escena === 'anuncio' && <AnuncioSimulado game={game} enviar={foto.enviar} />}
       {/* L-M 3 · §3 · quien volvió antes (centrada con velo); §1 · la recarga. */}
       {escena === 'mesa' && game.vencimiento?.clase === CLASE_PAUSA_ANUNCIO && (
-        <EsperaAnuncio game={game} premiumInicial={!!lamina?.premium} />
+        // TIE-1b 1b-iii · §2.4 · la silla propia Premium (del árbitro, INV-97) no ve anuncio:
+        // su pausa. Si no, la tarjeta de hoy (con la corona en «Quitar publicidad»).
+        game.players[0]?.premium === true
+          ? <PausaPremium segundos={tl} />
+          : <EsperaAnuncio game={game} premiumInicial={!!lamina?.premium} />
       )}
+      {/* TIE-1b 1b-iii · §2.2 · la corona de quien es Premium, en capa flotante (INV-96). */}
+      {escena === 'mesa' && <CoronasMesa jugadores={game.players} asiento={0} />}
       {/* v1.3-b · la recarga lee la vista del árbitro real (o la del imitado, con su misma forma). */}
       {escena === 'mesa' && foto.vista?.recarga && (
         <RecargaPvP foto={foto} saldo={billetera?.saldo ?? 0} lamina={lamina} desfase={desfase} alRecargar={billetera?.refrescar ?? null} />
