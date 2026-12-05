@@ -30,7 +30,8 @@
 //            movimiento y el mismo boleto; «Guardando tu premio…» sin ✕ durante
 //            la primera tanda; tras ella, la ✕ y «Salir» abandonan sin contar
 //   video.7  pedir con un boleto vivo: el viejo, anulado (S1)
-//   video.8  el estante Monedas (filas de 44 dentro de la vista) con el nombre
+//   video.8  el estante Monedas (filas de 44 dentro de la vista; TIE-2: la tarjeta del
+//            video, la única fila que queda de la hoja de antes) con el nombre
 //            de 15 «W» y el contador de Retar, en las siete vistas. La forma de
 //            la tienda la mide `diagDSK tienda`. El contador se mide con el nombre corriente: con
 //            el de 15 «W» la barra de las pantallas de salas desborda por su
@@ -140,15 +141,18 @@ const leerMonedas = (page) => page.evaluate(() => {
   const fila = h.querySelector('[data-accion="video-pedir"]')
   return {
     estante: document.querySelector('[data-tienda]')?.dataset.tienda ?? null,
-    video: fila?.querySelector('b')?.textContent?.trim(),
+    // TIE-2 · la fila del video es la tarjeta «GRATIS» del escaparate (el mismo `video-pedir`):
+    // «Ver un video» es su nombre accesible y el premio, su cifra grande. Se traduce.
+    video: fila?.getAttribute('aria-label')?.trim(),
     contador: fila?.querySelector('[data-accion="video-quedan"]')?.textContent?.trim(),
-    premio: fila?.querySelector('.vid-fila-premio')?.textContent?.trim(),
+    premio: fila?.querySelector('.tie-video-premio')?.textContent?.trim(),
     apagada: fila?.disabled === true,
     // TIE-1b 1b-iii · el bloque «Paquetes de monedas · Pronto» pasa a ser las cuatro filas de
     // packs (Tienda v1.6), cada una con su «Pronto»: la referencia se traduce (los paquetes
-    // siguen ahí y siguen sin venderse), no se resella.
-    paquetes: h.querySelectorAll('[data-accion="paquetes"] [data-accion="pack"]').length,
-    pastilla: [...h.querySelectorAll('[data-accion="paquetes"] [data-accion="pack"] [data-accion="tie-pronto"]')].map((x) => x.textContent.trim()).join(),
+    // siguen ahí y siguen sin venderse), no se resella. TIE-2: las filas son tarjetas y su
+    // «Pronto» es la línea bajo la pastilla en dólares.
+    paquetes: h.querySelectorAll('[data-accion="pack"]').length,
+    pastilla: [...h.querySelectorAll('[data-accion="pack"] .tie-pronto-nota')].map((x) => x.textContent.trim()).join(),
   }
 })
 async function irARetar(page) {
@@ -592,13 +596,18 @@ export async function runVideo(browser, { base, baseDev = null, externo = false,
         const pisa = (a, c) => !!(a && c) && a.l < c.r - 0.5 && a.r > c.l + 0.5 && a.t < c.b - 0.5 && a.b > c.t + 0.5
         const de = document.documentElement
         const p = caja(document.querySelector('.lob-pildora'))
-        const filas = [...document.querySelectorAll('[data-accion="tie-monedas"] .vid-fila')].map(caja)
+        // TIE-2 · «las filas» eran las dos de la hoja de antes (el video y «Paquetes»); desde la
+        // 1b-iii los paquetes son tarjetas que mide `diagDSK tienda` (tie.premium, tie.zona), y
+        // esta vara se quedó contando dos `.vid-fila` donde solo había una (el rojo previo,
+        // confirmado sobre 3f2f2b1). Se traduce a lo que mide: la tarjeta del video (el mismo
+        // `video-pedir`), una, ≥ 44 y dentro de la vista.
+        const filas = [...document.querySelectorAll('[data-accion="tie-monedas"] [data-accion="video-pedir"]')].map(caja)
         return {
           vw: de.clientWidth, vh: de.clientHeight,
           estante: caja(document.querySelector('[data-accion="tie-monedas"]')), pildora: p,
           pisaPildora: filas.some((f) => pisa(f, p)),
           filaMin: Math.min(...filas.map((f) => f.h)),
-          filasDentro: filas.length === 2 && filas.every((f) => f.l >= -0.5 && f.r <= de.clientWidth + 0.5 && f.t >= 0 && f.b <= de.clientHeight + 0.5),
+          filasDentro: filas.length === 1 && filas.every((f) => f.l >= -0.5 && f.r <= de.clientWidth + 0.5 && f.t >= 0 && f.b <= de.clientHeight + 0.5),
           desbordaX: de.scrollWidth > de.clientWidth,
           // PES-1 · fuera de un video ya no hay `.vid-raiz`: se mira la pantalla entera.
           corchetes: document.body.innerText.includes('⟦'),

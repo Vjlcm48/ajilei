@@ -188,8 +188,11 @@ export function esTenue(colorCss, alfa) {
  * Los textos del token en la pantalla abierta, medidos. La opacidad de grupo por
  * debajo de 0,9 es un control apagado a propósito: se cuenta aparte, sin piso.
  * Lo de dentro de la vitrina va aparte también: es copia de la mesa (INV-77).
+ * `alfas`: los alfas de la crema que cuentan como tenues (por omisión, el del token
+ * `--text-muted`, 0,65). TIE-2: la tienda suma el de `--text-secondary` (0,72), que es
+ * el tenue del escaparate; el piso no cambia.
  */
-export async function medirAtenuados(page, dpr) {
+export async function medirAtenuados(page, dpr, { alfas = [0.65] } = {}) {
   await asentar(page)
   const textos = await page.evaluate(TEXTOS)
   const v = page.viewportSize()
@@ -198,7 +201,7 @@ export async function medirAtenuados(page, dpr) {
     for (const t of textos) {
       if (t.enVitrina) continue
       if (esTenue(t.color, 0.55)) viejos.push({ txt: t.txt, clase: t.clase })
-      if (!esTenue(t.color, 0.65)) continue
+      if (!alfas.some((a) => esTenue(t.color, a))) continue
       const m = peorFondo(fotos, t)
       const fila = { txt: t.txt, clase: t.clase, ...m }
       if (t.op < 0.9) apagados.push(fila)

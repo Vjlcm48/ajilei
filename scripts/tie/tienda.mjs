@@ -18,7 +18,10 @@
 //   tie.solape    cero solape entre zonas, en las mismas vistas
 //   tie.estantes  los cinco, en su orden, uno con `aria-pressed`; los tres
 //                 últimos «Pronto»; bajo 760 de ancho la fila desplaza y el
-//                 activo está entero a la vista; de 760 en adelante, no desplaza
+//                 activo está entero a la vista; de 760 en adelante, no desplaza.
+//                 TIE-2 (traducida): la barra 3 + 2 del escaparate, en el orden
+//                 monedas · premium · avatares / tapetes · reversos, ninguno en
+//                 «Pronto», y NUNCA desplaza (los cinco enteros en los seis tamaños)
 //   tie.puerta    vitrina ↔ mesa: `body` con `data-tapete`/`data-tapete-tono` y
 //                 una `.vit` con los mismos, los 9 valores (8 tokens del tapete
 //                 en `body` y `.vit`, y `--luz-k` en `.game-table-screen` y en
@@ -91,6 +94,13 @@
 //                 vistas entran en tie.zona y tie.solape (el «Pronto» de cada fila, ≥ 44);
 //                 tie.contraste mide las muestras tenues nuevas (premium y premium-eres,
 //                 con las filas atenuadas contadas aparte, y que estén)
+//   TIE-2 · el escaparate (traducciones, sin bajar umbrales): las filas de packs y planes son
+//                 tarjetas (la estrella primero, con su cinta; luego la cuadrícula): cada
+//                 una con sus partes dentro, sin cortes, su pastilla en dólares y «Pronto»
+//                 debajo; «tie.zona» mide además la pastilla de precio de cada tarjeta
+//                 (`.tie-boton-precio`, ≥ 44 con su `::after`) en lugar del botón «Pronto»;
+//                 en Reversos, la lista va en el orden del escaparate y la nota de la fila
+//                 pasa a ser la cifra de la pastilla
 //   consola       sin errores de página
 //
 // Capturas en `capturas-dsk/tienda/` (regenerables).
@@ -119,6 +129,8 @@ const CELDAS = [
 const ZONA_GEO = 43.5
 const ZONA_EFECTIVA = 43
 const SALDO = 31400
+// TIE-2 · los alfas de la crema que son «tenue» en el escaparate (ver tie.contraste).
+const ESCAPARATE_TENUE = { alfas: [0.65, 0.72] }
 // El botón de compra de un avatar: las cifras salen del catálogo (`config/avatares.js`), que
 // `testAvatares` §2 ata a `precio_articulo` (1b-ii S2: 12.000 · 30.000 · la mejora 18.000).
 const ctaHC = (n) => `Comprar · ${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.')} HC`
@@ -168,10 +180,13 @@ const MEDIR = ({ dentro = null } = {}) => {
     // Lo que el cuerpo desplazable deja fuera, o a medias, no se toca ahí: se
     // toca tras desplazar, y entonces se mide (el criterio de `.sal-desplaza`
     // en `cfg`).
+    // TIE-2 · «a medias» se mide con la zona de 44 (caja + `::after`), no con la caja: la
+    // pastilla del escaparate la completa hacia abajo, y en la última fila a la vista esa
+    // franja cae bajo el borde del cuerpo hasta que se desplaza.
     const cuerpo = el.closest('.sal-cuerpo')
     if (cuerpo && !el.closest('.sal-accion')) {
-      const rc = cuerpo.getBoundingClientRect()
-      if (r.top < rc.top - 0.5 || r.bottom > Math.min(rc.bottom, innerHeight) + 0.5) return false
+      const rc = cuerpo.getBoundingClientRect(), z = zonaGeo(el)
+      if (z.t < rc.top - 0.5 || z.b > Math.min(rc.bottom, innerHeight) + 0.5) return false
     }
     // Un estante que la fila desplazable deja fuera (o a medias) no se toca ahí.
     const fila = el.closest('.tie-estantes')
@@ -190,7 +205,9 @@ const MEDIR = ({ dentro = null } = {}) => {
     ['casa', '[data-accion="casa"]'],
     ['flecha', '[data-accion="volver"]'],
     ['estante', '.tie-estante'],
-    ['video', '.tie-monedas [data-accion="video-pedir"]'],
+    // TIE-2 · la tarjeta de videos (el mismo `video-pedir`) dentro del estante Monedas.
+    ['video', '[data-accion="tie-monedas"] [data-accion="video-pedir"]'],
+    // TIE-2 · «fila» = lo que abre cada tarjeta del escaparate (la pieza y su nombre).
     ['fila', '.tie-art-abre'],
     ['usar', '.tie-usar'],
     ['tono', '.tie-tono'],
@@ -199,8 +216,9 @@ const MEDIR = ({ dentro = null } = {}) => {
     ['cta', '.sal-accion [data-accion="cta"]'],
     ['enlace', '.tie-enlace'],
     ['ventana', '.tie-ven-btn'],
-    // 1b-iii · el «Pronto» de cada fila de packs y de planes (Tienda v1.6).
-    ['pronto', '.tie-pronto-boton'],
+    // 1b-iii · el «Pronto» de cada fila de packs y de planes (Tienda v1.6). TIE-2: la
+    // pastilla de precio de cada tarjeta (en HC, o en dólares con «Pronto» en packs y planes).
+    ['precio', '.tie-boton-precio'],
   ]
   const ts = []
   for (const [n, sel] of TOCABLES) {
@@ -271,21 +289,28 @@ const PUERTA = (TOKENS) => {
 }
 
 // TIE-1b 1b-iii · las filas de packs y de planes, el pie y lo de Premium (Tienda v1.6).
-// `unaFila`: el centro de cada hijo cae dentro de la fila (texto, precio y «Pronto» en una
-// línea); `corte`: un texto que no cabe y sale con «…».
+// TIE-2 · las filas pasan a ser las tarjetas del escaparate (la estrella y la cuadrícula): la
+// referencia se traduce, no se resella. `unaFila` → `dentro`: cada parte de la tarjeta (la
+// pieza, el nombre, la línea, la pastilla y «Pronto») cae dentro de ella; `corte`: un texto
+// que no cabe en su caja; `usd`: la pastilla en dólares; `pronto`: la línea bajo ella; `oro`
+// → `estrella`: la tarjeta grande con su cinta.
 const FILAS_TIE = () => {
-  const cont = document.querySelector('.tie-filas')
-  const filas = [...document.querySelectorAll('.tie-fila')].map((f) => {
-    const r = f.getBoundingClientRect(), mid = r.top + r.height / 2
+  const cont = document.querySelector('[data-accion="tie-monedas"], [data-accion="tie-premium"]')
+  const filas = [...document.querySelectorAll('[data-accion="pack"], [data-accion="plan"]')].map((f) => {
+    const r = f.getBoundingClientRect()
+    const partes = [...f.querySelectorAll('.tie-art-abre > *, .tie-txt > *, .tie-accion > *')]
+    const cortados = [...f.querySelectorAll('.tie-nombre, .tie-desc, .tie-boton-precio, .tie-falta')]
+      .filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => `${x.className} ${x.scrollWidth}>${x.clientWidth}`)
     return {
       accion: f.dataset.accion,
       h: Math.round(r.height * 100) / 100,
-      unaFila: [...f.children].every((c) => { const b = c.getBoundingClientRect(); return Math.abs(b.top + b.height / 2 - mid) < r.height / 2 && b.height <= r.height }),
-      corte: [...f.querySelectorAll('b, small, .tie-fila-usd')].some((x) => x.scrollWidth > x.clientWidth + 1),
+      dentro: partes.length > 0 && partes.every((c) => { const b = c.getBoundingClientRect(); return b.left >= r.left - 0.5 && b.right <= r.right + 0.5 && b.top >= r.top - 0.5 && b.bottom <= r.bottom + 0.5 }),
+      corte: cortados.length > 0,
+      cortados,
       tenue: f.classList.contains('is-tenue') && parseFloat(getComputedStyle(f).opacity) < 0.9,
-      usd: f.querySelector('.tie-fila-usd')?.textContent ?? null,
-      pronto: f.querySelector('[data-accion="tie-pronto"]')?.textContent ?? null,
-      oro: !!f.querySelector('.tie-fila-oro'),
+      usd: f.querySelector('[data-accion="tie-pronto"]')?.textContent ?? null,
+      pronto: f.querySelector('.tie-pronto-nota')?.textContent ?? null,
+      oro: f.classList.contains('tie-hero') && !!f.querySelector('.tie-cinta span')?.textContent,
     }
   })
   return {
@@ -301,17 +326,23 @@ const FILAS_TIE = () => {
     paddle: /paddle/i.test(document.body.textContent),
   }
 }
-const USD_PACKS = PACKS.map((p) => usdTexto(p.usd))
-const USD_PLANES = PLANES_PREMIUM.map((p) => usdTexto(p.usd))
-const filasBien = (f) => f.filas.every((x) => x.unaFila && !x.corte && x.pronto === 'Pronto')
-// Monedas: las cuatro filas de packs en su orden, el «mejor valor» solo en la última, y un pie.
-const monedasBien = (f) => f.estante === 'monedas' && f.contenedor === 'paquetes' && f.filas.length === 4
+// TIE-2 · el orden del escaparate: la estrella (el pack «mejor valor» y el plan más largo) y
+// después la cuadrícula (packs de mayor a menor; planes de menor a mayor). Los dólares, del
+// catálogo, como antes.
+const PACK_ESTRELLA = PACKS.find((p) => p.mejorValor)
+const USD_PACKS = [PACK_ESTRELLA, ...PACKS.filter((p) => p !== PACK_ESTRELLA).sort((a, b) => b.hc - a.hc)].map((p) => usdTexto(p.usd))
+const PLAN_ESTRELLA = PLANES_PREMIUM.reduce((a, b) => (b.meses > a.meses ? b : a))
+const USD_PLANES = [PLAN_ESTRELLA, ...PLANES_PREMIUM.filter((p) => p !== PLAN_ESTRELLA).sort((a, b) => a.meses - b.meses)].map((p) => usdTexto(p.usd))
+const filasBien = (f) => f.filas.every((x) => x.dentro && !x.corte && x.pronto === 'Pronto')
+// Monedas: los cuatro packs en su orden, la estrella (con su cinta) solo en el primero, y un pie.
+const monedasBien = (f) => f.estante === 'monedas' && f.contenedor === 'tie-monedas' && f.filas.length === 4
   && f.filas.every((x) => x.accion === 'pack' && !x.tenue) && f.filas.map((x) => x.usd).join() === USD_PACKS.join()
-  && f.filas.map((x) => x.oro).join() === 'false,false,false,true' && filasBien(f) && f.pies === 1 && !f.paddle
+  && f.filas.map((x) => x.oro).join() === 'true,false,false,false' && filasBien(f) && f.pies === 1 && !f.paddle
 // Premium: cuatro beneficios, tres planes, la prueba y un pie; sin Premium, nada atenuado ni
-// «Eres Premium»; con él, «Eres Premium» con su corona y las tres filas atenuadas.
-const premiumBien = (f, es) => f.estante === 'premium' && f.premium === (es ? 'si' : 'no') && f.beneficios === 4 && f.prueba && f.pies === 1
+// «Eres Premium»; con él, «Eres Premium» con su corona y las tres tarjetas atenuadas.
+const premiumBien = (f, es) => f.estante === 'premium' && f.contenedor === 'tie-premium' && f.premium === (es ? 'si' : 'no') && f.beneficios === 4 && f.prueba && f.pies === 1
   && f.filas.length === 3 && f.filas.every((x) => x.accion === 'plan' && x.tenue === es) && f.filas.map((x) => x.usd).join() === USD_PLANES.join()
+  && f.filas.map((x) => x.oro).join() === 'true,false,false'
   && filasBien(f) && (es ? f.eres === 'Eres Premium' && f.coronaEres : f.eres === null) && !f.paddle
 
 const CIFRA = () => {
@@ -362,9 +393,13 @@ async function abrirReverso(page, id) {
   await esperarQuieta(page)
 }
 // Lo que dice la lista: por id, 'en_uso' · 'usar' · 'comprar', y el texto pequeño.
+// TIE-2 · el estante es el escaparate: cada reverso es una tarjeta (la estrella, el Tricolor)
+// con UNA acción: «✓ En uso», «Usar» o su precio (la pastilla, que abre la vitrina como antes
+// abría «Comprar»). La nota de la fila («Gratis», «Comprado», «3.000 HC») ya no existe: se
+// traduce a la cifra de la pastilla (`precio`, `null` si no la hay).
 const LISTA_REV = () => Object.fromEntries([...document.querySelectorAll('.tie-art-rev')].map((a) => [a.dataset.rev, {
-  estado: a.querySelector('[data-accion="tie-enuso"]') ? 'en_uso' : a.querySelector('[data-accion="tie-usar"]') ? 'usar' : a.querySelector('[data-accion="tie-rev-comprar"]') ? 'comprar' : '?',
-  nota: a.querySelector('.tie-art-txt small')?.textContent.replace(/\s+/g, ' ').trim(),
+  estado: a.querySelector('[data-accion="tie-enuso"]') ? 'en_uso' : a.querySelector('[data-accion="tie-usar"]') ? 'usar' : a.querySelector('[data-accion="tie-precio"]') ? 'comprar' : '?',
+  precio: a.querySelector('[data-accion="tie-precio"]')?.textContent.replace(/\s+/g, ' ').trim() ?? null,
 }]))
 // Las variables de un dorso (`.reverso-svg`) o su <img>; `sel` es el contenedor.
 const DORSO = (sel) => {
@@ -456,9 +491,11 @@ export async function runTienda(browser, { base }) {
       const estrecha = celda.w < 760
       // 1b-iii · Premium abre (`pronto: false`): desde aquí ningún estante está en «Pronto»
       // (la 1b-ii esperaba 'premium'; la referencia se traduce, no se resella).
-      anota('estantes', e && e.ids.join() === 'monedas,tapetes,reversos,avatares,premium'
+      // TIE-2 · la barra 3 + 2 del escaparate: su orden es el de la lámina y NUNCA desplaza
+      // (antes, la fila de pestañas desplazaba bajo 760 de ancho): los cinco, enteros, siempre.
+      anota('estantes', e && e.ids.join() === 'monedas,premium,avatares,tapetes,reversos'
         && e.pronto.length === 0 && e.pulsados === 1 && e.activo === 'monedas'
-        && e.activoEntero && e.desplaza === estrecha, { celda: id, ...e, debeDesplazar: estrecha })
+        && e.activoEntero && e.desplaza === false, { celda: id, ...e, estrecha })
       if (id === '1366x768' || id === '360x640') await foto(page, `a_monedas_${id}`)
       // 1b-iii · tie.premium: las cuatro filas de packs y el pie, y el estante Premium sin
       // serlo (sus zonas de 44 entran en tie.zona y tie.solape).
@@ -746,7 +783,10 @@ export async function runTienda(browser, { base }) {
       await page.addStyleTag({ content: QUIETA_CSS })
       const anotaVista = (vista, m) => anota('contraste', m.n > 0 && m.bajo.length === 0 && m.viejos.length === 0,
         { celda: id, vista, n: m.n, peor: m.peor?.contraste ?? null, fondo: m.peor?.fondo ?? null, texto: m.peor?.txt ?? null, bajo: m.bajo, viejos: m.viejos, ruido: m.ruido })
-      anotaVista('monedas', await medirAtenuados(page, dpr))
+      // TIE-2 · en el escaparate lo tenue es `--text-secondary` (crema 0,72: la línea de la
+      // tarjeta, «Pronto», «Te faltan», la nota de la prueba); se mide junto al 0,65 de
+      // siempre, con el mismo piso. La vitrina sigue con su referencia.
+      anotaVista('monedas', await medirAtenuados(page, dpr, ESCAPARATE_TENUE))
       // TIE-1b 1b-iii · la vista `tapetes` se traduce a `premium`. Lo único tenue que medía
       // Tapetes era el estante «Pronto» (desde la 1b-ii, solo Premium), y Premium ya abre: en
       // los seis tamaños Tapetes dio n = 0. Esa muestra tenue no existe; las nuevas son el
@@ -757,7 +797,7 @@ export async function runTienda(browser, { base }) {
       await page.click('[data-accion="tie-estante-premium"]')
       await page.waitForSelector('[data-tienda="premium"]')
       await alFinal()
-      anotaVista('premium', await medirAtenuados(page, dpr))
+      anotaVista('premium', await medirAtenuados(page, dpr, ESCAPARATE_TENUE))
       // Y siendo Premium: las tres filas atenuadas a propósito (opacidad de grupo 0,45) se
       // cuentan aparte, sin piso (VIS-1); lo demás tenue sigue ≥ 4,5. Tienen que estar.
       await ctx.close()
@@ -766,7 +806,7 @@ export async function runTienda(browser, { base }) {
       await page.click('[data-accion="tie-estante-premium"]')
       await page.waitForSelector('[data-tienda="premium"] [data-premium="si"]')
       await alFinal()
-      const eres = await medirAtenuados(page, dpr)
+      const eres = await medirAtenuados(page, dpr, ESCAPARATE_TENUE)
       anotaVista('premium-eres', eres)
       anota('contraste', eres.apagados > 0, { celda: id, vista: 'premium-eres: las filas atenuadas, aparte', apagados: eres.apagados })
       // La vista del artículo, sin saldo: con el que alcanza no queda texto del
@@ -808,9 +848,10 @@ export async function runTienda(browser, { base }) {
   await caso('vacia', {}, async (page) => {
     const l = await page.evaluate(LISTA_REV)
     await foto(page, 'r3_vacia_1366x768')
-    anota('rev', Object.keys(l).join() === 'oficial,verde,negro,azul,tricolor' && l.oficial.estado === 'en_uso' && l.oficial.nota === 'Gratis'
+    // TIE-2 · el orden del escaparate (la estrella Tricolor y, por precio, el Oficial al final).
+    anota('rev', Object.keys(l).join() === 'tricolor,azul,negro,verde,oficial' && l.oficial.estado === 'en_uso' && l.oficial.precio === null
       && ['verde', 'negro', 'azul', 'tricolor'].every((id) => l[id].estado === 'comprar')
-      && l.verde.nota === '3.000 HC' && l.negro.nota === '5.000 HC' && l.azul.nota === '7.500 HC' && l.tricolor.nota === '25.000 HC', { caso: 'vacia', lista: l })
+      && l.verde.precio === '3.000' && l.negro.precio === '5.000' && l.azul.precio === '7.500' && l.tricolor.precio === '25.000', { caso: 'vacia', lista: l })
   })
   await caso('comprado', { inventario: conRev([{ articulo: 'verde', tono: 'oscuro' }]) }, async (page, banco) => {
     const l = await page.evaluate(LISTA_REV)
@@ -821,7 +862,7 @@ export async function runTienda(browser, { base }) {
     await page.click('.tie-art-rev[data-rev="oficial"] [data-accion="tie-usar"]')
     await page.waitForSelector('.tie-art-rev[data-rev="oficial"] [data-accion="tie-enuso"]', { timeout: 15000 })
     const ninguno = !banco.inventario.some((f) => f.tipo === 'reverso' && f.en_uso)
-    anota('rev', l.oficial.estado === 'en_uso' && l.verde.estado === 'usar' && l.verde.nota === 'Comprado' && enVerde === true
+    anota('rev', l.oficial.estado === 'en_uso' && l.verde.estado === 'usar' && l.verde.precio === null && enVerde === true
       && l2.verde.estado === 'en_uso' && l2.oficial.estado === 'usar' && ninguno && banco.libro.filter((x) => x.tipo === 'compra').length === 0,
     { caso: 'comprado', antes: l, despues: l2, alOficial: ninguno })
   })
