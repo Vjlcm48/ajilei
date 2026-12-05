@@ -29,6 +29,8 @@ manda esto.
   con el nombre que diga la ficha.
 - Tienes dos terminales, `Bash` (Git Bash) y `PowerShell`. Las reglas de este archivo y el
   cerrojo valen igual en las dos.
+- Los archivos se editan solo con `Edit`, `Write` o `MultiEdit`; nunca con scripts, `sed`,
+  `python` ni redirecciones desde la terminal: ese camino no pasa por el cerrojo.
 - La sesión suele correr en modo automático (decisión de Victor). Eso no relaja nada de este
   archivo: un STOP de la ficha es un STOP aunque el modo te empuje a seguir.
 

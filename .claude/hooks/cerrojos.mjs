@@ -74,10 +74,12 @@ if (TERMINALES.has(herramienta)) {
   for (const [patron, motivo] of reglas) if (patron.test(cmd)) bloquear(motivo);
 }
 
-// (3) CSS aditivo estricto: nada de !important en el texto que entra
+// (3) CSS aditivo estricto: nada de !important en el texto que entra. Los comentarios /* … */
+// se quitan antes de buscar: un comentario que diga «sin !important» no es una declaración
+// (rojo falso de la lámina TIE-1b 1b-iiiL; AGE-1f).
 if (EDITORES.has(herramienta) && normaliza(entrada.file_path).endsWith('.css')) {
   const nuevo = [entrada.new_string, entrada.content, ...((entrada.edits ?? []).map((e) => e?.new_string))]
-    .filter(Boolean).join('\n');
+    .filter(Boolean).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
   if (/!\s*important\b/i.test(nuevo)) {
     bloquear('`!important` está prohibido (CSS aditivo estricto). Sube la especificidad lo mínimo, ' +
       'p. ej. `:not(html)`, y nunca dependas del orden de carga.');
