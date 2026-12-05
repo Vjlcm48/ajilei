@@ -292,6 +292,10 @@ export function crearBanco({
     // tabla `avatares_hechos`, que el cliente lee entera.
     avataresAjenos: new Map(), // lower(username) → { username, avatar, tono: 1…4, nivel: 's' | 'a' }
     hechos: [...AVATARES_HECHOS_SQL],
+    // TIE-1b 1b-iii · la tabla `premium`: la fila propia (`hasta` en ms, o ninguna) y quién
+    // de los demás es Premium ahora (lower(username)). La escribe solo el mando del bypass.
+    premiumHasta: null,
+    premiumAjenos: new Set(),
     // TUT-1 T3 · la fila de `premios_guiada` de este correo, o ninguna; y lo que el
     // banco no modela por sí solo: manos cerradas entre personas y el premio del invitado.
     premioGuiada: null,        // { monto, tramo }
@@ -590,6 +594,10 @@ export function crearBanco({
     }
     return { desde, hasta, filas: filas.sort((p, q) => q.cifra - p.cifra || p.fecha - q.fecha || porNombre(p.username, q.username)) }
   }
+  // TIE-1b 1b-iii · `es_premium` por nombre: el propio, `hasta > now()`; los demás, lo sembrado.
+  const esPremiumNombre = (nombre) => (String(nombre).toLowerCase() === usuario.toLowerCase()
+    ? b.premiumHasta !== null && b.premiumHasta > ahora()
+    : b.premiumAjenos.has(String(nombre).toLowerCase()))
   // `ranking_semana_top`: las filas con la MISMA forma que `ranking_top`. Sin
   // sesión no hay (el banco siempre la tiene); `p_atras` negativo → nada.
   const atrasValido = (p) => Number.isInteger(p) && p >= 0
@@ -598,7 +606,7 @@ export function crearBanco({
     const s = filasSemana(p_ranking, p_atras)
     if (!s) return []
     return s.filas.slice(0, 100).map((f, i) => ({
-      puesto: i + 1, username: f.username, cifra: f.cifra, es_tu: f.yo, pais: f.pais, estado: f.estado,
+      puesto: i + 1, username: f.username, cifra: f.cifra, es_tu: f.yo, pais: f.pais, estado: f.estado, premium: esPremiumNombre(f.username),
     }))
   }
   // `ranking_semana_mio`: SIEMPRE una fila, con la ventana; sin fila propia,
@@ -610,8 +618,9 @@ export function crearBanco({
     if (!s) return []
     const i = s.filas.findIndex((f) => f.yo)
     const ventana = { desde: iso(s.desde), hasta: iso(s.hasta) }
-    if (i < 0) return [{ puesto: null, total: null, franja: null, cifra: null, ...ventana }]
-    return [{ puesto: i + 1, total: s.filas.length, franja: franjaSQL(i + 1, s.filas.length), cifra: s.filas[i].cifra, ...ventana }]
+    const premium = esPremiumNombre(usuario)
+    if (i < 0) return [{ puesto: null, total: null, franja: null, cifra: null, ...ventana, premium }]
+    return [{ puesto: i + 1, total: s.filas.length, franja: franjaSQL(i + 1, s.filas.length), cifra: s.filas[i].cifra, ...ventana, premium }]
   }
   for (const j of sembrados) {
     sembrar({
@@ -654,7 +663,7 @@ export function crearBanco({
     const filas = filasRanking(p_ranking)
     if (!filas) return []
     return filas.slice(0, 100).map((f, i) => ({
-      puesto: i + 1, username: f.username, cifra: f.cifra, es_tu: f.yo, pais: f.pais, estado: f.estado,
+      puesto: i + 1, username: f.username, cifra: f.cifra, es_tu: f.yo, pais: f.pais, estado: f.estado, premium: esPremiumNombre(f.username),
     }))
   }
 
@@ -665,7 +674,7 @@ export function crearBanco({
     if (!filas) return []
     const i = filas.findIndex((f) => f.yo)
     if (i < 0) return []
-    return [{ puesto: i + 1, total: filas.length, franja: franjaSQL(i + 1, filas.length), cifra: filas[i].cifra }]
+    return [{ puesto: i + 1, total: filas.length, franja: franjaSQL(i + 1, filas.length), cifra: filas[i].cifra, premium: esPremiumNombre(usuario) }]
   }
 
   // `mini_perfil`: por nombre sin mayúsculas; puesto y puntos nulos sin puntos.
@@ -683,7 +692,29 @@ export function crearBanco({
     }
     const m = lugar('maestros')
     const f = lugar('fortunas')
-    return [{ username: nombre, puesto_maestros: m.puesto, puntos: m.cifra, puesto_fortunas: f.puesto, saldo: f.cifra, pais, estado }]
+    return [{ username: nombre, puesto_maestros: m.puesto, puntos: m.cifra, puesto_fortunas: f.puesto, saldo: f.cifra, pais, estado, premium: esPremiumNombre(nombre) }]
+  }
+
+  // ── TIE-1b 1b-iii · `mi_premium` y `premium_de` ──────────────────────────
+  // `mi_premium`: la fila propia `(hasta, ahora)` o cero filas. `premium_de`: una fila por
+  // nombre distinto (sin mayúsculas), en el orden pedido, con el nombre del perfil (o el
+  // pedido si no hay cuenta) y `premium`; los null se ignoran; más de 200, `limite`.
+  function miPremium() {
+    return b.premiumHasta === null ? [] : [{ hasta: iso(b.premiumHasta), ahora: iso(ahora()) }]
+  }
+  function premiumDe({ p_nombres = null } = {}) {
+    const nombres = Array.isArray(p_nombres) ? p_nombres : []
+    if (nombres.length > TOPE_AVATARES_DE_SQL) throw Object.assign(new Error('limite'), { code: 'P0001' })
+    const vistos = new Set()
+    const filas = []
+    for (const n of nombres) {
+      if (typeof n !== 'string' || vistos.has(n.toLowerCase())) continue
+      vistos.add(n.toLowerCase())
+      const propio = n.toLowerCase() === usuario.toLowerCase()
+      const otro = b.otros.find((o) => o.username.toLowerCase() === n.toLowerCase())
+      filas.push({ username: propio ? usuario : otro?.username ?? n, premium: esPremiumNombre(n) })
+    }
+    return filas
   }
 
   // ── CFG-1 1b · el perfil propio ──────────────────────────────────────────
@@ -1157,6 +1188,8 @@ export function crearBanco({
     elegir_tono: elegirTono,
     mi_inventario: miInventario,
     avatares_de: avataresDe,
+    mi_premium: miPremium,
+    premium_de: premiumDe,
     premio_guiada_estado: premioGuiadaEstado,
     noche_estado: nocheEstado,
     cobrar_guiada: cobrarGuiada,
@@ -1232,6 +1265,11 @@ export function crearBanco({
     // ── TIE-1b 1b-ii · los avatares de los demás y `avatares_hechos` ────────
     /** Mando del bypass y del arnés: el avatar en uso de otros jugadores,
      *  `[{ username, avatar, tono: 't1'…'t4', nivel: 's' | 'a' }]` (reemplaza lo sembrado). */
+    /** TIE-1b 1b-iii · lo que PAS-1 escribirá en `premium`: el propio vigente `ms` más (null = sin fila) y los nombres de los demás que lo son. */
+    sembrarPremium({ propioMs = null, nombres = [] } = {}) {
+      b.premiumHasta = propioMs === null ? null : ahora() + propioMs
+      b.premiumAjenos = new Set(nombres.map((n) => String(n).toLowerCase()))
+    },
     sembrarAvatares(filas) {
       b.avataresAjenos = new Map(filas.map((f) => [String(f.username).toLowerCase(),
         { username: f.username, avatar: f.avatar, tono: Number(String(f.tono).slice(1)), nivel: f.nivel ?? 's' }]))

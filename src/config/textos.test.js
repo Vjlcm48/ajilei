@@ -12,7 +12,7 @@ import {
 import { TEXTOS_ES } from './textos.es.js'
 import { TEXTOS_PVP_ES } from './textos.pvp.es.js'
 import { TEXTOS_TUT_ES } from './textos.tut.es.js'
-import { TEXTOS_TIE_ES } from './textos.tie.es.js'
+import { TEXTOS_TIE_ES, TEXTOS_CORONA_ES } from './textos.tie.es.js'
 import { clavesRecibo } from '../hooks/tiendaCore.js'
 
 // ── IDI-0 · Contrato del diccionario ────────────────────────────────────────
@@ -497,6 +497,29 @@ describe('TIE-1b 1b-i · los textos de la tienda viajan con su trozo (INV-84)', 
       const vars = Object.fromEntries([...crudo.matchAll(/\{([a-z0-9_]+)\}/g)].map(([, n]) => [n, 'X']))
       expect(t(clave, vars), clave).not.toContain('⟦')
     }
+  })
+})
+
+describe('TIE-1b 1b-iii · la corona, los packs y Premium (INV-84)', () => {
+  it('el nombre de la corona viaja con `Corona` (no con la tienda ni en la entrada) y no repite texto', () => {
+    expect(Object.keys(TEXTOS_CORONA_ES)).toEqual(['tie.corona'])
+    const todos = { ...TEXTOS_ES, ...TEXTOS_TIE_ES, ...TEXTOS_PVP_ES }
+    for (const [clave, valor] of Object.entries(TEXTOS_CORONA_ES)) {
+      expect(todos[clave], clave).toBeUndefined()
+      expect(Object.values(todos), clave).not.toContain(valor)
+    }
+  })
+  it('los textos sellados en el STOP-L, al byte', () => {
+    expect(TEXTOS_TIE_ES['tie.pack.mejor']).toBe('Mejor valor · el doble por dólar')
+    expect(TEXTOS_TIE_ES['tie.impuestos']).toBe('Los precios no incluyen impuestos; se calculan en el pago según tu país')
+    expect(['tie.premium.sin_anuncios', 'tie.premium.bono', 'tie.premium.corona', 'tie.premium.pausa'].map((k) => TEXTOS_TIE_ES[k]))
+      .toEqual(['Sin anuncios', 'Bono mensual en HC', 'Corona junto a tu nombre', 'Pausa propia en la mesa de personas'])
+    expect(TEXTOS_TIE_ES['tie.premium.prueba']).toBe('Prueba gratis 3 días, sin tarjeta. Las monedas llegan con el primer pago.')
+    expect(TEXTOS_PVP_ES['pvp.pausa.premium']).toBe('Pausa Premium. Tus compañeros están viendo un anuncio; tú no. La mano sigue en {n} s.')
+  })
+  it('nada de «Paddle»: el cobro será con Stripe (PAS-1)', () => {
+    const todos = { ...TEXTOS_ES, ...TEXTOS_TIE_ES, ...TEXTOS_PVP_ES, ...TEXTOS_CORONA_ES }
+    expect(Object.values(todos).filter((v) => /paddle/i.test(v))).toEqual([])
   })
 })
 

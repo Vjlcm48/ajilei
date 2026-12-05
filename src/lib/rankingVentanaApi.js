@@ -35,13 +35,13 @@ const num = (v) => {
   return Number.isFinite(n) ? n : null
 }
 
-/** Copia de `rankingApi.traducirMio`: `{ puesto, total, franja, cifra }`, o `null` sin `puesto` entero. */
+/** Copia de `rankingApi.traducirMio`: `{ puesto, total, franja, cifra, premium }`, o `null` sin `puesto` entero. */
 export function traducirMioSemana(data) {
   const f = Array.isArray(data) ? data[0] : data
   if (!f || typeof f !== 'object') return null
   const puesto = entero(f.puesto)
   if (puesto === null) return null
-  return { puesto, total: entero(f.total), franja: entero(f.franja), cifra: num(f.cifra) }
+  return { puesto, total: entero(f.total), franja: entero(f.franja), cifra: num(f.cifra), premium: f.premium === true }
 }
 
 /** La ventana de `ranking_semana_mio` → `{ desde, hasta }` en ms, o `null`. */

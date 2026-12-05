@@ -33,7 +33,7 @@ describe('RNK-1c · rankingApi contra el banco imitado', () => {
       expect(r.ok).toBe(true)
       expect(r.filas).toHaveLength(100)
       const delBanco = b.llamar('ranking_top', { p_ranking: ranking })
-      expect(r.filas).toEqual(delBanco.map((f) => ({ puesto: f.puesto, username: f.username, cifra: f.cifra, esTu: f.es_tu, pais: f.pais, estado: f.estado })))
+      expect(r.filas).toEqual(delBanco.map((f) => ({ puesto: f.puesto, username: f.username, cifra: f.cifra, esTu: f.es_tu, pais: f.pais, estado: f.estado, premium: f.premium })))
       expect(r.filas.map((f) => f.puesto)).toEqual(Array.from({ length: 100 }, (_, i) => i + 1))
     }
   })
@@ -42,7 +42,7 @@ describe('RNK-1c · rankingApi contra el banco imitado', () => {
     const b = crearBanco({ usuario: 'test1976' })
     b.sumarPuntos('test1976', 3)
     const r = await crearRankingApi(b).top('maestros')
-    expect(r).toEqual({ ok: true, filas: [{ puesto: 1, username: 'test1976', cifra: 3, esTu: true, pais: null, estado: null }] })
+    expect(r).toEqual({ ok: true, filas: [{ puesto: 1, username: 'test1976', cifra: 3, esTu: true, pais: null, estado: null, premium: false }] })
   })
 
   it('mio: null sin puntos en Maestros; en Fortunas siempre hay fila', async () => {
@@ -56,7 +56,7 @@ describe('RNK-1c · rankingApi contra el banco imitado', () => {
 
   it('mio: puesto, total, franja y cifra tal como los da el banco', async () => {
     const r = await crearRankingApi(bancoDelBypass()).mio('maestros')
-    expect(r).toEqual({ ok: true, mio: { puesto: 7, total: 130, franja: 10, cifra: PUNTOS_DEL_BYPASS } })
+    expect(r).toEqual({ ok: true, mio: { puesto: 7, total: 130, franja: 10, cifra: PUNTOS_DEL_BYPASS, premium: false } })
   })
 
   it('un ranking que no existe se rechaza sin llamar al servidor', async () => {
@@ -93,7 +93,15 @@ describe('RNK-1c · «hay fila» se decide por el contenido', () => {
     expect(traducirFilaTop({ puesto: 1.5, username: 'x', cifra: 1 })).toBe(null)
     expect(traducirFilaTop({ puesto: 1, username: null, cifra: 1 })).toBe(null)
     expect(traducirFilaTop({ puesto: '3', username: 'x', cifra: '48700', es_tu: false }))
-      .toEqual({ puesto: 3, username: 'x', cifra: 48700, esTu: false, pais: null, estado: null })
+      .toEqual({ puesto: 3, username: 'x', cifra: 48700, esTu: false, pais: null, estado: null, premium: false })
+  })
+
+  it('TIE-1b 1b-iii · premium: solo un true de verdad lo es', () => {
+    const fila = (premium) => traducirFilaTop({ puesto: 1, username: 'x', cifra: 1, premium })?.premium
+    expect([true, false, null, undefined, 'true', 1].map(fila)).toEqual([true, false, false, false, false, false])
+    expect(traducirMio([{ puesto: 1, total: 1, franja: 1, cifra: 1, premium: true }]).premium).toBe(true)
+    expect(traducirPerfil([{ username: 'x', premium: true }]).premium).toBe(true)
+    expect(traducirPerfil([{ username: 'x' }]).premium).toBe(false)
   })
 
   it('mio: [] o una fila de nulos = sin fila', () => {
@@ -101,7 +109,7 @@ describe('RNK-1c · «hay fila» se decide por el contenido', () => {
     expect(traducirMio(null)).toBe(null)
     expect(traducirMio([{ puesto: null, total: null, franja: null, cifra: null }])).toBe(null)
     expect(traducirMio([{ puesto: 117, total: 130, franja: 90, cifra: 1 }]))
-      .toEqual({ puesto: 117, total: 130, franja: 90, cifra: 1 })
+      .toEqual({ puesto: 117, total: 130, franja: 90, cifra: 1, premium: false })
   })
 })
 
@@ -151,9 +159,9 @@ describe('RNK-1c-ii · rankingApi.perfil', () => {
     const b = bancoDelBypass()
     const api = crearRankingApi(b)
     const r = await api.perfil('bachaquero_ve')
-    expect(r).toEqual({ ok: true, perfil: { username: 'Bachaquero_VE', puestoMaestros: 1, puntos: 96, puestoFortunas: expect.any(Number), saldo: expect.any(Number), pais: 'VE', estado: null } })
+    expect(r).toEqual({ ok: true, perfil: { username: 'Bachaquero_VE', puestoMaestros: 1, puntos: 96, puestoFortunas: expect.any(Number), saldo: expect.any(Number), pais: 'VE', estado: null, premium: false } })
     expect(JSON.stringify(r)).not.toMatch(UUID)
-    expect(Object.keys(r.perfil).sort()).toEqual(['estado', 'pais', 'puestoFortunas', 'puestoMaestros', 'puntos', 'saldo', 'username'])
+    expect(Object.keys(r.perfil).sort()).toEqual(['estado', 'pais', 'premium', 'puestoFortunas', 'puestoMaestros', 'puntos', 'saldo', 'username'])
   })
 
   it('contra el banco: sin puntos → puesto y puntos de Maestros nulos; la cuenta del bypass en el 7', async () => {
@@ -177,7 +185,7 @@ describe('RNK-1c-ii · rankingApi.perfil', () => {
   it('la fila del servidor con campos de más (uuid, correo) no los deja pasar', () => {
     const p = traducirPerfil([{ username: 'test1976', puesto_maestros: '1', puntos: '3', puesto_fortunas: 1, saldo: '5000',
       id: '0ca90000-0000-4000-8000-00000000ca91', email: 'x@y.z' }])
-    expect(p).toEqual({ username: 'test1976', puestoMaestros: 1, puntos: 3, puestoFortunas: 1, saldo: 5000, pais: null, estado: null })
+    expect(p).toEqual({ username: 'test1976', puestoMaestros: 1, puntos: 3, puestoFortunas: 1, saldo: 5000, pais: null, estado: null, premium: false })
   })
 
   const casos = {

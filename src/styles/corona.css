@@ -1,0 +1,29 @@
+/* ── TIE-1b 1b-iii · La corona Premium (INV-96) ──────────────────────────────
+   Sellada en la lámina 1b-iiiL: oro único y plano, ≈ 0,9 em de alto (24 × 20 → ancho
+   1,08 em). Aditiva: sin marca de importancia y sin mover nada que exista; los empates se
+   ganan por especificidad (dos clases), nunca por el orden de carga. */
+.corona {
+  display: inline-block;
+  height: 0.9em;
+  width: 1.08em;
+  flex: none;
+  vertical-align: -0.08em;
+  fill: #e8b84b;
+}
+
+/* En las cajas que RNK-1 reservó (O1: fila 1em × 1em, mini-perfil 22 × 22), la misma
+   caja, visible: el contorno invisible de hoy se cambia por la corona plana. */
+.corona.rnk-corona { visibility: visible; width: 1em; height: 1em; }
+.corona.mp-corona { visibility: visible; width: 22px; height: 22px; }
+
+/* Perfil y sala de espera: junto al nombre, en línea. El nombre cede con «…» y la corona
+   queda fuera del recorte (`NombreConCorona`): el contenedor `con-corona` pasa a fila. */
+.corona.corona-junto { margin-left: 0.3em; }
+.pf-nom.con-corona,
+.sal-esp-n.con-corona { display: flex; align-items: center; justify-content: center; min-width: 0; }
+.corona-nombre { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* La pausa de anuncio (`AnuncioPvP.jsx`): la pastilla «Quitar publicidad» lleva la corona
+   delante (Tienda v1.5 §10.1) y la tarjeta del Premium, arriba, centrada. */
+.corona.pvp-anu-corona { margin-right: 0.35em; }
+.corona.pvp-anu-pausa-corona { display: block; font-size: 22px; margin: 0 auto 8px; }

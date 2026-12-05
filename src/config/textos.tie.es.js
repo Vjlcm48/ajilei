@@ -103,4 +103,33 @@ export const TEXTOS_TIE_ES = /* @__PURE__ */ Object.freeze({
   'tie.ava.recibo.hechos.2':  'Disfruta desde ya de sus cuatro tonos de piel y de las dos animaciones que ya están listas; las otras dos las recibirás en un máximo de 72 horas.',
   'tie.ava.recibo.hechos.3':  'Disfruta desde ya de sus cuatro tonos de piel y de las tres animaciones que ya están listas; la otra la recibirás en un máximo de 72 horas.',
   'tie.ava.recibo.hechos.4':  'Disfruta desde ya de sus cuatro tonos de piel y de sus cuatro animaciones.',
+  // ── TIE-1b 1b-iii · packs y Premium (sellados en el STOP-L) ─────────────────
+  // El estante Monedas: las cuatro filas de packs con rótulo (b), la cifra en HC
+  // (`config/packs.js`; el «{hc} HC» de la entrada, `sal.armar.entrada.monto`); el grande
+  // lleva la etiqueta en oro. El pie, UNA vez bajo las filas.
+  'tie.pack.mejor':           'Mejor valor · el doble por dólar',
+  'tie.impuestos':            'Los precios no incluyen impuestos; se calculan en el pago según tu país',
+  // El estante Premium: los cuatro beneficios, las tres filas (`config/premiumPlanes.js`),
+  // la prueba gratis (solo su texto: el mecanismo es de PAS-1) y, si ya lo es, «Eres
+  // Premium» (`mi_premium()` no devuelve el plan, así que no hay «Tu plan»).
+  'tie.premium.sin_anuncios': 'Sin anuncios',
+  'tie.premium.bono':         'Bono mensual en HC',
+  'tie.premium.corona':       'Corona junto a tu nombre',
+  'tie.premium.pausa':        'Pausa propia en la mesa de personas',
+  'tie.premium.plan.1':       '1 mes',
+  'tie.premium.plan.6':       '6 meses',
+  'tie.premium.plan.12':      '1 año',
+  'tie.premium.al_mes':       '{precio} al mes',
+  'tie.premium.bono_mes':     '{hc} HC al mes',
+  'tie.premium.total':        '{hc} HC en total',
+  'tie.premium.prueba':       'Prueba gratis 3 días, sin tarjeta. Las monedas llegan con el primer pago.',
+  'tie.premium.eres':         'Eres Premium',
+})
+
+// ── TIE-1b 1b-iii · La corona (`components/Corona.jsx`) ─────────────────────
+// Su nombre accesible. Aparte del diccionario de la tienda porque la corona se pinta en
+// cinco trozos (Rankings, mini-perfil, perfil, sala y la mesa de personas): cada uno lo
+// suma al importar `Corona` (INV-84), y el resto de la tienda no viaja con él.
+export const TEXTOS_CORONA_ES = /* @__PURE__ */ Object.freeze({
+  'tie.corona':               'Jugador Premium',
 })

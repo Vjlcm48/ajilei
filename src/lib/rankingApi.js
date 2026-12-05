@@ -41,22 +41,27 @@ const entero = (v) => {
 // `20261030013000_cfg1b_perfil.sql`). Se copian validados contra las listas
 // (`lugarValido`, INV-74): lo que no está en ellas se lee como «sin lugar».
 
-/** Una fila de `ranking_top` → `{ puesto, username, cifra, esTu, pais, estado }`, o `null`. */
+// TIE-1b 1b-iii · `premium` al final de las cinco RPC de ranking y de `mini_perfil`
+// (migración `tie1b`, B.4): la corona de terceros (INV-97: el cliente no decide quién es
+// Premium, lo lee). Solo un `true` de verdad cuenta; lo demás, `false`.
+const premiumDe = (f) => f.premium === true
+
+/** Una fila de `ranking_top` → `{ puesto, username, cifra, esTu, pais, estado, premium }`, o `null`. */
 export function traducirFilaTop(f) {
   if (!f || typeof f !== 'object' || typeof f.username !== 'string') return null
   const puesto = entero(f.puesto)
   const cifra = num(f.cifra)
   if (puesto === null || cifra === null) return null
-  return { puesto, username: f.username, cifra, esTu: f.es_tu === true, ...lugarValido(f.pais, f.estado) }
+  return { puesto, username: f.username, cifra, esTu: f.es_tu === true, ...lugarValido(f.pais, f.estado), premium: premiumDe(f) }
 }
 
-/** La respuesta de `ranking_mio` → `{ puesto, total, franja, cifra }`, o `null` (sin fila). */
+/** La respuesta de `ranking_mio` → `{ puesto, total, franja, cifra, premium }`, o `null` (sin fila). */
 export function traducirMio(data) {
   const f = Array.isArray(data) ? data[0] : data
   if (!f || typeof f !== 'object') return null
   const puesto = entero(f.puesto)
   if (puesto === null) return null
-  return { puesto, total: entero(f.total), franja: entero(f.franja), cifra: num(f.cifra) }
+  return { puesto, total: entero(f.total), franja: entero(f.franja), cifra: num(f.cifra), premium: premiumDe(f) }
 }
 
 // RNK-1c-ii · el patrón del nombre, el del servidor (CHECK de `profiles` y
@@ -80,6 +85,7 @@ export function traducirPerfil(data) {
     puestoFortunas: entero(f.puesto_fortunas),
     saldo: num(f.saldo),
     ...lugarValido(f.pais, f.estado),
+    premium: premiumDe(f),
   }
 }
 

@@ -772,11 +772,11 @@ describe('RNK-1b · banco imitado · las lecturas del ranking (guion de la 1a)',
       [1, 'rnk_a_verif', 10, true], [2, 'rnk_d_verif', 5, false], [3, 'rnk_b_verif', 5, false], [4, 'rnk_e_verif', 1, false],
     ])
     // CFG-1 1b · con el lugar (`pais`, `estado`): seis columnas, ninguna uuid.
-    for (const f of top) expect(Object.keys(f).sort()).toEqual(['cifra', 'es_tu', 'estado', 'pais', 'puesto', 'username'])
+    for (const f of top) expect(Object.keys(f).sort()).toEqual(['cifra', 'es_tu', 'estado', 'pais', 'premium', 'puesto', 'username'])
   })
 
   it('B13 · ranking_mio maestros de A: puesto 1 de 4, franja 25 %, cifra 10', () => {
-    expect(ll('ranking_mio', { p_ranking: 'maestros' })).toEqual([{ puesto: 1, total: 4, franja: 25, cifra: 10 }])
+    expect(ll('ranking_mio', { p_ranking: 'maestros' })).toEqual([{ puesto: 1, total: 4, franja: 25, cifra: 10, premium: false }])
   })
 
   it('B14 · fortunas: puesto único, franja con la fórmula entera; empate de saldo → fecha', () => {
@@ -785,14 +785,14 @@ describe('RNK-1b · banco imitado · las lecturas del ranking (guion de la 1a)',
     expect(top.map((f) => f.puesto)).toEqual([1, 2, 3, 4, 5])
     // C y D empatan a 2.500 con la misma fecha: decide el nombre (c antes que d).
     expect(top.findIndex((f) => f.username === 'rnk_c_verif')).toBeLessThan(top.findIndex((f) => f.username === 'rnk_d_verif'))
-    expect(mio).toEqual({ puesto: top.find((f) => f.es_tu).puesto, total: 5, franja: franjaSQL(mio.puesto, 5), cifra: b.saldo })
+    expect(mio).toEqual({ puesto: top.find((f) => f.es_tu).puesto, total: 5, franja: franjaSQL(mio.puesto, 5), cifra: b.saldo, premium: false })
     expect([franjaSQL(1, 3), franjaSQL(2, 3), franjaSQL(3, 3), franjaSQL(28, 100), franjaSQL(5, 100), franjaSQL(1, 1)])
       .toEqual([35, 70, 100, 30, 5, 100])
   })
 
   it('B15 · mini_perfil: sin mayúsculas; nadie → cero filas; sin puntos → nulos; nunca un uuid', () => {
     expect(ll('mini_perfil', { p_username: 'RNK_D_VERIF' })).toEqual([
-      { username: 'rnk_d_verif', puesto_maestros: 2, puntos: 5, puesto_fortunas: expect.any(Number), saldo: 2500, pais: null, estado: null },
+      { username: 'rnk_d_verif', puesto_maestros: 2, puntos: 5, puesto_fortunas: expect.any(Number), saldo: 2500, pais: null, estado: null, premium: false },
     ])
     expect(ll('mini_perfil', { p_username: 'nadie' })).toEqual([])
     expect(ll('mini_perfil', { p_username: 'rnk_c_verif' })[0]).toMatchObject({ puesto_maestros: null, puntos: null, saldo: 2500 })
@@ -1334,7 +1334,7 @@ describe('RNK-2 · ranking_semana_top / _mio', () => {
   it('las filas tienen la forma de ranking_top; el empate lo decide quien llegó antes', () => {
     const top = banco().llamar('ranking_semana_top', { p_ranking: 'fortunas' })
     expect(top.map((f) => f.username)).toEqual(['Dos_Dos', 'Uno_Uno'])
-    expect(Object.keys(top[0]).sort()).toEqual(['cifra', 'es_tu', 'estado', 'pais', 'puesto', 'username'])
+    expect(Object.keys(top[0]).sort()).toEqual(['cifra', 'es_tu', 'estado', 'pais', 'premium', 'puesto', 'username'])
     expect(banco().llamar('ranking_semana_top', { p_ranking: 'maestros' }).map((f) => f.cifra)).toEqual([9, 5])
   })
   it('mio: siempre una fila con la ventana; sin fila propia, puesto nulo', () => {
@@ -1392,5 +1392,47 @@ describe('RNK-2 · los sembrados de la semana', () => {
     const empate = s.filter((x) => x.entro === 4800)
     expect(empate.map((x) => x.username).sort()).toEqual(['Pana_Jose', 'Yulimar77'])
     expect(empate.find((x) => x.username === 'Pana_Jose').entroHace).toBeGreaterThan(empate.find((x) => x.username === 'Yulimar77').entroHace)
+  })
+})
+
+// TIE-1b 1b-iii · `mi_premium` y `premium_de` con la forma del SQL (20261204184153), y
+// `premium` al final de las lecturas del ranking (tie1b B.4).
+describe('TIE-1b 1b-iii · banco imitado · Premium', () => {
+  const nuevo = () => {
+    const reloj = { t: Date.parse('2026-12-04T18:00:00Z') }
+    const b = crearBanco({ usuario: 'TieBiii_Yo', ahora: () => reloj.t })
+    b.sembrarJugador({ username: 'Panita_Premium', puntos: 9, saldo: 100 })
+    b.sembrarJugador({ username: 'Otro_Normal', puntos: 4, saldo: 50 })
+    b.sumarPuntos('TieBiii_Yo', 1)
+    return { b, reloj }
+  }
+  it('sin sembrar, nadie: mi_premium cero filas y premium false en todas partes', () => {
+    const { b } = nuevo()
+    expect(b.llamar('mi_premium')).toEqual([])
+    expect(b.llamar('ranking_top', { p_ranking: 'maestros' }).every((f) => f.premium === false)).toBe(true)
+    expect(b.llamar('premium_de', { p_nombres: ['panita_premium', 'tiebiii_yo'] })).toEqual([
+      { username: 'Panita_Premium', premium: false }, { username: 'TieBiii_Yo', premium: false },
+    ])
+  })
+  it('sembrado: el propio vigente hasta que vence; el ajeno, en top, mio, mini_perfil y premium_de', () => {
+    const { b, reloj } = nuevo()
+    b.sembrarPremium({ propioMs: 60_000, nombres: ['Panita_Premium'] })
+    const [m] = b.llamar('mi_premium')
+    expect(Date.parse(m.hasta) - Date.parse(m.ahora)).toBe(60_000)
+    const top = b.llamar('ranking_top', { p_ranking: 'maestros' })
+    expect(top.filter((f) => f.premium).map((f) => f.username).sort()).toEqual(['Panita_Premium', 'TieBiii_Yo'])
+    expect(b.llamar('ranking_mio', { p_ranking: 'maestros' })[0].premium).toBe(true)
+    expect(b.llamar('mini_perfil', { p_username: 'PANITA_PREMIUM' })[0].premium).toBe(true)
+    expect(b.llamar('premium_de', { p_nombres: ['OTRO_NORMAL', null, 'nadie_aqui', 'panita_premium', 'Panita_Premium'] })).toEqual([
+      { username: 'Otro_Normal', premium: false }, { username: 'nadie_aqui', premium: false }, { username: 'Panita_Premium', premium: true },
+    ])
+    reloj.t += 60_000
+    expect(b.llamar('ranking_mio', { p_ranking: 'maestros' })[0].premium).toBe(false)
+    expect(Date.parse(b.llamar('mi_premium')[0].hasta) > Date.parse(b.llamar('mi_premium')[0].ahora)).toBe(false)
+  })
+  it('premium_de: más de 200 nombres → limite, como el SQL', async () => {
+    const { b } = nuevo()
+    const r = await b.rpc('premium_de', { p_nombres: Array.from({ length: 201 }, (_, i) => `nadie_${i}`) })
+    expect(r).toEqual({ data: null, error: { code: 'P0001', message: 'limite' } })
   })
 })

@@ -64,7 +64,7 @@ describe('RNK-2 · conVentana', () => {
     const { b, v } = montar()
     b.sembrarSemana('Yo_Mismo', { puntos: 9, puntosEn: T - 50 })
     const r = await v.mio('maestros', 'semana')
-    expect(r.mio).toEqual({ puesto: 1, total: 2, franja: 50, cifra: 9 })
+    expect(r.mio).toEqual({ puesto: 1, total: 2, franja: 50, cifra: 9, premium: false })
   })
 
   it('la semana vacía: cero filas, y la ventana', async () => {
@@ -98,6 +98,7 @@ describe('RNK-2 · la copia de traducirMio (el trozo no importa de la entrada)',
       [{ puesto: 3, total: 9, franja: 35, cifra: '4800' }], [{ puesto: null, total: null, franja: null, cifra: null }],
       [{ puesto: '2', total: '5', franja: 40, cifra: 1300 }], [{ puesto: 1.5 }], [], null, undefined, { puesto: 7, total: 7, franja: 100, cifra: 1 },
       [{ puesto: 4, total: null, franja: undefined, cifra: 'x' }],
+      [{ puesto: 5, total: 9, franja: 60, cifra: 2, premium: true }], [{ puesto: 5, total: 9, franja: 60, cifra: 2, premium: 'true' }],
     ]
     for (const c of casos) expect(traducirMioSemana(c)).toEqual(traducirMio(c))
   })

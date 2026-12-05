@@ -63,4 +63,6 @@ export const TEXTOS_PVP_ES = {
   'pvp.anuncio.premium':         'Premium · Pronto',
   'pvp.anuncio.uno':             '{nombre} sigue en el anuncio',
   'pvp.anuncio.varios':          '{n} jugadores siguen en el anuncio',
+  // TIE-1b 1b-iii · la pausa vista por el Premium (texto a, STOP-L), con el reloj real.
+  'pvp.pausa.premium':           'Pausa Premium. Tus compañeros están viendo un anuncio; tú no. La mano sigue en {n} s.',
 }
