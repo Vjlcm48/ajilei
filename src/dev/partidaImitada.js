@@ -69,10 +69,20 @@ export const REVERSOS_SEMBRADOS = Object.freeze([
   { reverso: 'tricolor', reversoTono: null },
 ])
 
-function nuevaMesa({ n, asiento, nombres, ahora, saldo = SALDO_LAMINA, ritmo = 'normal', noche = false, reversos = false }) {
+// TIE-1b 1b-iii · `&premium=1` sobre cualquier `?pvp=`: las sillas Premium, como las sembrará
+// la Edge Function (`premium` por silla, congelado al arrancar; árbitro v1.8). La propia y dos
+// rivales (en la de 2, el rival): la corona junto al nombre o bajo él, y la pausa Premium.
+export function asientosPremium(n, yo) {
+  const rivales = Array.from({ length: n }, (_, i) => i).filter((i) => i !== yo)
+  return [yo, ...rivales.slice(0, n === 2 ? 1 : 2)]
+}
+
+function nuevaMesa({ n, asiento, nombres, ahora, saldo = SALDO_LAMINA, ritmo = 'normal', noche = false, reversos = false, premium = false }) {
+  const conCorona = premium ? asientosPremium(n, asiento) : []
   const sillas = Array.from({ length: n }, (_, i) => ({
     asiento: i, uid: `imitado-${i}`, nombre: nombres === 'largo' ? NOMBRE_LARGO : NOMBRES[i],
     ...(reversos ? REVERSOS_SEMBRADOS[i] : {}),
+    ...(conCorona.includes(i) ? { premium: true } : {}),
   }))
   return {
     n,
@@ -675,7 +685,7 @@ export function crearPartidaImitada({
   for (let s = semilla; s < semilla + TOPE_SEMILLAS && !m; s++) {
     rng = mulberry32(s)
     setRng(rng)
-    const intento = nuevaMesa({ n, asiento, nombres, ahora: ahora(), saldo: saldoPropio, ritmo, noche, reversos })
+    const intento = nuevaMesa({ n, asiento, nombres, ahora: ahora(), saldo: saldoPropio, ritmo, noche, reversos, premium: premium === true })
     try {
       ESCENAS[escena].jugar(intento)
       m = intento
@@ -694,7 +704,7 @@ export function crearPartidaImitada({
   if (vivo && deLamina) {
     rng = mulberry32(semillaBuena)
     setRng(rng)
-    m = nuevaMesa({ n, asiento, nombres, ahora: ahora(), saldo: saldoPropio, ritmo, noche, reversos })
+    m = nuevaMesa({ n, asiento, nombres, ahora: ahora(), saldo: saldoPropio, ritmo, noche, reversos, premium: premium === true })
     guionVivo = ESCENAS[escena].guion?.(m) ?? {}
     resetRng()
   }
@@ -705,7 +715,7 @@ export function crearPartidaImitada({
   if (golpe || enPasos) {
     rng = mulberry32(semillaBuena)
     setRng(rng)
-    m = nuevaMesa({ n, asiento, nombres, ahora: ahora(), saldo: saldoPropio, ritmo, noche, reversos })
+    m = nuevaMesa({ n, asiento, nombres, ahora: ahora(), saldo: saldoPropio, ritmo, noche, reversos, premium: premium === true })
     ESCENAS[escena].antes(m)
     resetRng()
   }
@@ -717,7 +727,9 @@ export function crearPartidaImitada({
   // v1.3-b · de la recarga solo quedan los mandos de la lámina: la tarjeta abierta al llegar
   // (`abierta`), el anillo congelado y el saldo de la escena. Todo lo demás es del árbitro.
   const tarjetaAbierta = abierta ?? def.abierta ?? false
-  const premiumAbierta = premium ?? def.premium ?? false
+  // TIE-1b 1b-iii · la tarjeta «Premium · Pronto» abierta la trae solo la escena
+  // (`anuncio-premium`); `premium=1` en la URL ya siembra las sillas Premium (`nuevaMesa`).
+  const premiumAbierta = def.premium ?? false
   if (def.deUnaVez) m.t = m.e.vencimiento.hora - GOLPE_VIVO_MS
   const handLlegada = m.e.motor.handCount
 
@@ -1030,8 +1042,10 @@ export function leerMandoPvP(search = globalThis.location?.search ?? '') {
   // congelada).
   const msj = ['uno', 'todos', 'propio'].includes(q.get('msj')) ? q.get('msj') : null
   const msjMs = Number.isFinite(Number(q.get('msjms'))) && q.has('msjms') ? Number(q.get('msjms')) : 1200
-  // L-M 3 · `abierta=1` (la tarjeta de la recarga), `premium=1` y `saldo=<HC>` (el saldo de la
-  // lámina). Las variantes (`var`) se retiraron con las decisiones de Victor (STOP-L).
+  // L-M 3 · `abierta=1` (la tarjeta de la recarga) y `saldo=<HC>` (el saldo de la lámina). Las
+  // variantes (`var`) se retiraron con las decisiones de Victor (STOP-L).
+  // TIE-1b 1b-iii · `premium=1`: las sillas Premium (antes abría «Premium · Pronto», que
+  // sigue llegando con la escena `anuncio-premium`).
   const uno = (k) => (q.has(k) ? q.get(k) === '1' : null)
   const saldo = q.has('saldo') && Number.isFinite(Number(q.get('saldo'))) ? Number(q.get('saldo')) : null
   // 5a · `lento=<ms>`: la primera vista llega tarde y, mientras, se ve la mesa provisional (la

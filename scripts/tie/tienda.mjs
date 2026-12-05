@@ -35,7 +35,8 @@
 //                 «✓ En uso» / «Usar» / precio; «Usar» y un tono cambian el
 //                 servidor y la vitrina sólo con su «ok»
 //   tie.contraste VIS-1, la gemela de `cfg.contraste`: el texto del token ≥ 4,5
-//                 bajo su tinta en Monedas, Tapetes y la vista del artículo sin saldo
+//                 bajo su tinta en Monedas, Premium (desde la 1b-iii, en lugar de Tapetes,
+//                 cuya única muestra era el estante «Pronto») y la vista del artículo sin saldo
 //                 («No te alcanza», INV-79), y el rótulo de la vitrina a 0,55, igual que el de la mesa (INV-77)
 //   TIE-1b 1b-i · los reversos (el estante abre; quedan «Pronto» avatares y premium):
 //   tie.rev       el estante en siete casos contra el banco imitado: vacia (el oficial
@@ -79,6 +80,17 @@
 //                 vitrina, el recibo y la barra (`data-avatar-caido`).
 //                 Control rojo: TIE_CONTROL=ava-vitrina (el hueco a 150 px);
 //                 TIE_CONTROL=ava-recibo (sin halo)
+//   TIE-1b 1b-iii · packs y Premium (Tienda v1.6; Premium abre, ningún estante en «Pronto»):
+//   tie.premium   en los seis tamaños: Monedas con las cuatro filas de packs (sus dólares
+//                 de `config/packs.js`, el «mejor valor» solo en la última, texto, precio
+//                 y «Pronto» en UNA línea sin cortes) y un solo pie de impuestos; Premium
+//                 sin serlo (cuatro beneficios, los tres planes de `config/premiumPlanes.js`
+//                 sin atenuar, la prueba y un pie, sin «Eres Premium») y siéndolo (el banco
+//                 con la cuenta Premium: «Eres Premium» con su corona y los tres planes
+//                 atenuados); ni rastro de «Paddle». Las zonas y los solapes de las dos
+//                 vistas entran en tie.zona y tie.solape (el «Pronto» de cada fila, ≥ 44);
+//                 tie.contraste mide las muestras tenues nuevas (premium y premium-eres,
+//                 con las filas atenuadas contadas aparte, y que estén)
 //   consola       sin errores de página
 //
 // Capturas en `capturas-dsk/tienda/` (regenerables).
@@ -89,6 +101,8 @@ import { crearBanco } from '../../src/dev/bancoImitado.js'
 import { QUIETA_CSS, esTenue, medirAtenuados } from '../arnes/tinta.mjs'
 import { COLORES_REVERSO } from '../../src/config/reversosColores.js'
 import { PRECIO_ESTATICO, PRECIO_ANIMADO, PRECIO_MEJORA } from '../../src/config/avatares.js'
+import { PACKS, usdTexto } from '../../src/config/packs.js'
+import { PLANES_PREMIUM } from '../../src/config/premiumPlanes.js'
 
 const TIE_CONTROL = process.env.TIE_CONTROL || ''
 // Los 9 casos del reverso (id/tono) en el orden del catálogo.
@@ -185,6 +199,8 @@ const MEDIR = ({ dentro = null } = {}) => {
     ['cta', '.sal-accion [data-accion="cta"]'],
     ['enlace', '.tie-enlace'],
     ['ventana', '.tie-ven-btn'],
+    // 1b-iii · el «Pronto» de cada fila de packs y de planes (Tienda v1.6).
+    ['pronto', '.tie-pronto-boton'],
   ]
   const ts = []
   for (const [n, sel] of TOCABLES) {
@@ -254,6 +270,50 @@ const PUERTA = (TOKENS) => {
   return filas
 }
 
+// TIE-1b 1b-iii · las filas de packs y de planes, el pie y lo de Premium (Tienda v1.6).
+// `unaFila`: el centro de cada hijo cae dentro de la fila (texto, precio y «Pronto» en una
+// línea); `corte`: un texto que no cabe y sale con «…».
+const FILAS_TIE = () => {
+  const cont = document.querySelector('.tie-filas')
+  const filas = [...document.querySelectorAll('.tie-fila')].map((f) => {
+    const r = f.getBoundingClientRect(), mid = r.top + r.height / 2
+    return {
+      accion: f.dataset.accion,
+      h: Math.round(r.height * 100) / 100,
+      unaFila: [...f.children].every((c) => { const b = c.getBoundingClientRect(); return Math.abs(b.top + b.height / 2 - mid) < r.height / 2 && b.height <= r.height }),
+      corte: [...f.querySelectorAll('b, small, .tie-fila-usd')].some((x) => x.scrollWidth > x.clientWidth + 1),
+      tenue: f.classList.contains('is-tenue') && parseFloat(getComputedStyle(f).opacity) < 0.9,
+      usd: f.querySelector('.tie-fila-usd')?.textContent ?? null,
+      pronto: f.querySelector('[data-accion="tie-pronto"]')?.textContent ?? null,
+      oro: !!f.querySelector('.tie-fila-oro'),
+    }
+  })
+  return {
+    estante: document.querySelector('[data-tienda]')?.dataset.tienda ?? null,
+    contenedor: cont?.dataset.accion ?? null,
+    premium: document.querySelector('[data-accion="tie-premium"]')?.dataset.premium ?? null,
+    filas,
+    pies: document.querySelectorAll('[data-accion="tie-impuestos"]').length,
+    beneficios: document.querySelectorAll('.tie-benef li').length,
+    prueba: !!document.querySelector('[data-accion="tie-prueba"]'),
+    eres: document.querySelector('[data-accion="tie-premium-eres"]')?.textContent ?? null,
+    coronaEres: !!document.querySelector('[data-accion="tie-premium-eres"] svg.corona'),
+    paddle: /paddle/i.test(document.body.textContent),
+  }
+}
+const USD_PACKS = PACKS.map((p) => usdTexto(p.usd))
+const USD_PLANES = PLANES_PREMIUM.map((p) => usdTexto(p.usd))
+const filasBien = (f) => f.filas.every((x) => x.unaFila && !x.corte && x.pronto === 'Pronto')
+// Monedas: las cuatro filas de packs en su orden, el «mejor valor» solo en la última, y un pie.
+const monedasBien = (f) => f.estante === 'monedas' && f.contenedor === 'paquetes' && f.filas.length === 4
+  && f.filas.every((x) => x.accion === 'pack' && !x.tenue) && f.filas.map((x) => x.usd).join() === USD_PACKS.join()
+  && f.filas.map((x) => x.oro).join() === 'false,false,false,true' && filasBien(f) && f.pies === 1 && !f.paddle
+// Premium: cuatro beneficios, tres planes, la prueba y un pie; sin Premium, nada atenuado ni
+// «Eres Premium»; con él, «Eres Premium» con su corona y las tres filas atenuadas.
+const premiumBien = (f, es) => f.estante === 'premium' && f.premium === (es ? 'si' : 'no') && f.beneficios === 4 && f.prueba && f.pies === 1
+  && f.filas.length === 3 && f.filas.every((x) => x.accion === 'plan' && x.tenue === es) && f.filas.map((x) => x.usd).join() === USD_PLANES.join()
+  && filasBien(f) && (es ? f.eres === 'Eres Premium' && f.coronaEres : f.eres === null) && !f.paddle
+
 const CIFRA = () => {
   const pil = document.querySelector('.lob-pildora')
   const num = pil?.querySelector('.bd-num')
@@ -262,9 +322,11 @@ const CIFRA = () => {
 
 // `ruido`: lo que el propio arnés provoca en la consola (el 503 de un corte) y
 // no es un error de la página.
-async function abrirTienda(browser, base, celda, errores, { saldo = SALDO, inventario = null, hechos = [], billetera = {}, ruido = null, ojito = false } = {}) {
+async function abrirTienda(browser, base, celda, errores, { saldo = SALDO, inventario = null, hechos = [], billetera = {}, ruido = null, ojito = false, premium = null } = {}) {
   const banco = crearBanco({ usuario: PERFIL_CAP.username, saldo })
   if (inventario) banco.sembrarInventario(inventario)
+  // 1b-iii · la cuenta Premium, como la alta del SQL Editor (`mi_premium` la lee del banco).
+  if (premium) banco.sembrarPremium(premium)
   // 1b-ii A3 · los animados hechos de más (`<base>_<tono>`), como el INSERT del SQL Editor.
   for (const h of hechos) banco.marcarHecho(...h.split('_'))
   const conBanco = { banco, ...billetera }
@@ -375,7 +437,7 @@ export async function runTienda(browser, { base }) {
   mkdirSync(OUT, { recursive: true })
   const errores = []
   const celdas = []
-  const puertas = { zona: [], solape: [], estantes: [], puerta: [], ventana: [], falta: [], ojito: [], inventario: [], contraste: [], rev: [], 'rev-vitrina': [], ava: [] }
+  const puertas = { zona: [], solape: [], estantes: [], puerta: [], ventana: [], falta: [], ojito: [], inventario: [], contraste: [], rev: [], 'rev-vitrina': [], ava: [], premium: [] }
   const anota = (p, ok, detalle) => { puertas[p].push({ ok: ok === true, ...detalle }); return ok === true }
   const foto = (page, nombre) => page.screenshot({ path: `${OUT}/${nombre}.png` })
 
@@ -392,10 +454,23 @@ export async function runTienda(browser, { base }) {
       anotaZonas(anota, id, 'monedas', c.vistas.monedas)
       const e = await page.evaluate(ESTANTES)
       const estrecha = celda.w < 760
+      // 1b-iii · Premium abre (`pronto: false`): desde aquí ningún estante está en «Pronto»
+      // (la 1b-ii esperaba 'premium'; la referencia se traduce, no se resella).
       anota('estantes', e && e.ids.join() === 'monedas,tapetes,reversos,avatares,premium'
-        && e.pronto.join() === 'premium' && e.pulsados === 1 && e.activo === 'monedas'
+        && e.pronto.length === 0 && e.pulsados === 1 && e.activo === 'monedas'
         && e.activoEntero && e.desplaza === estrecha, { celda: id, ...e, debeDesplazar: estrecha })
       if (id === '1366x768' || id === '360x640') await foto(page, `a_monedas_${id}`)
+      // 1b-iii · tie.premium: las cuatro filas de packs y el pie, y el estante Premium sin
+      // serlo (sus zonas de 44 entran en tie.zona y tie.solape).
+      const fm = await page.evaluate(FILAS_TIE)
+      anota('premium', monedasBien(fm), { celda: id, vista: 'monedas', ...fm })
+      await irEstante(page, 'premium')
+      c.vistas.premium = await page.evaluate(MEDIR)
+      anotaZonas(anota, id, 'premium', c.vistas.premium)
+      const fp = await page.evaluate(FILAS_TIE)
+      anota('premium', premiumBien(fp, false), { celda: id, vista: 'premium', ...fp })
+      await foto(page, `p1_premium_${id}`)
+      await irEstante(page, 'monedas')
 
       await irEstante(page, 'tapetes')
       c.vistas.tapetes = await page.evaluate(MEDIR)
@@ -464,6 +539,28 @@ export async function runTienda(browser, { base }) {
       { celda: id, caso: 'vitrina', lado, lista, estatico: est, animado: ani })
     } catch (err) {
       anota('zona', false, { celda: id, error: String(err?.message ?? err).split('\n')[0] })
+    } finally {
+      await ctx?.close().catch(() => {})
+    }
+  }
+
+  // ── 1b · TIE-1b 1b-iii · el estante Premium siendo Premium ───────────────
+  // El banco dice Premium de la cuenta (7 días, como la alta del SQL Editor): «Eres Premium»
+  // con su corona y los tres planes atenuados, en los seis tamaños, con sus zonas de 44.
+  for (const celda of CELDAS) {
+    const id = `${celda.w}x${celda.h}`
+    let ctx = null
+    try {
+      let page
+      ;({ ctx, page } = await abrirTienda(browser, base, celda, errores, { premium: { propioMs: 7 * 86_400_000 } }))
+      await irEstante(page, 'premium')
+      const m = await page.evaluate(MEDIR)
+      anotaZonas(anota, id, 'premium-eres', m)
+      const fp = await page.evaluate(FILAS_TIE)
+      anota('premium', premiumBien(fp, true), { celda: id, vista: 'premium-eres', ...fp })
+      await foto(page, `p2_premium_eres_${id}`)
+    } catch (err) {
+      anota('premium', false, { celda: id, vista: 'premium-eres', error: String(err?.message ?? err).split('\n')[0] })
     } finally {
       await ctx?.close().catch(() => {})
     }
@@ -650,13 +747,28 @@ export async function runTienda(browser, { base }) {
       const anotaVista = (vista, m) => anota('contraste', m.n > 0 && m.bajo.length === 0 && m.viejos.length === 0,
         { celda: id, vista, n: m.n, peor: m.peor?.contraste ?? null, fondo: m.peor?.fondo ?? null, texto: m.peor?.txt ?? null, bajo: m.bajo, viejos: m.viejos, ruido: m.ruido })
       anotaVista('monedas', await medirAtenuados(page, dpr))
-      await page.click('[data-accion="tie-estante-tapetes"]')
-      await page.waitForSelector('[data-tienda="tapetes"]')
-      // TIE-1b 1b-ii · el texto tenue de esta vista es el del estante «Pronto»; con «Avatares»
-      // abierto solo queda Premium, que en teléfono la fila deja a la derecha: se desplaza
-      // hasta el final para medirlo (sin eso, nada que medir, y no medir es rojo).
-      await page.evaluate(() => { const f = document.querySelector('.tie-estantes'); if (f) f.scrollLeft = f.scrollWidth })
-      anotaVista('tapetes', await medirAtenuados(page, dpr))
+      // TIE-1b 1b-iii · la vista `tapetes` se traduce a `premium`. Lo único tenue que medía
+      // Tapetes era el estante «Pronto» (desde la 1b-ii, solo Premium), y Premium ya abre: en
+      // los seis tamaños Tapetes dio n = 0. Esa muestra tenue no existe; las nuevas son el
+      // «Pronto» de cada fila, el pie de impuestos y la nota de la prueba, en el estante
+      // Premium (≥ 4,5 bajo su tinta). Se mide con el cuerpo al final, donde están el pie y
+      // la nota (en 915×412 quedan bajo el pliegue).
+      const alFinal = () => page.evaluate(() => { const c = document.querySelector('.sal-cuerpo'); if (c) c.scrollTop = c.scrollHeight })
+      await page.click('[data-accion="tie-estante-premium"]')
+      await page.waitForSelector('[data-tienda="premium"]')
+      await alFinal()
+      anotaVista('premium', await medirAtenuados(page, dpr))
+      // Y siendo Premium: las tres filas atenuadas a propósito (opacidad de grupo 0,45) se
+      // cuentan aparte, sin piso (VIS-1); lo demás tenue sigue ≥ 4,5. Tienen que estar.
+      await ctx.close()
+      ;({ ctx, page } = await abrirTienda(browser, base, celda, errores, { premium: { propioMs: 7 * 86_400_000 } }))
+      await page.addStyleTag({ content: QUIETA_CSS })
+      await page.click('[data-accion="tie-estante-premium"]')
+      await page.waitForSelector('[data-tienda="premium"] [data-premium="si"]')
+      await alFinal()
+      const eres = await medirAtenuados(page, dpr)
+      anotaVista('premium-eres', eres)
+      anota('contraste', eres.apagados > 0, { celda: id, vista: 'premium-eres: las filas atenuadas, aparte', apagados: eres.apagados })
       // La vista del artículo, sin saldo: con el que alcanza no queda texto del
       // token fuera de `.vit`, y una celda sin medir es roja. El que se mide es
       // «No te alcanza», que nadie más vigila.

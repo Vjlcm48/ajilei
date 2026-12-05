@@ -144,8 +144,11 @@ const leerMonedas = (page) => page.evaluate(() => {
     contador: fila?.querySelector('[data-accion="video-quedan"]')?.textContent?.trim(),
     premio: fila?.querySelector('.vid-fila-premio')?.textContent?.trim(),
     apagada: fila?.disabled === true,
-    paquetes: h.querySelector('[data-accion="paquetes"] b')?.textContent?.trim(),
-    pastilla: h.querySelector('[data-accion="paquetes"] .vid-pastilla')?.textContent?.trim(),
+    // TIE-1b 1b-iii · el bloque «Paquetes de monedas · Pronto» pasa a ser las cuatro filas de
+    // packs (Tienda v1.6), cada una con su «Pronto»: la referencia se traduce (los paquetes
+    // siguen ahí y siguen sin venderse), no se resella.
+    paquetes: h.querySelectorAll('[data-accion="paquetes"] [data-accion="pack"]').length,
+    pastilla: [...h.querySelectorAll('[data-accion="paquetes"] [data-accion="pack"] [data-accion="tie-pronto"]')].map((x) => x.textContent.trim()).join(),
   }
 })
 async function irARetar(page) {
@@ -341,7 +344,7 @@ export async function runVideo(browser, { base, baseDev = null, externo = false,
         ok: mas.aria === 'Conseguir monedas' && mas.popup === null
           && hoja.estante === 'monedas' && hoja.video === 'Ver un video' && hoja.contador === 'Te quedan 8 de 8 hoy'
           && hoja.premio === `+${montoTexto(PREMIO)} HC` && !hoja.apagada
-          && hoja.paquetes === 'Paquetes de monedas' && hoja.pastilla === 'Pronto'
+          && hoja.paquetes === 4 && hoja.pastilla === 'Pronto,Pronto,Pronto,Pronto'
           && sigueEnMonedas && !fila.toast
           && cel.premio === `+${montoTexto(PREMIO)} HC` && cel.contador === 'Te quedan 7 de 8 hoy'
           && b.banco.saldo === 3000 && movs(b.banco).length === 1 && !fila.baja && fila.primera === 2500 && fila.ultima === 3000

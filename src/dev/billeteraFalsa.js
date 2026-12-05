@@ -49,6 +49,7 @@ import { crearPerfilApi } from '../lib/perfilApi'
 import { crearConsultaApi } from '../lib/consultaApi'
 import { crearTiendaApi } from '../lib/tiendaApi'
 import { crearAvataresApi } from '../lib/avataresApi'
+import { crearPremiumApi } from '../lib/premiumApi'
 import { fijarFuenteAnimados } from '../lib/avatarUrl'
 import { saldoOculto } from '../lib/saldoOculto'
 import { crearBanco, VIDEO_MINIMO_S_SQL, diaChicagoSQL, sumarDias } from './bancoImitado'
@@ -103,6 +104,8 @@ export function bancoDelBypass() {
     banco.sumarPuntos('DevLocal', PUNTOS_DEL_BYPASS)
     // RNK-2 · …y la semana: el empate real a 4.800, gente sin fila, y DevLocal dentro.
     sembrarSemanaDelBypass(banco)
+    // TIE-1b 1b-iii · `?tie=premium`: la tabla `premium` sembrada (sin mando, vacía).
+    if (mandoTie() === 'premium') premiumDelBypass(banco)
     // El arnés lo alcanza por aquí (C6, envejecer una mesa) sin ruta propia.
     if (typeof window !== 'undefined') window.__ajileiBancoImitado = { marca: MARCA_BILLETERA_FALSA, banco }
   }
@@ -383,6 +386,10 @@ export function mesaContraHumanosDev() {
 //   ava-recibo-mejora-0  → Jennifer estática t1 EN USO: mejorarla (ningún tono hecho)
 //   ava-recibo-mejora-n  → Carmen estática t1 EN USO, t1 y t2 hechos: mejorarla
 //   ava-recibo-mejora-4  → Carmen estática t1 EN USO, los cuatro hechos: mejorarla
+// TIE-1b 1b-iii:
+//   ?tie=premium      → la cuenta Premium 7 días («Eres Premium», la corona en Rankings, el
+//                       perfil y la sala) y Premium los sembrados de `premiumDelSembrado` y
+//                       las dos invitadas de la sala; 31.400
 // Sin mando, el banco recién nacido (5.000, nada comprado). Cada llamada tarda
 // `TIENDA_TARDA_MS`, para que «Comprando…» se vea.
 export const TIE_PARAM = 'tie'
@@ -470,6 +477,28 @@ function avataresDelBypass(b) {
     { username: 'Cocuy_Pecayero', avatar: 'm05', tono: 't3', nivel: 's' },
     { username: 'Tigrito_21', avatar: 'm06', tono: 't4', nivel: 's' },
   ])
+}
+
+// ── TIE-1b 1b-iii · `?tie=premium` ─────────────────────────────────────────
+// El jugador del bypass es Premium (7 días; `mi_premium()` verdadero) y, de los demás,
+// uno de cada tres por su nombre (suma de los códigos % 3, determinista: la corona de
+// terceros en Rankings y el mini-perfil) más los dos invitados de `?sal=espera-nombres`
+// (`premium_de` verdadero para ellos en la sala). Sin el mando, nadie lo es.
+export const PREMIUM_SALA_BYPASS = Object.freeze(['MaracuchaBrava_', 'Cocuy_Pecayero'])
+const PREMIUM_BYPASS_MS = 7 * 24 * 3600 * 1000
+const sumaCodigos = (s) => [...String(s)].reduce((n, c) => n + c.charCodeAt(0), 0)
+/** ¿Es Premium este sembrado con `?tie=premium`? (Para el arnés y las pruebas.) */
+export const premiumDelSembrado = (nombre) => sumaCodigos(nombre) % 3 === 0 || PREMIUM_SALA_BYPASS.includes(nombre)
+function premiumDelBypass(b) {
+  b.sembrarPremium({ propioMs: PREMIUM_BYPASS_MS, nombres: sembradosRanking().map((s) => s.username).filter(premiumDelSembrado) })
+}
+
+/** El envoltorio de `mi_premium` / `premium_de` (`lib/premiumApi`) contra el banco, o `null` fuera del bypass. */
+export function simulacionPremium() {
+  if (!import.meta.env.DEV) return null
+  const b = bancoDelBypass()
+  if (!b) return null
+  return crearPremiumApi(b)
 }
 
 /** La API de lectura de los avatares (`lib/avataresApi`) contra el banco, o `null` fuera del bypass. */

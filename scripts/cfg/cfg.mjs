@@ -79,6 +79,11 @@
 //   VIS-1 (en `vis1.mjs`): cfg.victoria, los botones de la victoria y la
 //                derrota con la escala real, y cfg.contraste, el texto atenuado
 //                y «Eliminar cuenta» bajo su tinta en las pantallas del lobby
+//   cfg.corona   TIE-1b 1b-iii (INV-96/97): la cuenta Premium (el banco por `mi_premium`)
+//                lleva la corona junto al nombre en la cabecera del perfil; con su
+//                nombre y con 15 «M», en 360×640 y 1920×1080, la cabecera y la caja del
+//                nombre miden lo mismo de alto que sin Premium (Δ = 0), la corona cabe
+//                entera y la barra del lobby no lleva ninguna
 //   consola      sin errores de página
 
 import { readFileSync } from 'node:fs'
@@ -896,6 +901,57 @@ async function perfilDe1b(browser, base, errores, anota) {
 
 // `baseDev`: el servidor de desarrollo con bypass (en `humo`, el suyo; con `cfg`
 // a solas, el auxiliar). Sólo lo usa el caso «contra humanos» de cfg.menu.
+// TIE-1b 1b-iii · cfg.corona (INV-96/97): la misma cuenta sin Premium y con él (el banco
+// imitado dice Premium por `mi_premium`), con su nombre y con 15 «M», en 360×640 y 1920×1080.
+// La cabecera del perfil y la caja del nombre miden lo mismo de alto (Δ = 0) y la corona queda
+// entera dentro de su caja; si el nombre no cupiera, cedería con «…» (`cede`, informativo: con
+// 15 «M» cabe en los dos tamaños). La barra del lobby no lleva corona.
+const CORONA_PERFIL = () => {
+  const r = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom].map((v) => Math.round(v * 100) / 100) }
+  const nom = document.querySelector('.pf-nom'), txt = nom?.querySelector('.corona-nombre')
+  return {
+    cab: r('.pf-cab'), nom: r('.pf-nom'), corona: r('.pf-nom svg.corona'),
+    cede: txt ? txt.scrollWidth > txt.clientWidth : null,
+    barra: document.querySelectorAll('.lob-top svg.corona').length,
+  }
+}
+async function coronaPerfil(browser, base, errores, anota) {
+  const SEMANA = 7 * 86_400_000
+  for (const celda of [CELDAS[0], CELDAS[4]]) {
+    const id = `${celda.w}x${celda.h}`
+    for (const largo of [false, true]) {
+      const perfil = largo ? { id: PERFIL_CAP.id, username: 'MMMMMMMMMMMMMMM' } : PERFIL_CAP
+      const vistas = {}
+      for (const premium of [false, true]) {
+        let ctx = null
+        try {
+          const banco = crearBanco({ usuario: perfil.username, sembrados: sembradosRanking(), saldo: 5000 })
+          if (premium) banco.sembrarPremium({ propioMs: SEMANA })
+          ;({ ctx } = await abrirLobby(browser, base, celda, errores, { billetera: { banco }, perfil }))
+          const page = ctx.pages()[0]
+          const barra = await page.evaluate(() => document.querySelectorAll('.lob-top svg.corona').length)
+          await page.click('.lob-top [data-accion="perfil"]')
+          await page.waitForSelector('.pf-cab')
+          if (premium) await page.waitForSelector('.pf-nom svg.corona', { timeout: 10000 })
+          await esperarQuieta(page)
+          vistas[premium ? 'con' : 'sin'] = { ...(await page.evaluate(CORONA_PERFIL)), barra }
+        } catch (e) {
+          vistas[premium ? 'con' : 'sin'] = { error: String(e?.message ?? e).split('\n')[0] }
+        } finally {
+          await ctx?.close().catch(() => {})
+        }
+      }
+      const { sin, con } = vistas
+      const igual = (a, b) => !!a && !!b && a.every((v, i) => Math.abs(v - b[i]) <= 0.01)
+      const altura = (x) => x[3] - x[1]
+      const dentro = !!con?.corona && !!con.nom && con.corona[0] >= con.nom[0] - 0.5 && con.corona[2] <= con.nom[2] + 0.5
+      anota('corona', !sin?.error && !con?.error && sin.corona === null && igual(sin.cab, con.cab) && Math.abs(altura(sin.nom) - altura(con.nom)) <= 0.01
+        && dentro && sin.barra === 0 && con.barra === 0,
+      { celda: id, nombre: largo ? '15 «M»' : perfil.username, sin, con, dentro })
+    }
+  }
+}
+
 export async function runCfg(browser, { base, baseDev = null }) {
   const t0 = Date.now()
   const errores = []
@@ -907,8 +963,9 @@ export async function runCfg(browser, { base, baseDev = null }) {
     menu: [], consulta: [], rapida: [],
     correo: [],
     victoria: [], contraste: [],
+    corona: [],
   }
-  const DE_LA_1C = ['eliminar.ventana', 'eliminar.mesa', 'eliminar.ok', 'salir.reinicia', 'perfil', 'freno', 'menu', 'consulta', 'rapida', 'correo', 'victoria', 'contraste']
+  const DE_LA_1C = ['eliminar.ventana', 'eliminar.mesa', 'eliminar.ok', 'salir.reinicia', 'perfil', 'freno', 'menu', 'consulta', 'rapida', 'correo', 'victoria', 'contraste', 'corona']
   const anota = (p, ok, detalle) => { puertas[p].push({ ok: ok === true, ...detalle }); return ok === true }
 
   for (const celda of CELDAS) {
@@ -1212,7 +1269,10 @@ export async function runCfg(browser, { base, baseDev = null }) {
   await contrasteLobby(browser, { base, baseDev }, errores, anota, { abrirLobby, abrirHoja, irRetar })
   await sonidoAudio(browser, base, errores, anota, { abrirLobby, abrirHoja })
 
-  const resumen = Object.fromEntries(Object.entries(puertas).map(([k, v]) => [`cfg.${k}`, v.length > 0 && pasa(v.map((x) => x.ok))]))
+  // ── 14 · TIE-1b 1b-iii · cfg.corona: la cabecera del perfil con la corona ──
+  await coronaPerfil(browser, base, errores, anota)
+
+  const resumen =Object.fromEntries(Object.entries(puertas).map(([k, v]) => [`cfg.${k}`, v.length > 0 && pasa(v.map((x) => x.ok))]))
   resumen.consola = errores.length === 0
   const verde = Object.values(resumen).every(Boolean)
   return { verde, puertas: resumen, detalle: puertas, celdas, errores, ms: Date.now() - t0 }

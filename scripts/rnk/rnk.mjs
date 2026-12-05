@@ -65,6 +65,11 @@
 //                 con el reloj del teléfono dos días adelantado dice lo del
 //                 servidor (el desfase de `ahora()`); y `Rankings.jsx` sin
 //                 `setTimeout`, `setInterval` ni `requestAnimationFrame`
+//   rnk-corona    TIE-1b 1b-iii (INV-96/97): con el banco diciendo Premium del propio y de
+//                 las filas 1 y 3, la corona sale en esas tres y en ninguna más; cada fila
+//                 de la vista, la banda y el nombre del mini-perfil miden lo mismo que sin
+//                 Premium (Δ = 0), y la corona del mini-perfil propio es visible; en los
+//                 siete tamaños de la lámina 1b-iiiL (CORONA_TAMANOS)
 //   consola       sin errores de página
 //
 // DESVIACIÓN ANOTADA (informe 1c-ii §M): la ficha pide 400 × 317 en 412×915;
@@ -127,7 +132,8 @@ const DOS_COL = { '832x384': true, '851x393': true, '915x412': true, '1366x623':
 // (nadie); `cierra`: los ms hasta el cierre de la ventana (sin él, la
 // semana de Chicago de verdad).
 const DIA = 86_400_000
-function bancoDe({ sembrados = sembradosRanking(), puntos = PUNTOS_DEL_BYPASS, perdido = null, semana = 'con', cierra = null } = {}) {
+// TIE-1b 1b-iii · `premium`: lo que siembra `sembrarPremium` del banco ({ propioMs, nombres }).
+function bancoDe({ sembrados = sembradosRanking(), puntos = PUNTOS_DEL_BYPASS, perdido = null, semana = 'con', cierra = null, premium = null } = {}) {
   const t0 = Date.now()
   const ventana = cierra === null ? null : { desde: t0 + cierra - 7 * DIA, hasta: t0 + cierra }
   const b = crearBanco({
@@ -140,6 +146,7 @@ function bancoDe({ sembrados = sembradosRanking(), puntos = PUNTOS_DEL_BYPASS, p
     const y = SEMANA_DEL_BYPASS
     b.sembrarSemana(YO, { puntos: y.puntos, puntosEn: t0 - y.hace * 6e4, entro: y.entro, entroEn: t0 - y.hace2 * 6e4 })
   }
+  if (premium) b.sembrarPremium(premium)
   const cuenta = {}
   return {
     cuenta,
@@ -155,6 +162,8 @@ function bancoDe({ sembrados = sembradosRanking(), puntos = PUNTOS_DEL_BYPASS, p
 }
 
 const TAMANOS = [[360, 640], [412, 915], [915, 412], [744, 1100], [1366, 623], [1920, 1080], [832, 384], [851, 393]]
+// TIE-1b 1b-iii · rnk-corona, en los siete de la lámina 1b-iiiL (ficha §2.2: «en los siete tamaños»).
+const CORONA_TAMANOS = [[1920, 1080], [412, 915], [915, 412], [390, 844], [360, 640], [1024, 768], [1366, 768]]
 
 // RNK-2 · Rankings abre en «Esta semana». Las puertas de RNK-1 miden «De
 // siempre» (100 filas, la banda, el podio…): `ventana: 'siempre'` (lo de
@@ -288,7 +297,7 @@ export async function runRnk(browser, { base }) {
   }
   const espera = (k, n) => { p(k).esperadas += n }
   for (const [k, n] of Object.entries({ 'rnk-abre': 2, 'rnk-fila': 3, 'rnk-banda': 6, 'rnk-desplaza': 2, 'rnk-fin': 2, 'rnk-2col': 6, 'rnk-oro': 1, 'rnk-vino': 1, 'rnk-perfil': 3, 'rnk-propio': 2, 'rnk-uuid': 1, 'rnk-escala': 1, 'rnk-nohay': 1, 'rnk-fresco': 6, 'rnk-bandera': 5,
-    'rnk-ventana': 4, 'rnk-semana-vacia': 3, 'rnk-cierra': 5 })) espera(k, n)
+    'rnk-ventana': 4, 'rnk-semana-vacia': 3, 'rnk-cierra': 5, 'rnk-corona': 2 * CORONA_TAMANOS.length })) espera(k, n)
 
   for (const [w, h] of TAMANOS) {
     const clave = `${w}x${h}`
@@ -693,6 +702,65 @@ export async function runRnk(browser, { base }) {
     const fuente = readFileSync(new URL('../../src/screens/Rankings.jsx', import.meta.url), 'utf8')
     const relojes = fuente.match(/setInterval|setTimeout|requestAnimationFrame/g) ?? []
     anota('rnk-cierra', relojes.length === 0, 'Rankings.jsx', `relojes=${JSON.stringify(relojes)}`)
+  }
+
+  // TIE-1b 1b-iii · rnk-corona (INV-96/97): la corona sale donde el banco dice Premium y en
+  // ningún otro sitio, y no mueve nada. La misma lista, sin Premium y con él (el propio y las
+  // filas 1 y 3 del top), en los siete tamaños de la lámina 1b-iiiL (ficha §2.2): la altura de
+  // CADA fila de la vista, la banda
+  // y el nombre del mini-perfil propio, Δ = 0 (las cajas de `.rnk-corona` y `.mp-corona` ya
+  // estaban reservadas e invisibles, O1). Y la corona del mini-perfil, visible.
+  {
+    const VISTA = () => {
+      const filas = [...document.querySelectorAll('.rnk-filas .rnk-fila, .rnk-tu .rnk-fila')].filter((f) => {
+        const r = f.getBoundingClientRect()
+        return r.height > 0 && r.bottom > 0 && r.top < innerHeight
+      })
+      const tu = document.querySelector('.rnk-tu')
+      return {
+        filas: filas.map((f) => ({
+          nombre: f.querySelector('.rnk-nom b')?.textContent ?? null,
+          h: Math.round(f.getBoundingClientRect().height * 100) / 100,
+          corona: !!f.querySelector('svg.corona'),
+          enBanda: !!f.closest('.rnk-tu'),
+        })),
+        banda: tu ? Math.round(tu.getBoundingClientRect().height * 100) / 100 : null,
+      }
+    }
+    const MP = () => {
+      const n = document.querySelector('.mp-nom'), c = n?.querySelector('.mp-corona')
+      return { nomH: n ? Math.round(n.getBoundingClientRect().height * 100) / 100 : null, visible: c ? getComputedStyle(c).visibility : null, svg: c?.tagName.toLowerCase() ?? null }
+    }
+    for (const [w, h] of CORONA_TAMANOS) {
+      const clave = `${w}x${h}`
+      try {
+        const sin = bancoDe()
+        const s = await abrirRankings(browser, base, w, h, sin.banco, errores)
+        const vSin = await s.page.evaluate(VISTA)
+        const mpSin = await abrirTarjeta(s.page, '.rnk-tu .rnk-fila').then(() => s.page.evaluate(MP))
+        await s.ctx.close()
+        const top = vSin.filas.filter((f) => !f.enBanda).map((f) => f.nombre)
+        const premium = [top[0], top[2]]
+        const con = bancoDe({ premium: { propioMs: 7 * DIA, nombres: premium } })
+        const c = await abrirRankings(browser, base, w, h, con.banco, errores)
+        const vCon = await c.page.evaluate(VISTA)
+        const mpCon = await abrirTarjeta(c.page, '.rnk-tu .rnk-fila').then(() => c.page.evaluate(MP))
+        await c.ctx.close()
+        const esperadas = new Set([...premium, YO])
+        const malas = vCon.filas.filter((f) => f.corona !== esperadas.has(f.nombre))
+        const mismas = vCon.filas.length === vSin.filas.length && vCon.filas.every((f, i) => f.nombre === vSin.filas[i].nombre && Math.abs(f.h - vSin.filas[i].h) <= 0.01)
+        // La cuenta propia sale en el top y en la banda: las coronas son las filas de los tres.
+        const conCorona = new Set(vCon.filas.filter((f) => f.corona).map((f) => f.nombre))
+        anota('rnk-corona', vSin.filas.length > 3 && vSin.filas.every((f) => !f.corona) && malas.length === 0 && mismas
+          && conCorona.size === 3 && [...esperadas].every((x) => conCorona.has(x)),
+          `${clave} filas`, `filas=${vCon.filas.length} coronas=${vCon.filas.filter((f) => f.corona).map((f) => f.nombre).join('/')} malas=${JSON.stringify(malas.slice(0, 3))} alturas Δ=0 ${mismas}`)
+        anota('rnk-corona', vSin.banda !== null && Math.abs(vCon.banda - vSin.banda) <= 0.01 && vCon.filas.some((f) => f.enBanda && f.corona)
+          && mpSin.visible === 'hidden' && mpCon.visible === 'visible' && mpCon.svg === 'svg' && Math.abs(mpCon.nomH - mpSin.nomH) <= 0.01,
+        `${clave} banda y mini-perfil`, `banda ${vSin.banda}→${vCon.banda} · mp-nom ${mpSin.nomH}→${mpCon.nomH} · corona ${mpSin.visible}→${mpCon.visible} (${mpCon.svg})`)
+      } catch (e) {
+        errores.push(`${clave} corona: ${String(e.message).split('\n')[0]}`)
+      }
+    }
   }
 
   // Una puerta con menos medidas de las esperadas no es verde (un verde mide lo que dice).

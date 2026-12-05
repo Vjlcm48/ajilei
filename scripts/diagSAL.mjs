@@ -1004,11 +1004,66 @@ async function medirEspera(page, id) {
     // La pasada de 44 primero: el mini-perfil y el avatar son lo que podría sacar de la sala.
     puntos['esp.tactil'] = await medirTactil(page)
     puntos['esp.perfil'] = await medirPerfil(page)
+    puntos['esp.corona'] = await medirCorona(page)
   }
 
   puntos.rotos = f.rotos
   puntos.ok = f.rotos === 0 && Object.values(puntos).every((p) => typeof p !== 'object' || p === null || p.ok !== false)
   return puntos
+}
+
+// ── TIE-1b 1b-iii · esp.corona · la corona en la silla (INV-96/97) ──────────
+// La misma sala sin Premium y con `&tie=premium` (el banco del bypass dice Premium de la
+// cuenta y de las dos invitadas sembradas, MaracuchaBrava_ y Cocuy_Pecayero; la sala lo
+// pregunta UNA vez con `premium_de`). Con él, la corona sale en las tres sillas ocupadas
+// y en ninguna libre, junto al nombre y entera dentro de su caja, sin pisar la etiqueta ni
+// el avatar; cada silla y el ALTO de cada `.sal-esp-n` miden lo mismo (Δ = 0) y el ancho del
+// nombre no pasa de su tope (el del nombre más largo sin corona): el nombre largo cede letras
+// y el corto crece hasta el tope, como midió la lámina 1b-iiiL (DevLocal 39,8 → 51,8 a 360).
+async function medirCorona(page) {
+  const LEE = () => [...document.querySelectorAll('[data-accion="silla"]')].map((s) => {
+    const r2 = (v) => Math.round(v * 100) / 100
+    const n = s.querySelector('.sal-esp-n'), c = n?.querySelector('svg.corona')
+    const rn = n?.getBoundingClientRect(), rs = s.getBoundingClientRect(), rc = c?.getBoundingClientRect()
+    const cruza = (a, b) => !!a && !!b && !(a.bottom <= b.top || a.top >= b.bottom || a.right <= b.left || a.left >= b.right)
+    return {
+      nombre: n?.textContent?.trim() ?? '',
+      vacia: s.classList.contains('is-vacia'),
+      n: rn ? [r2(rn.width), r2(rn.height)] : null,
+      silla: [r2(rs.width), r2(rs.height)],
+      corona: !!c,
+      dentro: c ? rc.left >= rn.left - 0.5 && rc.right <= rn.right + 0.5 && rc.top >= rn.top - 0.5 && rc.bottom <= rn.bottom + 0.5 : null,
+      pisa: c ? cruza(rc, s.querySelector('.sal-esp-tag')?.getBoundingClientRect()) || cruza(rc, s.querySelector('.sal-esp-av')?.getBoundingClientRect()) : null,
+    }
+  })
+  const sin = await page.evaluate(LEE)
+  // Cada celda de diagSAL es una página con su propio contexto (`browser.newPage`): la segunda
+  // carga, también.
+  const p2 = await page.context().browser().newPage({ viewport: page.viewportSize() })
+  try {
+    await p2.goto(`${BASE}/?sal=espera-nombres&tie=premium`)
+    await p2.waitForSelector('main.sal .sal-esp-n svg.corona', { timeout: 10000 })
+    await p2.waitForTimeout(350)
+    await p2.mouse.move(2, 2)
+    const con = await p2.evaluate(LEE)
+    const igual = (a, b) => !!a && !!b && a.every((v, i) => Math.abs(v - b[i]) <= 0.01)
+    const coronas = con.filter((s) => s.corona)
+    const tope = Math.max(...sin.filter((s) => !s.vacia && s.n).map((s) => s.n[0]))
+    return {
+      sin: sin.map((s) => `${s.nombre}:${s.corona ? 'c' : '-'}`),
+      con: con.map((s) => `${s.nombre}:${s.corona ? 'c' : '-'}`),
+      cajas: con.map((s, i) => `${sin[i]?.n?.join('×')}→${s.n?.join('×')}`), tope,
+      ok: sin.length === con.length && sin.every((s) => !s.corona)
+        && coronas.length === 3 && con.every((s) => s.corona === !s.vacia)
+        && coronas.every((s) => s.dentro && !s.pisa)
+        && con.every((s, i) => !!s.n && !!sin[i].n && Math.abs(s.n[1] - sin[i].n[1]) <= 0.01
+          && s.n[0] <= Math.max(tope, sin[i].n[0]) + 0.01 && igual(s.silla, sin[i].silla)),
+    }
+  } catch (e) {
+    return { ok: false, error: String(e?.message ?? e).split('\n')[0] }
+  } finally {
+    await p2.close().catch(() => {})
+  }
 }
 
 // ── MES-PvP 7b · esp.perfil · la silla abre el mini-perfil (B.2) ───────────
