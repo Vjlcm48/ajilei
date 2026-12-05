@@ -1,7 +1,7 @@
 # AJILEI · TIE-1b · Sub-tanda 1b-iii · Premium y packs · Informe v1.0
 
 **Ficha:** `AJILEI_TIE-1b_Fase1b-iii_Premium_v1.0.md`. **Sesión:** la misma de la lámina 1b-iiiL (4-dic-2026).
-**Estado:** **C.2** (tramos S y A aprobados; conforme del STOP-C con el corte ajustado; cinco commits sobre `4d153f1`, sin push: lo hace Victor). El tramo D no ha empezado.
+**Estado:** **Tramo D cerrado en commits** (la 1b-iii, publicada en `39f5e40`; los tres commits del tramo D, sin push: lo hace Victor). `npm audit fix`, aparcado (§10.3).
 
 ---
 
@@ -476,7 +476,96 @@ Las correcciones del ROJO 10 solo tocan los documentos de `d` (Tienda v1.6, regi
 
 ## 10 · Tramo D
 
-*(pendiente)*
+**Base:** `main` = `origin/main` = `39f5e40`; Victor hizo el push de la 1b-iii (tres SHA en `39f5e40`).
+
+### 10.1 · Punto 1 · `respaldo-tie-1b` fuera (Victor)
+
+Victor la borró en local y en remoto. `git branch -a` da solo `main` y `remotes/origin/main`.
+
+### 10.2 · Punto 2 · La CLI de Supabase a 3.5.0
+
+- **Antes:** `supabase` fijado a `3.1.0` en `package.json`.
+- **Con `npm i -D supabase@3.5.0`**, npm escribió `"^3.5.0"`: con el circunflejo, la versión ya no queda fija.
+- **Desviación declarada:** lo repetí con `-E` (`npm i -D -E supabase@3.5.0`). Así queda `"supabase": "3.5.0"` en `package.json` y en el `package-lock.json`, fijado igual que antes.
+- **`npx supabase --version`:** `3.5.0`.
+- **El rector acepta** la CLI fijada con `-E` en 3.5.0.
+- **`npx supabase db push --remote --dry-run`,** corrido por Victor: «Remote database is up to date.» No hay migraciones pendientes.
+- **`node_modules` no cambia:** 153 entradas visibles y 157 con las ocultas (`ls -A`), igual que antes de instalar. **El rector fija la línea base en 153.**
+
+### 10.3 · Punto 3 · `npm audit fix`: rojo → STOP → **aparcado**
+
+**Decisión del rector:** `npm audit fix` queda aparcado por un fallo interno de npm 10.9.3. Los arreglos tocan `vite`, `vitest` y `eslint`, y piden una tanda propia con el arnés entero. El árbol se queda como está: solo la CLI 3.5.0.
+
+**El antes,** `npm audit`: 14 vulnerabilidades (6 moderadas, 7 altas y 1 crítica), y para todas npm dice «fix available via `npm audit fix`»:
+
+| Paquete | Rango | Gravedad | Llega por |
+|---|---|---|---|
+| `@vitest/mocker` | ≤ 4.1.11 | moderada | `vitest` 4.1.8 |
+| `baseline-browser-mapping` | ≥ 2.0.0 < 2.11.0 | moderada | — |
+| `brace-expansion` | 3.0.0 – 5.0.11 | alta | — |
+| `browserslist` | ≤ 4.28.6 | alta | — |
+| `cross-spawn` | 7.0.0 – 7.1.0 | **crítica** | — |
+| `minimatch` | 7.0.0 – 11.0.7 | moderada | `@eslint/config-array`, `eslint` 10.4.1 |
+| `nanoid` | ≤ 3.3.17 | alta | — |
+| `postcss` | ≤ 8.5.22 | alta | — |
+| `source-map-js` | 1.0.0 – 1.2.1 | alta | — |
+| `vite` | 8.0.0 – 8.1.5 | alta | `vite` 8.0.14 (y `launch-editor`) |
+| `zod` | < 4.6.6 | alta | — |
+
+**`npm audit fix`, sin `--force`:**
+- Se cae al calcular el árbol: `npm error Cannot read properties of null (reading 'edgesOut')`, con código de salida 1.
+- **La pila** (log de npm del 2026-12-05T05:37:43Z) apunta a `#loadPeerSet` en `@npmcli/arborist/lib/arborist/build-ideal-tree.js:1289`. Es un fallo interno de npm 10.9.3 (con node v22.19.0) al resolver un conjunto de dependencias pares, no un conflicto que nos devuelva.
+
+**El después,** `npm audit`: lo mismo, 14 vulnerabilidades (6 · 7 · 1).
+- `package.json` y `package-lock.json` son idénticos, byte a byte, a como quedaron tras el punto 2 (`cmp` contra las copias del scratchpad). El `audit fix` no escribió nada.
+- `npm ls` muestra un extraño previo, `@img/sharp-wasm32@0.35.6 extraneous`, que no viene de esta tanda.
+
+**No lo reintenté.** No probé con `--legacy-peer-deps`, con otro npm, con `npm update` ni paquete a paquete: eso es decisión de Victor.
+- **No hace falta revertir el audit:** no cambió nada. `git checkout -- package.json package-lock.json` desharía también el punto 2.
+- **Para aparcar solo el audit:** basta con dejar el árbol como está.
+
+**Verificación del punto 2 sobre el árbol actual,** que solo lleva la CLI de Supabase:
+- `npx eslint .`: 0;
+- `npm test`: 3.415/3.415 (131 archivos);
+- `1.8b`: VERDE, 183,9 KiB en el cable (661,6 en crudo), con techo de 200 KiB. Igual que en la 1b-iii: la CLI no entra en el bundle.
+
+### 10.4 · Puntos 4 y 5 · El cerrojo y `CLAUDE.md`
+
+**Autorización temporal**, escrita con `Write` a las 23:45 (hora local; el cerrojo calcula «hoy» con la fecha local):
+```
+{ "campaña": "TIE-1b 1b-iii D", "archivos": [".claude/hooks/cerrojos.mjs", "CLAUDE.md"], "hasta": "2026-12-04" }
+```
+
+**Las dos ediciones,** con `Edit`:
+- **`.claude/hooks/cerrojos.mjs`, regla (3):** el texto nuevo pierde los comentarios `/* … */` antes de buscar `!important`. Para eso se añade `.replace(/\/\*[\s\S]*?\*\//g, '')` tras el `join`, y un comentario que lo explica. Nada más cambia.
+- **`CLAUDE.md`, en «Cómo se trabaja»**, tras la línea de las dos terminales, la línea de la ficha: «Los archivos se editan solo con `Edit`, `Write` o `MultiEdit`; nunca con scripts, `sed`, `python` ni redirecciones desde la terminal: ese camino no pasa por el cerrojo.»
+
+**Autorización cerrada** con `Write` justo después, a las 23:45 y antes de cualquier prueba:
+- vuelve a `{ "campaña": null, "archivos": [], "hasta": null }`, idéntica al byte a la de `HEAD`;
+- `git status` no la lista.
+
+**`node --check .claude/hooks/cerrojos.mjs`:** salida 0.
+
+**Pruebas inofensivas**, con `Write` en el scratchpad, fuera del repo, y con el cerrojo ya editado en vigor:
+1. `tramoD/prueba-cerrojo.css`, cuyo comentario dice «CSS aditivo, sin !important; gana por especificidad.», con la regla `.prueba-cerrojo:not(html) { color: red; }`. **Pasa.** Salida literal:
+   `File created successfully at: C:\Users\victo\AppData\Local\Temp\claude\s\079077183705\scratchpad\tramoD\prueba-cerrojo.css`
+2. `tramoD/prueba-cerrojo-2.css`, con el mismo comentario y una declaración real, `color: red !important;`. **Bloqueado.** Salida literal:
+   `PreToolUse:Write hook error: [node "${CLAUDE_PROJECT_DIR}/.claude/hooks/cerrojos.mjs"]: CERROJO AJILEI · `!important` está prohibido (CSS aditivo estricto). Sube la especificidad lo mínimo, p. ej. `:not(html)`, y nunca dependas del orden de carga.`
+
+**Límite que queda:** si un `Edit` toca solo el interior de un comentario, sin sus `/*` y `*/`, el texto nuevo no lleva los delimitadores y sigue bloqueándose. Sigue siendo un rojo falso, pero del lado seguro. Lo anoto, no lo arreglo.
+
+### 10.5 · Punto 6 · Los tres commits
+
+| Commit | Archivos | SHA |
+|---|---|---|
+| `TIE-1b cierre: CLI de Supabase en 3.5.0 (fijada); npm audit fix aparcado` | `package.json` · `package-lock.json` | `05a3f2d` |
+| `AGE-1f: el cerrojo ignora los comentarios de CSS; ediciones solo con Edit/Write (CLAUDE.md)` | `.claude/hooks/cerrojos.mjs` · `CLAUDE.md` | `89e2f42` |
+| `TIE-1b cierre-d: informe de la 1b-iii, tramo D` | `docs/reportes/AJILEI_TIE-1b_Fase1b-iii_Informe_v1.0.md` | va en el chat (este informe viaja en él) |
+
+**Vara de AGE-1 del tramo D:**
+- El cerrojo bloqueó una vez, en la prueba 2: un bloqueo real y buscado. No hubo ninguno falso.
+- El rojo falso de la lámina queda arreglado con este cambio.
+- Todas las ediciones del repo se hicieron con `Write` o `Edit`.
 
 ## 11 · Tiempos
 
@@ -486,3 +575,5 @@ Las correcciones del ROJO 10 solo tocan los documentos de `d` (Tienda v1.6, regi
 | A | ≈ 2 h 27 min (18:59 → 21:26), sobre el tope de 90 min de la ficha. Unos 75 min se fueron en corridas del arnés: la primera vuelta, la segunda (`luz` 22 min y `tab` 30 min), `diagSAL` en la base y la final. El resto fue código, arreglos e informe. El plan no cortó la sesión |
 | C (hasta el STOP-C) | ≈ 30 min (21:52 → 22:22): la Tienda v1.6, cuatro worktrees para dar con el corte que construye, el registro, el mapa y la revisión |
 | C.2 | ≈ 10 min (23:20 → 23:30): el ROJO 10 y la línea 10, `npm test` y los cinco commits |
+| D, hasta el STOP del punto 3 | ≈ 6 min (23:37 → 23:43): la CLI, el audit, su log, eslint, `npm test`, el build y `1.8b`. El plan no cortó la sesión |
+| D, puntos 4 a 6 | ≈ 8 min (23:45 → 23:53): autorización, cerrojo, `CLAUDE.md`, cierre, pruebas y los tres commits. El plan no cortó la sesión |
