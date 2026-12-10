@@ -45,3 +45,11 @@ verify_jwt = false
 # `SUPABASE_JWKS`.
 [functions.partida]
 verify_jwt = false
+
+# ASI-1 · La Edge Function `mia` verifica el token ella misma, en local y contra
+# `SUPABASE_JWKS`, como `partida`. El corpus viaja con ella como archivo estático: se lee
+# una vez al arrancar (`index.ts`). La clave de Anthropic NO va aquí: es un secreto de
+# Supabase que pone Victor.
+[functions.mia]
+verify_jwt = false
+static_files = ["./functions/mia/corpus.md"]
