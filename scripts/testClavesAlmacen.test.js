@@ -22,6 +22,8 @@
 // molde de las del tapete (manda el servidor, INV-76): 23 claves, 18 accesores.
 // TIE-1b 1b-ii añade `ajilei.avatar` y `ajilei.avatar.tono` (local), la copia del avatar en uso,
 // con el mismo molde: 25 claves, 19 accesores.
+// ASI-1 Ajuste L-2 (lámina, sin commit) añade `ajilei.mia` (local), el interruptor de Mia:
+// 26 claves, 20 accesores.
 // Fuera de alcance: la sesión de Supabase (`sb-…-auth-token`), que la escribe
 // la biblioteca y no el código de `src/`.
 import { describe, it, expect } from 'vitest'
@@ -53,6 +55,7 @@ const CLAVES = [
   { clave: 'ajilei.consultaConfirmada', almacen: 'session', fuente: 'CFG-1 Fase 1e · Menu_Utilidades_v1.6 §3 · consultaConfirmada.js · el primer cobro de Mano actual ya se confirmó en esta sesión' },
   { clave: 'ajilei.origen', almacen: 'local', fuente: 'MED-1a T2 §2 · origen.js · de dónde vino, primer toque y 30 días; se borra tras el Bautizo (INV-87)' },
   { clave: 'ajilei.guia', almacen: 'local', fuente: 'TUT-1 T1 §1.4 y T3 §2.1 · Tutorial_v1.5 §1.2, §1.6 y §2.1 · guia.js · ofrecida, pendientePago, las señales y los capítulos vistos, en el aparato (la guiada hecha vive en el servidor)' },
+  { clave: 'ajilei.mia', almacen: 'local', fuente: 'ASI-1 Fase1L Ajuste L-2 §3.3 · miaVisible.js · el interruptor Sí/No de Mia, en el aparato (la única verdad; se borra con «Eliminar cuenta»)' },
 ]
 
 // Los únicos módulos que tocan el almacenamiento del navegador.
@@ -75,6 +78,7 @@ const ACCESORES = [
   'src/dev/medirArranque.js',      // ajilei.medir (MES-PvP 5a, sessionStorage, solo de desarrollo)
   'src/lib/origen.js',             // ajilei.origen (MED-1a T2)
   'src/lib/guia.js',               // ajilei.guia (TUT-1 tanda 1)
+  'src/lib/miaVisible.js',         // ajilei.mia (ASI-1 Ajuste L-2)
   'src/lib/limpiarAparato.js',     // CFG-1 1c: borra TODAS las ajilei.* y vacía sessionStorage al eliminar la cuenta (no escribe ninguna)
 ]
 
