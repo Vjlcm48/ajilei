@@ -41,6 +41,11 @@ export const GUIONES_VIGENTES = Object.freeze([
   // TIE-1b 1b-iii: el de Victor (no escribe nada) y el de datos (vigente, vencido, nunca), sólo aquí.
   Object.freeze({ archivo: 'tie1b_premium_de_verificacion.sql', filas: 5, migracion: '20261204184153_tie1b_premium_de.sql' }),
   Object.freeze({ archivo: 'tie1b_premium_de_datos_verificacion.sql', filas: 6, migracion: '20261204184153_tie1b_premium_de.sql' }),
+  // ASI-1: el de Victor (no escribe nada) y el de datos (los cuatro candados, la devolución, la cascada), sólo aquí.
+  // Ajuste A-2 (J-8): una fila más en cada uno (A8 y D12) por la de `registrar_evento`
+  // (20261208150000_asi1_mia_eventos.sql); la migración de referencia sigue siendo la del contador.
+  Object.freeze({ archivo: 'asi1_mia_verificacion.sql', filas: 10, migracion: '20261207190000_asi1_mia.sql' }),
+  Object.freeze({ archivo: 'asi1_mia_datos_verificacion.sql', filas: 12, migracion: '20261207190000_asi1_mia.sql' }),
 ])
 
 /**
