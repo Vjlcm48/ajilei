@@ -485,3 +485,15 @@ button.rnk-vacio:focus-visible { outline: 2px solid var(--gold-brand-hi); outlin
   .sal.es-anclada.sal--lista-interna[data-rnk-ventana] .sal-cuerpo.es-rnk > .rnk-lista { grid-area: 1 / 2 / 6 / 3; }
   .sal.es-anclada.sal--lista-interna[data-rnk-ventana] .sal-cuerpo.es-rnk > .sal-accion { grid-area: 5 / 1; }
 }
+
+/* ══ ASI-1 D-2 · EL HUECO DE MIA AL FINAL DE LA LISTA ══════════════════════
+   Autorizado por Victor (lámina 1L §1). La burbuja de Mia flota en la esquina inferior
+   derecha, sobre el final de la lista (en el teléfono vertical, 8 px por encima de la banda
+   «Tu posición»). Al final de la lista se reservan ≈ 78 px (58 + 12 + 8) para que la última
+   fila nunca quede debajo. Solo con filas: «Cargando…» y «Sin red» siguen ocupando todo el
+   alto (O1). Aditivo: no cambia nada por encima de él; solo alarga lo que se desplaza. */
+.sal-cuerpo.es-rnk > .rnk-lista:not(:has(> .rnk-estado))::after {
+  content: '';
+  flex: none;
+  height: 78px;
+}

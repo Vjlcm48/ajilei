@@ -61,6 +61,8 @@ function FilasReservadas() {
       </button>
       <div className="cfg-hoja-cuerpo cfg-reserva" aria-hidden="true">
         {fila('lob-fila', <span key="p" className="lob-pastilla">{HUECO}</span>)}
+        {/* ASI-1 L-2 · la fila «Mia», gemela de Sonido. */}
+        {fila('lob-fila', <span key="p" className="lob-pastilla">{HUECO}</span>)}
         <button type="button" className="lob-fila tie-cfg-fila" tabIndex={-1}>
           <span className="tie-cfg-txt"><span>{HUECO}</span><small>{HUECO}</small></span>
           <span className="vit vit-disco" />

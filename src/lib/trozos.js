@@ -41,6 +41,12 @@ export const trozos = Object.freeze({
   // NOC-1 · la franja de la Noche del lobby: su componente, su API, su núcleo, sus textos y
   // su hoja. El lobby lo pide al montarse; de la entrada solo viaja el cargador y la ranura.
   noche: trozo(() => import('../components/NocheFranja')),
+  // ASI-1 · Mia: la burbuja, la ventana, su hoja, sus textos y sus imágenes. La pide
+  // `MiaRanura` (en `conVideo`) al montarse; de la entrada solo viaja la ranura.
+  mia: trozo(() => import('../components/Mia')),
+  // ASI-1 código K-8 · el interruptor (`ajilei.mia`), solo: la ranura lo lee antes de pedir
+  // `mia`. Así la clave tampoco viaja en la entrada (INV-84; ≈ 0,3 KB).
+  miaVisible: trozo(() => import('./miaVisible')),
 })
 
 // §3-B · lo que se abre desde el lobby, en el mismo momento que la mesa. Las

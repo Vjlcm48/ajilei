@@ -64,6 +64,8 @@ import { videoApi } from './lib/videoApi'
 import { crearControlVideo } from './lib/controlVideo'
 import { reproductor } from './lib/reproductor'
 import MarcoVideo from './components/MarcoVideo'
+import MiaRanura from './components/MiaRanura'
+import { antesDeJugar } from './lib/miaJugar'
 import { AJILEI_CONFIG } from './config/ajileiConfig'
 // `AUTH_BYPASS` sale del import con LOB-1: su único consumidor aquí era
 // `cuentaLobby`, que protegía a la Bienvenida y se retiró con ella. La constante
@@ -521,9 +523,15 @@ function App() {
   const refrescarSaldo = billetera.refrescar
   const entrarSala = useCallback((mesa) => {
     if (!esMesa(mesa)) return
+    // ASI-1 A-5 · N-5 · volver a una partida viva es entrar a jugar: antes, la burbuja de Mia
+    // colapsa (`lib/miaJugar`; en el arranque aún no hay burbuja y se entra en el acto).
+    if (mesa.estado === 'activa') {
+      antesDeJugar(() => { setSala(mesa); refrescarSaldo?.(); setScreen('partida-pvp') })
+      return
+    }
     setSala(mesa)
     refrescarSaldo?.()
-    setScreen(mesa.estado === 'activa' ? 'partida-pvp' : 'sala-espera')
+    setScreen('sala-espera')
   }, [refrescarSaldo])
 
   // ── SAL-B1 · El arranque de las salas, UNA sola vez ───────────────────────
@@ -862,7 +870,9 @@ function App() {
     escucharMesa(ctl)
     controlRef.current = ctl
 
-    const entrarAMesa = () => {
+    // ASI-1 A-5 · N-5 · antes de dejar el marco, la burbuja de Mia colapsa (`lib/miaJugar`;
+    // sin burbuja a la vista, en el acto).
+    const entrarAMesa = () => antesDeJugar(() => {
       setSentando(null)
       vaciarAvisos()
       // La marca va ANTES: desde aquí, un fallo del chunk es de la entrada y
@@ -877,7 +887,7 @@ function App() {
         setMesa({ ...elegida, mesaId: r.mesaId })
         setScreen('table')
       })
-    }
+    })
 
     if (r.anteriorCerrada) {
       // C4/C5 · escena (c) de la lámina: sentarse cerró una mesa vieja. En
@@ -1030,6 +1040,11 @@ function App() {
     <MarcoVideo control={video} avisoEnCurso={filaAvisos.length > 0} onMonedas={() => abrirTienda('monedas')}>
       {pantalla}
       {capitulo && <Capitulo key="capitulo" n={capitulo} enApp onPantalla={setScreen} onCerrar={finCapitulo} />}
+      {/* ASI-1 · Mia, en TODAS las pantallas con barra (D-3) y en ninguna más: este marco
+          no envuelve la mesa, la partida PvP, la guiada ni la Portada. Encima de un
+          capítulo no se pinta. La `key` la mantiene viva al pasar de una pantalla a otra:
+          A-5 · N-4, la burbuja vive UNA vez aquí y la pantalla solo le dice dónde está. */}
+      <MiaRanura key="mia" pantalla={screen} nombre={auth.perfil?.username ?? ''} oculta={capitulo !== null} />
     </MarcoVideo>
   )
   // PES-1 §3-B · la misma forma, con la espera de su trozo. La `key` es la pantalla:
@@ -1098,7 +1113,8 @@ function App() {
         onLobby={() => { borrarSalaPendiente(); olvidarInvitacion(); setSala(null); setScreen('lobby') }}
         // SAL-B2 F1b · «Entrar a la mesa» cuando la mesa arranco: la mesa se
         // CONSERVA en el estado y solo cambia la pantalla. MES-PvP 3 · la sala entra sola.
-        onPartida={(mesa) => { if (esMesa(mesa)) setSala(mesa); setScreen('partida-pvp') }}
+        // ASI-1 A-5 · N-5 · antes, la burbuja de Mia colapsa (`lib/miaJugar`).
+        onPartida={(mesa) => antesDeJugar(() => { if (esMesa(mesa)) setSala(mesa); setScreen('partida-pvp') })}
       />,
     )
   }
@@ -1295,7 +1311,8 @@ function App() {
         onAvisoFin={finAviso}
         onVolver={() => setScreen('lobby')}
         onLobby={() => setScreen('lobby')}
-        onGuiada={() => setScreen('ruta')}
+        // ASI-1 A-5 · N-5 · la guiada es jugar: antes, la burbuja de Mia colapsa.
+        onGuiada={() => antesDeJugar(() => setScreen('ruta'))}
         onCapitulo={(n) => { setCapitulo(n); setScreen('capitulo') }}
       />,
     )
@@ -1332,7 +1349,8 @@ function App() {
       // login (que no sale si se llegó con una invitación pendiente). El premio lo pide
       // cada trozo con su API (`lib/guiadaApi`); la entrada no la lleva.
       guiada={{ salaPendiente: !!invitacion, onSaldo: billetera.tomar }}
-      onGuiada={() => setScreen('ruta')}
+      // ASI-1 A-5 · N-5 · la guiada es jugar: antes, la burbuja de Mia colapsa.
+      onGuiada={() => antesDeJugar(() => setScreen('ruta'))}
       onCerrarSesion={cerrarSesion}
     />,
   )

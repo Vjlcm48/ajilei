@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import '../styles/hojaConfiguracion.css'
 
 import { SoundButton } from './SoundButton'
@@ -19,6 +19,8 @@ import { enmascararCorreo } from '../hooks/lobbyCore'
 import { copiarTexto } from '../lib/copiarTexto'
 import Avatar from './Avatar'
 import { useAvatarPropio } from '../hooks/useAvatares'
+import { miaVisible } from '../lib/miaVisible'
+import { medirMia } from '../lib/miaMedir'
 
 // ── CFG-1 1a · La hoja del ⚙, una sola para todas las pantallas ────────────
 // Rector: AJILEI_CFG-1_Fase1a_v1.0.md §2 y §3.2. Lámina `laminas/cfg1a`
@@ -57,6 +59,12 @@ import { useAvatarPropio } from '../hooks/useAvatares'
 // Rector: AJILEI_TIE-1_Fase1a_v1.0.md §4 (V6 de la lámina). Entre Sonido e
 // Idioma; `cuenta.tapetes` es el canal (lo que está en uso) y
 // `cuenta.abrirTapetes` la puerta (cierra la hoja y abre la tienda en Tapetes).
+//
+// ── ASI-1 Ajuste L-2 · LA FILA «MIA» ────────────────────────────────────────
+// Rector: AJILEI_ASI-1_Fase1L_Ajuste2_v1.0.md §3.3. Justo después de Sonido, con su
+// mismo componente y su misma pastilla «Sí» / «No»: es el interruptor de Mia, la única
+// verdad (`lib/miaVisible`, `ajilei.mia`). En la mesa (`cuenta.miaFuera`, lo pone
+// `PartidaPvP`) sale apagada y avisa «Disponible fuera de la mesa», como Tapetes.
 
 export default function HojaContenido({ abierta, onCerrar, avisar, cuenta, onCerrarSesion }) {
   const { t, idioma } = useIdioma()
@@ -64,6 +72,7 @@ export default function HojaContenido({ abierta, onCerrar, avisar, cuenta, onCer
   const propio = useAvatarPropio()
   const { play } = useSounds()
   const { soundEnabled, toggle: alternarSonido } = useSoundContext()
+  const miaSi = useSyncExternalStore(miaVisible.suscribir, miaVisible.leer)
 
   const [acercaAbierto, setAcercaAbierto] = useState(false)
   const [sugAbierta, setSugAbierta] = useState(false)
@@ -181,6 +190,22 @@ export default function HojaContenido({ abierta, onCerrar, avisar, cuenta, onCer
           >
             <span>{t('lob.cfg.sonido')}</span>
             <span className={`lob-pastilla${soundEnabled ? ' cfg-si' : ''}`}>{t(soundEnabled ? 'lob.cfg.si' : 'lob.cfg.no')}</span>
+          </SoundButton>
+
+          {/* ASI-1 L-2 · Mia, Sí / No (la única verdad: `ajilei.mia`). */}
+          <SoundButton
+            className="lob-fila"
+            data-accion="cfg-mia"
+            aria-pressed={miaSi}
+            aria-disabled={cuenta?.miaFuera ? 'true' : undefined}
+            onClick={cuenta?.miaFuera ? () => avisar('tie.cfg.fuera') : () => {
+              // K-7 · volver a mostrarla cuenta (`mia_mostrar` · cfg); apagarla aquí, no.
+              if (!miaSi) medirMia('mia_mostrar', 'cfg')
+              miaVisible.poner(!miaSi)
+            }}
+          >
+            <span>{t('lob.cfg.mia')}</span>
+            <span className={`lob-pastilla${miaSi ? ' cfg-si' : ''}`}>{t(miaSi ? 'lob.cfg.si' : 'lob.cfg.no')}</span>
           </SoundButton>
 
           {/* TIE-1 1a · Tapetes (V6), entre Sonido e Idioma: el tapete y el

@@ -62,6 +62,8 @@ function MarcaPrimerCuadro() {
 // muerta (`libre`) el avatar y el ⚙ son los de siempre; arrancando, el asiento está vivo y el
 // reloj corre, así que el avatar no saca de aquí y la hoja lleva «Tapetes» apagada (INV-76),
 // con el mismo aviso: «Disponible fuera de la mesa».
+// ASI-1 Ajuste L-2 §3.3 · la fila «Mia» va apagada siempre aquí (`miaFuera`): Mia nunca está
+// en la mesa, viva o muerta, y la hoja dice «Disponible fuera de la mesa».
 function Traje({ sala, t, cuenta = null, billetera = null, libre = false, children }) {
   const [hojaAbierta, setHojaAbierta] = useState(false)
   const ajustesRef = useRef(null)
@@ -101,7 +103,7 @@ function Traje({ sala, t, cuenta = null, billetera = null, libre = false, childr
         abierta={hojaAbierta}
         onCerrar={() => setHojaAbierta(false)}
         ajustesRef={ajustesRef}
-        cuenta={cuenta && (libre ? cuenta : { ...cuenta, tapetesApagados: true })}
+        cuenta={cuenta && (libre ? { ...cuenta, miaFuera: true } : { ...cuenta, tapetesApagados: true, miaFuera: true })}
       />
     </main>
   )

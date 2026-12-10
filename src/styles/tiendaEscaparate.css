@@ -572,3 +572,15 @@
   .tie-hero :is(.tie-abanico, .tie-ava-escena) { aspect-ratio: 3.4 / 1; }
   .tie-hero :is(.tie-pila, .tie-pre-escena) { aspect-ratio: 3.4 / 1; }
 }
+
+/* ── ASI-1 D-2 · El hueco de Mia al final de los estantes ────────────────────────
+   Autorizado por Victor (lámina 1L §1). La burbuja de Mia (58 px a 12 px del borde) flota
+   sobre la esquina inferior derecha: al final del escaparate se reservan ≈ 78 px
+   (58 + 12 + 8) para que la última tarjeta nunca quede debajo de ella. Es un elemento más
+   de la rejilla, así que el `row-gap` ya pone 3u: el resto lo pone su alto. Aditivo: no
+   cambia nada por encima de él; solo alarga lo que se desplaza. La vitrina no lo lleva. */
+.sal-cuerpo.es-tienda > .tie-escaparate::after {
+  content: '';
+  display: block;
+  height: max(0px, calc(78px - var(--u) * 3));
+}

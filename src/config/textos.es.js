@@ -46,6 +46,9 @@ export const TEXTOS_ES = {
   // Hoja de configuración (⚙)
   'lob.cfg.titulo':      'Configuración',
   'lob.cfg.sonido':      'Sonido',
+  // ASI-1 Ajuste L-2 §3.3 · la fila del interruptor de Mia (el nombre no se traduce, la
+  // clave sí existe por la convención: la hoja no lleva los textos del trozo de Mia).
+  'lob.cfg.mia':         'Mia',
   'lob.cfg.idioma':      'Idioma',
   'lob.cfg.sugerencias': 'Enviar sugerencia',
   'lob.cfg.salir':       'Cerrar sesión',

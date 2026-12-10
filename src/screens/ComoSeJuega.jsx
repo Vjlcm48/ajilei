@@ -7,6 +7,7 @@ import { montoTexto } from '../config/tapetes'
 import { crearGuiadaApi, premioDisponible } from '../lib/guiadaApi'
 import IndiceTemas from './IndiceTemas'
 import { tomarVuelta } from '../guia/vuelta'
+import { abrir as abrirVentanaMia, mostrar as mostrarMia } from '../lib/miaCanal'
 import '../styles/comoSeJuega.css'
 
 // ── TUT-1 T3 · La pantalla «Cómo se juega» ─────────────────────────────────
@@ -23,8 +24,8 @@ import '../styles/comoSeJuega.css'
 //   2. «Aprender por tema» · los diez capítulos (tanda 4): abre el índice (`IndiceTemas`),
 //      una vista de ESTA pantalla —su flecha vuelve a las tarjetas—, y un capítulo vuelve
 //      aquí, al índice (`guia/vuelta.js`). Así `App` no lleva una rama más (`1.8b`).
-//   3. «Pregúntale a Mia» · «Pronto» (ASI-1).
-// Lo que aún no existe dice «Pronto» en la tarjeta y con el toast del lobby al tocarla.
+//   3. «Pregúntale a Mia» · ASI-1 D-4: abre la ventana de Mia (`lib/miaCanal.abrir`), que
+//      vive en el marco de las pantallas con barra; ya no dice «Pronto».
 //
 // La línea del premio reserva su caja desde el primer pintado (O1): la cifra llega
 // sin mover nada. Si el servidor no contesta, la tarjeta sale sin cifra.
@@ -43,7 +44,6 @@ export default function ComoSeJuega({ cliente = null, cuenta, billetera, aviso, 
     return () => { vivo = false }
   }, [api])
 
-  const pronto = () => carcasa.current?.avisar('lob.toast.pronto')
   if (temas) {
     return (
       <IndiceTemas cuenta={cuenta} billetera={billetera} aviso={aviso} onAvisoFin={onAvisoFin}
@@ -92,12 +92,13 @@ export default function ComoSeJuega({ cliente = null, cuenta, billetera, aviso, 
           </button>
         </li>
         <li>
-          <button type="button" className="csj-tarjeta" data-accion="csj-mia" onClick={pronto}>
+          {/* ASI-1 D-4 · la tarjeta abre la ventana de Mia y pierde el «Pronto». Ajuste L-2
+              §3.3: si estaba escondida, también la vuelve a mostrar (el interruptor a Sí). */}
+          <button type="button" className="csj-tarjeta" data-accion="csj-mia" onClick={() => { mostrarMia('como'); abrirVentanaMia('como-se-juega') }}>
             <IconoMia />
             <span className="csj-tarjeta-txt">
               <span className="csj-tarjeta-titulo">{t('tut.hub.mia.titulo')}</span>
               <span className="csj-tarjeta-sub">{t('tut.hub.mia.sub')}</span>
-              <span className="csj-pronto">{t('tut.hub.pronto')}</span>
             </span>
           </button>
         </li>

@@ -131,3 +131,8 @@
    tamaño (O1), apagada como un chip que no alcanza (`.sal-chip[disabled]`); al tocarla avisa. */
 :is(.lobby, .sal) .tie-cfg-fila[aria-disabled="true"] > * { opacity: 0.4; }
 :is(.lobby, .sal) .tie-cfg-fila[aria-disabled="true"] { cursor: default; }
+
+/* ASI-1 Ajuste L-2 §3.3 · la fila «Mia» dentro de la mesa (`PartidaPvP`): apagada igual que
+   «Tapetes»; al tocarla avisa «Disponible fuera de la mesa». Aditivo. */
+:is(.lobby, .sal) .lob-fila[data-accion="cfg-mia"][aria-disabled="true"] > * { opacity: 0.4; }
+:is(.lobby, .sal) .lob-fila[data-accion="cfg-mia"][aria-disabled="true"] { cursor: default; }

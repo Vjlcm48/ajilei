@@ -1,0 +1,759 @@
+/* ── ASI-1 · Mia: la burbuja y la ventana ─────────────────────────────────────
+   Rector: AJILEI_ASI-1_Fase1L_Lamina_v1.0.md §2.2–§2.3 (D-1, D-14); normativo §2–§3.
+   Hoja PROPIA y aditiva: todo cuelga de `.mia-capa`, que no existe fuera del trozo de Mia.
+   Nada de esta hoja toca una regla de otra pantalla; sin `!important`.
+
+   LA CAPA FLOTA (doctrina O1): `position: fixed`, fuera del flujo de toda pantalla, así que
+   aparecer, abrirse o cambiar de sitio no mueve un píxel de nada. No vive en la mesa (se
+   monta en `conVideo`), así que la regla de los paneles fijos de la mesa no aplica.
+   Capas: por encima de las pantallas y de la hoja del ⚙ (D-14, z de la hoja ≤ 8) y por
+   debajo de la capa del video (900), de la ventana de compra (950) y de «Cargando» (1000).
+
+   EL SITIO (D-1): abajo a la derecha, a 12 px y sumando el área segura. Donde una barra de
+   ancho completo ocupa la esquina (la del lobby y la banda «Tu posición» de Rankings en el
+   teléfono vertical), `Mia.jsx` mide su borde y deja la burbuja 8 px por encima, en
+   `--mia-pie` (ya cuenta el área segura, porque mide la barra, que la incluye).
+
+   AJUSTE L-2 (AJILEI_ASI-1_Fase1L_Ajuste2_v1.0.md):
+   · §1 · la burbuja y el aro de la cabecera son CUADRADOS REDONDEADOS, radio 26 % del lado
+     (58 → 15,1 px; 64 → 16,6 px; 76 → 19,8 px): Mia es del sistema, los avatares de la tienda
+     son círculos.
+   · §2 · el borde tricolor, a la MITAD: 4 → 2 px (58), 4,5 → 2,25 px (64), 5 → 2,5 px (76).
+     Variante T (`data-mia-borde="t"`, por defecto): tercios del perímetro de corrido, amarillo
+     centrado arriba y, en el sentido del reloj, azul y rojo, con una unión suave del 4 % del
+     perímetro. Un `conic-gradient` reparte por ÁNGULO, no por longitud: los ángulos de abajo
+     salen de medir el contorno del cuadrado redondeado (radio 0,2515 del lado en la línea
+     media del borde; igual en los tres tamaños, que son semejantes): el tercio 1/6 del
+     perímetro cae a 59,0°, no a 60°, y cada unión ocupa de 52,3° a 65,7°.
+     Variante R (`data-mia-borde="r"`): tres hilos de un tercio del grosor cada uno, amarillo
+     adentro, azul en medio y rojo afuera, con sombras `inset` que siguen el radio.
+   · §3 · se arrastra (`data-mia-movida`, `left/top` en px desde `Mia.jsx`), se lanza
+     (`data-mia-lanzada`) y lleva su X; el aviso «Mia se ocultó…» flota aparte.
+   · §4 · en el teléfono vertical la ventana tiene la barrita y el tamaño media. */
+
+.mia-capa {
+  /* ── LOS TIEMPOS DE MIA, aquí y solo aquí (M-1 ter; valores del Ajuste A-5, N-1, y del
+     A-6, O-2: la ventana entra y sale en lo mismo que dura el colapso de la burbuja). En
+     segundos, con su «s». `Mia.jsx` los lee de aquí para saber cuándo acaba cada fase; las
+     animaciones las hace el CSS.
+     · entrada: la ventana nace desde la burbuja (`mia-nace`);
+     · sobrepaso: cuánto se pasa antes de volver (1,07 = un 7 %; un solo rebote), en la
+       ventana y en la burbuja;
+     · salida: la ventana se encoge hasta la burbuja y se convierte en ella (`mia-encoge`, A-6 · O-3);
+     · burbuja-espera: la primera vez de la sesión (al abrir la app), lo que tarda en nacer;
+     · burbuja-dur: lo que dura su nacimiento (`mia-nace`), siempre que aparece (N-2);
+     · colapso-dur: su colapso con el anillo (`mia-colapsa`, `mia-anillo`), al esconderla con
+       su X, con el ⚙ en No o al entrar a jugar (N-6). */
+  --mia-entrada-dur: 0.45s;
+  --mia-sobrepaso: 1.07;
+  --mia-salida-dur: 0.45s;
+  --mia-burbuja-espera: 2s;
+  --mia-burbuja-dur: 0.95s;
+  --mia-colapso-dur: 0.45s;
+  --mia-tam: 58px;
+  --mia-margen: 12px;
+  --mia-aro: 2px;
+  --mia-radio: calc(var(--mia-tam) * 0.26);
+  --mia-tricolor: conic-gradient(from 0deg,
+    var(--flag-yellow, #ffcc00) 0deg 52.3deg,
+    var(--flag-blue, #003893) 65.7deg 171.9deg,
+    var(--flag-red, #cf142b) 188.1deg 294.3deg,
+    var(--flag-yellow, #ffcc00) 307.7deg 360deg);
+  --mia-vino: var(--vino, #7c1d30);
+  --mia-claro: #fbf7ee;
+  --mia-verde-suave: #dcefdd;
+  --mia-crema: #f6e6bf;
+  --mia-tinta: #1d2a20;
+  position: fixed;
+  z-index: 890;
+  right: var(--mia-margen);
+  bottom: var(--mia-pie, calc(env(safe-area-inset-bottom, 0px) + var(--mia-margen)));
+  width: var(--mia-tam);
+  height: var(--mia-tam);
+  /* La letra de las pantallas previas (lobby.css, salas.css), no la de la mesa. */
+  font-family: var(--sans, system-ui, 'Segoe UI', Roboto, sans-serif);
+  text-align: left;
+  pointer-events: none;
+}
+.mia-capa[data-mia-lado="izq"] { right: auto; left: var(--mia-margen); }
+/* PC y tableta: la burbuja crece a 64 (lámina; el margen sigue en 12, D-1). */
+@media (min-width: 600px) and (min-height: 600px) {
+  .mia-capa { --mia-tam: 64px; --mia-aro: 2.25px; }
+}
+/* §3.1 · el borde seguro, para que `Mia.jsx` lea `env()` en px (su relleno calculado). */
+.mia-seguro {
+  position: absolute;
+  width: 0;
+  height: 0;
+  visibility: hidden;
+  pointer-events: none;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+
+/* ── La burbuja ─────────────────────────────────────────────────────────────── */
+.mia-burbuja {
+  position: absolute;
+  inset: 0;
+  font: inherit;
+  padding: 0;
+  line-height: 1;
+  border: 0;
+  border-radius: var(--mia-radio);
+  overflow: hidden;
+  cursor: pointer;
+  pointer-events: auto;
+  /* §3.1 · el dedo arrastra la burbuja, no la página. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  /* El borde tricolor, exclusivo de Mia (variante T por defecto). */
+  background: var(--mia-tricolor);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(0, 0, 0, 0.25);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.16s ease, opacity 0.16s ease;
+}
+.mia-burbuja:active { transform: scale(0.94); }
+.mia-burbuja:focus-visible { outline: 3px solid var(--gold-brand-hi, #f5dfae); outline-offset: 3px; }
+.mia-capa[data-mia-abierta] .mia-burbuja { opacity: 0; transform: scale(0.6); pointer-events: none; }
+/* A-6 · O-3 · mientras la ventana se cierra (`data-mia-cerrando`, de `Mia.jsx`), la burbuja no
+   está: aparece cuando la ventana llega a ella, en su tamaño (sin la escala de abierta), al
+   85 % de la salida, debajo de la ventana, que se apaga encima (`mia-llega`). Sin
+   transición: la de la burbuja (0,16 s) la haría aparecer antes. Con el ⚙ en No o al entrar a
+   jugar con la ventana abierta (`data-mia-tras-ventana`), igual, y luego colapsa. */
+.mia-capa[data-mia-estado="presente"][data-mia-cerrando] .mia-burbuja,
+.mia-capa[data-mia-estado="colapsando"][data-mia-tras-ventana] .mia-burbuja { transition: none; pointer-events: none; }
+.mia-capa[data-mia-estado="presente"][data-mia-cerrando] .mia-burbuja { animation: mia-llega var(--mia-salida-dur) linear both; }
+.mia-capa[data-mia-estado="colapsando"][data-mia-tras-ventana] .mia-burbuja {
+  animation: mia-llega var(--mia-salida-dur) linear both, mia-colapsa var(--mia-colapso-dur) linear var(--mia-colapso-espera, 0s) forwards;
+}
+/* ── Ajuste A-5 · el ciclo de la burbuja (`data-mia-estado`, de `Mia.jsx`) ──────────────
+   N-2 · UN SOLO NACIMIENTO, siempre que aparece (la primera vez, al volver a Sí desde el ⚙,
+   al salir de una partida): nace desde un punto en su sitio, con la curva y el rebote de la
+   ventana. La primera vez de la sesión (`data-mia-primera`) espera antes `--mia-burbuja-espera`
+   en su primer fotograma: invisible y del tamaño de un punto. Las demás, en el acto. */
+.mia-capa[data-mia-estado="naciendo"] .mia-burbuja {
+  animation: mia-nace var(--mia-burbuja-dur) ease-out var(--mia-nace-espera, 0s) backwards;
+  pointer-events: none;
+}
+.mia-capa[data-mia-primera] { --mia-nace-espera: var(--mia-burbuja-espera); }
+/* N-6 · EL COLAPSO (su X, el ⚙ en No, entrar a jugar): se encoge hacia su centro con un leve
+   aplastamiento y, al desaparecer, un anillo fino se expande un instante desde el punto, como
+   una gota en el agua. Con la ventana abierta (`data-mia-tras-ventana`), primero sale la
+   ventana y luego colapsa. La lanzada no pasa por aquí: conserva su salida (§3.2). */
+.mia-capa[data-mia-estado="colapsando"] .mia-burbuja {
+  animation: mia-colapsa var(--mia-colapso-dur) linear var(--mia-colapso-espera, 0s) forwards;
+  pointer-events: none;
+}
+.mia-capa[data-mia-tras-ventana] { --mia-colapso-espera: var(--mia-salida-dur); }
+.mia-capa[data-mia-estado="colapsando"]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border: 1.5px solid rgba(255, 240, 205, 0.9);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: mia-anillo var(--mia-colapso-dur) ease-out var(--mia-colapso-espera, 0s) both;
+}
+/* Naciendo o colapsando, ni se toca ni enseña su X. */
+.mia-capa[data-mia-estado="naciendo"] .mia-quitar,
+.mia-capa[data-mia-estado="colapsando"] .mia-quitar { visibility: hidden; }
+
+/* §2 · variante R: tres hilos, amarillo adentro, azul en medio y rojo afuera. */
+.mia-capa[data-mia-borde="r"] .mia-burbuja {
+  --mia-hilo: calc(var(--mia-aro) / 3);
+  background: var(--flag-yellow, #ffcc00);
+  box-shadow:
+    inset 0 0 0 var(--mia-hilo) var(--flag-red, #cf142b),
+    inset 0 0 0 calc(var(--mia-hilo) * 2) var(--flag-blue, #003893),
+    inset 0 0 0 calc(var(--mia-hilo) * 3) var(--flag-yellow, #ffcc00),
+    0 4px 14px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(0, 0, 0, 0.25);
+}
+
+/* §3.1 · arrastrando: un poco más grande, para que se vea que va en el dedo. */
+.mia-capa[data-mia-arrastre] .mia-burbuja { cursor: grabbing; transform: scale(1.08); }
+/* §3.2 · lanzada: sale deslizándose (el `translate` lo pone `Mia.jsx`) y se apaga. */
+.mia-capa[data-mia-lanzada] {
+  opacity: 0;
+  transition: transform 0.28s cubic-bezier(0.4, 0, 1, 1), opacity 0.28s ease-in;
+}
+.mia-capa[data-mia-lanzada] .mia-burbuja,
+.mia-capa[data-mia-lanzada] .mia-quitar { pointer-events: none; }
+
+/* §3.2 · la X: pequeña y discreta en la esquina de arriba a la derecha. La caja táctil es de
+   32 px; lo que se ve, un disco de 18 a ras del borde de arriba que asoma 7 px por la derecha:
+   por arriba no sobresale, así no pisa lo que la colocación deja justo encima (D-1). */
+.mia-quitar {
+  position: absolute;
+  z-index: 1;
+  top: -7px;
+  right: -14px;
+  width: 32px;
+  height: 32px;
+  font: inherit;
+  padding: 0;
+  line-height: 1;
+  border: 0;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+.mia-quitar > span {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(20, 26, 22, 0.74);
+  color: #f4efe2;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.5), 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+.mia-quitar svg { width: 10px; height: 10px; }
+.mia-quitar:focus-visible { outline: none; }
+.mia-quitar:focus-visible > span { outline: 2px solid var(--gold-brand-hi, #f5dfae); outline-offset: 2px; }
+.mia-capa[data-mia-abierta] .mia-quitar,
+.mia-capa[data-mia-arrastre] .mia-quitar { visibility: hidden; }
+/* A-6 · O-3 · mientras la ventana sale tampoco: la burbuja aún no está (asomaría por el borde
+   de la ventana); vuelve con ella. */
+.mia-capa[data-mia-cerrando] .mia-quitar { visibility: hidden; }
+
+/* §3.2 · el aviso al esconderla, cada vez: flota, dura unos segundos y no mueve nada. */
+.mia-aviso {
+  position: fixed;
+  z-index: 890;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 108px);
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(92vw, 440px);
+  margin: 0;
+  padding: 12px 18px;
+  border-radius: 18px;
+  background: rgba(18, 26, 20, 0.95);
+  color: #f6f0e2;
+  box-shadow: 0 0 0 1.5px rgba(245, 223, 174, 0.55), 0 6px 20px rgba(0, 0, 0, 0.45);
+  font-family: var(--sans, system-ui, 'Segoe UI', Roboto, sans-serif);
+  font-size: 16px;
+  line-height: 1.35;
+  text-align: center;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: mia-aviso 4.2s ease both;
+}
+@keyframes mia-aviso {
+  0%   { opacity: 0; transform: translate(-50%, 8px); visibility: visible; }
+  7%   { opacity: 1; transform: translate(-50%, 0); }
+  90%  { opacity: 1; transform: translate(-50%, 0); visibility: visible; }
+  100% { opacity: 0; transform: translate(-50%, 0); visibility: hidden; }
+}
+
+/* El brillo dorado que recorre el aro cada ~24 s (una vuelta de ~1,7 s y reposo). */
+.mia-brillo {
+  position: absolute;
+  inset: -20%;
+  background: conic-gradient(from 0deg,
+    rgba(255, 226, 140, 0) 0deg 290deg,
+    rgba(255, 220, 120, 0.85) 322deg,
+    rgba(255, 255, 240, 1) 334deg,
+    rgba(255, 220, 120, 0) 352deg);
+  opacity: 0;
+  animation: mia-brillo 24s linear 4s infinite;
+}
+@keyframes mia-brillo {
+  0%      { transform: rotate(0deg); opacity: 0; }
+  0.6%    { opacity: 1; }
+  7%      { transform: rotate(360deg); opacity: 1; }
+  7.6%    { transform: rotate(360deg); opacity: 0; }
+  100%    { transform: rotate(360deg); opacity: 0; }
+}
+
+/* Mia dentro, sobre verde suave. */
+.mia-cara {
+  position: absolute;
+  inset: var(--mia-aro);
+  border-radius: calc(var(--mia-radio) - var(--mia-aro));
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 38%, #e9f6e9 0%, #cfe7d1 70%, #bcdcbf 100%);
+}
+.mia-cara img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform-origin: 50% 88%;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+/* De vez en cuando inclina la cabeza con una sonrisa (con la imagen fija, un giro leve). */
+.mia-burbuja .mia-cara img { animation: mia-inclina 17s ease-in-out 6s infinite; }
+@keyframes mia-inclina {
+  0%, 86%, 100% { transform: rotate(0deg); }
+  89%           { transform: rotate(-8deg) translateY(1px); }
+  94%           { transform: rotate(-8deg) translateY(1px); }
+  97%           { transform: rotate(0deg); }
+}
+
+/* «¿Te ayudo?», una vez por sesión, unos segundos. Flota al lado: no mueve nada. */
+.mia-etiqueta {
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 10px);
+  transform: translateY(-50%);
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--mia-claro);
+  color: var(--mia-vino);
+  border: 2px solid var(--mia-vino);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+  animation: mia-etiqueta 4.2s ease both;
+}
+.mia-capa[data-mia-lado="izq"] .mia-etiqueta { right: auto; left: calc(100% + 10px); }
+@keyframes mia-etiqueta {
+  0%   { opacity: 0; transform: translateY(-50%) translateX(6px); }
+  10%  { opacity: 1; transform: translateY(-50%); }
+  88%  { opacity: 1; transform: translateY(-50%); }
+  100% { opacity: 0; transform: translateY(-50%); }
+}
+
+/* ── La ventana ─────────────────────────────────────────────────────────────── */
+/* PC y tableta: panel abajo a la derecha, 400 × hasta 640, a 12 px de los bordes. */
+.mia-ventana {
+  position: fixed;
+  z-index: 891;
+  right: 12px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  width: 400px;
+  height: min(640px, calc(100dvh - 24px));
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  border: 3px solid var(--mia-vino);
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--mia-claro);
+  color: var(--mia-tinta);
+  font-family: var(--sans, system-ui, 'Segoe UI', Roboto, sans-serif);
+  text-align: left;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+  pointer-events: auto;
+  /* Ajuste A-4 · M-1 · la entrada con drama, igual en todas las pantallas y tamaños: la
+     ventana nace como un punto en el centro de la burbuja (donde el jugador tocó; desde
+     «Pregúntale a Mia», la esquina donde la burbuja reaparece) y se expande con fundido.
+     M-1 ter: la duración y el sobrepaso son las variables de arriba (`--mia-entrada-dur`,
+     `--mia-sobrepaso`), y arranca despacio (ver `mia-nace`). `Mia.jsx` pone el
+     centro de la burbuja, medido desde la esquina de la ventana, en `--mia-ox` y `--mia-oy`; sin
+     medida, la esquina de abajo a la derecha (donde vive la burbuja). Cada tramo lleva su curva
+     en los fotogramas. `backwards` y no `both`: acabada la entrada, la barrita (§4) mueve la
+     ventana. (Sustituye a la del A-2/A-3: el fundido con desplazamiento de 0,5 s.) */
+  transform-origin: var(--mia-ox, 100%) var(--mia-oy, 100%);
+  animation: mia-nace var(--mia-entrada-dur) ease-out backwards;
+}
+/* M-1 bis · la ventana crece como UNA pieza ya pintada: montada con todo su contenido, la
+   entrada espera en pausa (en su primer fotograma: invisible, del tamaño de un punto) hasta
+   que la imagen de la cabecera está decodificada y el contenido pintó dos cuadros
+   (`data-mia-preparando`, de `Mia.jsx`). Así no crece el marco vacío y luego aparece el
+   contenido. Ningún hijo lleva animación propia de entrada. `.mia-capa` delante: gana también
+   a la regla de movimiento reducido sin depender del orden. */
+.mia-capa .mia-ventana[data-mia-preparando] { animation-play-state: paused; }
+/* M-1 · la salida, en `--mia-salida-dur`. `Mia.jsx` lee esa variable y deja la ventana montada
+   ese tiempo con `data-mia-saliendo` (e `inert`: ya no se toca).
+   A-6 · O-3 · llega HASTA la burbuja: no se reduce a un punto, se encoge hasta la caja exacta
+   de la burbuja. Desde su centro (`transform-origin` 50 % 50 %), se desplaza al centro de la
+   burbuja (`--mia-fin-x`/`--mia-fin-y`) y se escala a su tamaño en cada eje
+   (`--mia-fin-sx`/`--mia-fin-sy` = lado de la burbuja / ancho y alto de la ventana); los mide
+   `Mia.jsx` al empezar a salir. Sin rebote; sale suave y llega posándose, para que se vea
+   llegar. Ver `mia-encoge`. */
+.mia-ventana[data-mia-saliendo] {
+  transform-origin: 50% 50%;
+  animation: mia-encoge var(--mia-salida-dur) cubic-bezier(0.45, 0, 0.25, 1) forwards;
+  pointer-events: none;
+}
+/* §4 · la barrita solo existe en el teléfono vertical. */
+.mia-asa { display: none; }
+.mia-ventana:focus { outline: none; }
+/* M-1 ter · arranca DESPACIO, sin el tirón de un punto a grande en los primeros cuadros: el
+   60 % del tiempo se va en llegar a la mitad del tamaño (acelerando desde parado); luego
+   sigue, sin cambio brusco de velocidad, hasta pasarse (`--mia-sobrepaso`, hacia el 82 %), y
+   vuelve al tamaño justo, un solo rebote. Las curvas de los tramos casan su velocidad en el
+   60 % (salida del primero y entrada del segundo), y el pico y el final llegan parados. El
+   fundido, en el primer 25 %. La ventana y la burbuja (al nacer, A-5 · N-2) usan los mismos
+   fotogramas, cada una con su duración. */
+@keyframes mia-nace {
+  0%   { opacity: 0; transform: scale(0.02); animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.41); }
+  25%  { opacity: 1; }
+  60%  { transform: scale(0.5); animation-timing-function: cubic-bezier(0.25, 0.2, 0.35, 1); }
+  82%  { transform: scale(var(--mia-sobrepaso)); animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1); }
+  100% { opacity: 1; transform: none; }
+}
+/* A-6 · O-3 · las esquinas se redondean hasta las de la burbuja: un radio del 26 % en cada eje
+   (horizontal del ancho, vertical del alto), escalado a la caja de la burbuja, es justo su
+   radio (26 % del lado). Opaca hasta el 85 %; en el último 15 % se apaga encima de la burbuja,
+   que ya está entera debajo (`mia-llega`: aparece entre el 84 y el 85 %, tapada por la ventana,
+   que entonces es apenas más grande que ella). Así nunca hay un cuadro en que se vea a través
+   de las dos, y al llegar la ventana ya es la burbuja. */
+@keyframes mia-encoge {
+  0%   { opacity: 1; transform: none; }
+  85%  { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--mia-fin-x, 0px), var(--mia-fin-y, 0px)) scale(var(--mia-fin-sx, 0.1), var(--mia-fin-sy, 0.1)); border-radius: 26%; }
+}
+@keyframes mia-llega {
+  0%, 84%   { opacity: 0; }
+  85%, 100% { opacity: 1; }
+}
+/* A-5 · N-6 · el colapso de la burbuja: el leve aplastamiento al principio (más ancha que
+   alta), luego hacia su centro, acelerando, y desaparece hacia el 64 %. El anillo arranca
+   ahí, desde el punto, y se expande apagándose hasta el final. Sutil: fino y breve. */
+@keyframes mia-colapsa {
+  0%   { opacity: 1; transform: none; animation-timing-function: ease-out; }
+  22%  { transform: scale(1.06, 0.9); animation-timing-function: ease-in; }
+  62%  { opacity: 1; transform: scale(0.06, 0.05); }
+  64%  { opacity: 0; transform: scale(0.02); }
+  100% { opacity: 0; transform: scale(0.02); }
+}
+@keyframes mia-anillo {
+  0%, 60% { opacity: 0; transform: scale(0.1); }
+  64%     { opacity: 0.9; transform: scale(0.16); }
+  100%    { opacity: 0; transform: scale(1.15); }
+}
+/* M-1 · los de `prefers-reduced-motion`: solo opacidad. */
+@keyframes mia-funde { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mia-desfunde { from { opacity: 1; } to { opacity: 0; } }
+/* J-10 · el teclado abierto (`Mia.jsx` mide la parte visible con `visualViewport`): el pie
+   de la ventana sube hasta el teclado y su alto no pasa de lo visible, así el campo se ve.
+   `.mia-capa` delante para ganar a las reglas de cada tamaño sin depender del orden. Esta es
+   la de la tableta (la PC no tiene teclado en pantalla); las del teléfono, en su bloque: las
+   tres consultas no se pisan. */
+@media (min-width: 600px) and (min-height: 600px) {
+  .mia-capa .mia-ventana[data-mia-teclado] {
+    bottom: calc(var(--mia-teclado, 0px) + 12px);
+    height: min(640px, calc(var(--mia-visible, 100dvh) - 24px));
+  }
+}
+/* J-10 · con poco alto (el teléfono acostado deja ~160 px sobre el teclado), lo que cede es
+   la cabecera y las ideas, nunca el campo: se recortan por abajo (la X sigue arriba) y las
+   ideas se desplazan. Sin teclado no cambia nada. */
+.mia-capa .mia-ventana[data-mia-teclado] .mia-cab { flex-shrink: 1; min-height: 0; overflow: hidden; }
+.mia-capa .mia-ventana[data-mia-teclado] .mia-ideas { flex-shrink: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+/* Teléfono vertical: sube desde abajo y ocupa casi toda la pantalla. */
+@media (max-width: 599.98px) and (orientation: portrait) {
+  .mia-ventana {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    height: calc(100dvh - 24px - env(safe-area-inset-top, 0px));
+    border-width: 3px 0 0;
+    border-radius: 22px 22px 0 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    /* M-1 · entra y sale como en los demás tamaños (la regla de arriba), desde la burbuja.
+       A-4 · M-2 (b) · el alto NO lleva transición: cuando el teclado entra o sale, la ventana
+       cambia de alto de golpe, en el mismo cuadro que la vista (un solo movimiento, el del
+       teclado). Solo el cambio de tamaño hecho con la barrita se anima (`data-mia-suave`, que
+       pone `Mia.jsx` unos 300 ms). La vuelta de la barrita al soltarla, sí. */
+    transition: transform 0.18s ease;
+  }
+  /* J-10 · con el teclado: pegada a él y del alto de lo visible (sin el hueco de 24 px de
+     arriba si no cabe); el área segura de abajo ya la tapa el teclado. */
+  .mia-capa .mia-ventana[data-mia-teclado] {
+    bottom: var(--mia-teclado, 0px);
+    height: min(calc(100dvh - 24px - env(safe-area-inset-top, 0px)), calc(var(--mia-visible, 100dvh) - 8px));
+    padding-bottom: 0;
+  }
+  /* Arrastrando la barrita, la ventana va con el dedo (sin transición); soltada y con
+     cambio de tamaño, el alto se anima. Si se vuelve a arrastrar antes de que se quite
+     `data-mia-suave` (300 ms), las dos marcas coinciden: manda el arrastre (`.mia-capa`
+     delante sube la especificidad; no depende del orden). */
+  .mia-capa .mia-ventana[data-mia-asa] { transition: none; }
+  .mia-ventana[data-mia-suave] { transition: height 0.22s ease, transform 0.18s ease; }
+  /* §4 · tres tamaños: completa (la de arriba), media y solo el icono (cerrada). Media: el
+     55 % del alto, medido para que a 360×640 quepan la cabecera compacta, las tres ideas y
+     el campo (si las ideas no caben enteras, se desplazan ellas; el campo no se va). */
+  .mia-ventana[data-mia-tamano="media"] { height: 55dvh; }
+  /* La barrita, sobre la franja de arriba de la cabecera (no la alarga más que 6 px): 32 de
+     caja táctil, de la izquierda hasta la X. Arrastrar hacia abajo achica; hacia arriba
+     agranda; tocarla alterna completa ⇄ media. */
+  .mia-asa {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    left: 0;
+    right: 60px;
+    height: 32px;
+    display: grid;
+    place-items: start center;
+    font: inherit;
+    padding: 7px 0 0 60px;
+    line-height: 1;
+    border: 0;
+    background: transparent;
+    cursor: grab;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .mia-asa > span { width: 44px; height: 5px; border-radius: 3px; background: rgba(255, 246, 227, 0.72); }
+  .mia-asa:focus-visible { outline: none; }
+  .mia-asa:focus-visible > span { outline: 2px solid var(--gold-brand-hi, #f5dfae); outline-offset: 3px; }
+  .mia-ventana .mia-cab { padding-top: 18px; }
+  /* Media · la cabecera compacta: Mia a 44, a la izquierda del título. */
+  .mia-ventana[data-mia-tamano="media"] .mia-cab { padding: 16px 52px 8px 12px; column-gap: 10px; }
+  .mia-ventana[data-mia-tamano="media"] .mia-aro-cab { --mia-lado: 44px; --mia-aro: 2px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4); }
+  .mia-ventana[data-mia-tamano="media"] .mia-cab-txt { row-gap: 4px; }
+  .mia-ventana[data-mia-tamano="media"] .mia-titulo { font-size: 16px; }
+  .mia-ventana[data-mia-tamano="media"] .mia-ideas { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  /* La conversación cede primero (base 0): las ideas, si están abiertas, se quedan enteras
+     mientras quepan; la conversación sigue desplazándose en lo que quede. */
+  .mia-ventana[data-mia-tamano="media"] .mia-charla { flex-basis: 0; }
+}
+/* Teléfono acostado: todo el alto, a la derecha. */
+@media (orientation: landscape) and (max-height: 599.98px) {
+  .mia-ventana {
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(460px, 60vw);
+    height: auto;
+    border-width: 0 0 0 3px;
+    border-radius: 22px 0 0 22px;
+    padding-right: env(safe-area-inset-right, 0px);
+    /* M-1 · acostado también nace desde la burbuja (la regla de arriba); ya no entra por la
+       derecha. */
+  }
+  /* J-10 · con el teclado, de lo alto de lo visible a lo alto del teclado. */
+  .mia-capa .mia-ventana[data-mia-teclado] {
+    top: var(--mia-arriba, 0px);
+    bottom: var(--mia-teclado, 0px);
+    height: auto;
+  }
+}
+
+/* La cabecera: Mia en su aro (76), el nombre, «Ideas para preguntar ▾» y la X. */
+.mia-cab {
+  flex: none;
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+  padding: 12px 52px 12px 14px;
+  background: linear-gradient(180deg, var(--vino-bright, #8f2a40) 0%, var(--vino-deep, #5a1426) 100%);
+  color: #f8efdc;
+}
+.mia-aro-cab {
+  --mia-lado: 76px;
+  --mia-aro: 2.5px;
+  --mia-radio: calc(var(--mia-lado) * 0.26);
+  position: relative;
+  width: var(--mia-lado);
+  height: var(--mia-lado);
+  border-radius: var(--mia-radio);
+  overflow: hidden;
+  background: var(--mia-tricolor);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+  /* M-1 bis · sin animación propia (antes «llegaba» desde 0,76): crece con la ventana. */
+}
+.mia-capa[data-mia-borde="r"] .mia-aro-cab {
+  --mia-hilo: calc(var(--mia-aro) / 3);
+  background: var(--flag-yellow, #ffcc00);
+  box-shadow:
+    inset 0 0 0 var(--mia-hilo) var(--flag-red, #cf142b),
+    inset 0 0 0 calc(var(--mia-hilo) * 2) var(--flag-blue, #003893),
+    inset 0 0 0 calc(var(--mia-hilo) * 3) var(--flag-yellow, #ffcc00),
+    0 3px 10px rgba(0, 0, 0, 0.4);
+}
+.mia-cab-txt { display: grid; justify-items: start; row-gap: 6px; min-width: 0; }
+.mia-titulo {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #fff6e3;
+}
+.mia-ideas-btn {
+  font: inherit;
+  padding: 0 14px;
+  line-height: 1;
+  min-height: 36px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 240, 210, 0.7);
+  background: rgba(0, 0, 0, 0.18);
+  color: #fff6e3;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.mia-ideas-btn[aria-expanded="true"] { background: rgba(255, 246, 227, 0.95); color: var(--mia-vino); }
+.mia-ideas-btn[aria-expanded="true"] .mia-flecha { transform: rotate(180deg); }
+.mia-flecha { display: inline-block; transition: transform 0.15s ease; }
+.mia-ideas-btn:focus-visible,
+.mia-x:focus-visible,
+.mia-idea:focus-visible,
+.mia-enviar:focus-visible { outline: 3px solid var(--gold-brand-hi, #f5dfae); outline-offset: 2px; }
+.mia-x {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 44px;
+  height: 44px;
+  font: inherit;
+  padding: 0;
+  line-height: 1;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff6e3;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.mia-x svg { width: 22px; height: 22px; }
+
+/* Las tres ideas: bajo la cabecera, una por línea; tocar una la envía. */
+.mia-ideas {
+  flex: none;
+  list-style: none;
+  margin: 0;
+  padding: 10px 14px 4px;
+  display: grid;
+  row-gap: 8px;
+  border-bottom: 1px solid rgba(124, 29, 48, 0.16);
+}
+.mia-idea {
+  width: 100%;
+  font: inherit;
+  padding: 10px 14px;
+  min-height: 44px;
+  line-height: 1.25;
+  text-align: left;
+  border-radius: 14px;
+  border: 1.5px solid rgba(124, 29, 48, 0.55);
+  background: #fff;
+  color: var(--mia-vino);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mia-idea:active { background: #f6ece6; }
+
+/* La conversación: Mia a la izquierda en verde suave; el jugador a la derecha en crema. */
+.mia-charla {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px 14px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mia-msj {
+  margin: 0;
+  max-width: 84%;
+  padding: 10px 14px;
+  border-radius: 18px;
+  font-size: 17px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.mia-msj--mia { align-self: flex-start; background: var(--mia-verde-suave); color: var(--mia-tinta); border-bottom-left-radius: 6px; }
+.mia-msj--yo  { align-self: flex-end;   background: var(--mia-crema);       color: #2b2210;          border-bottom-right-radius: 6px; }
+.mia-msj--fijo { border: 1.5px dashed rgba(29, 42, 32, 0.35); }
+@media (min-width: 600px) and (min-height: 600px) {
+  .mia-msj { font-size: 16px; }
+}
+
+/* Los tres puntitos mientras Mia «escribe». */
+.mia-puntitos { display: inline-flex; gap: 6px; padding: 14px 16px; }
+.mia-puntitos span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #3f6b4a;
+  animation: mia-punto 1.1s ease-in-out infinite;
+}
+.mia-puntitos span:nth-child(2) { animation-delay: 0.15s; }
+.mia-puntitos span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes mia-punto {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }
+  30%           { transform: translateY(-5px); opacity: 1; }
+}
+
+/* El campo: hasta 300 caracteres; 16 px o más (iOS no acerca la página al tocarlo). */
+.mia-campo {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  border-top: 1px solid rgba(124, 29, 48, 0.16);
+  background: #fff;
+}
+.mia-texto {
+  font: inherit;
+  font-size: 17px;
+  line-height: 1.35;
+  min-height: 46px;
+  max-height: 120px;
+  box-sizing: border-box;
+  padding: 11px 14px;
+  border-radius: 22px;
+  border: 1.5px solid rgba(124, 29, 48, 0.4);
+  background: var(--mia-claro);
+  color: var(--mia-tinta);
+  resize: none;
+  caret-color: var(--mia-vino);
+}
+.mia-texto::placeholder { color: #a29d92; opacity: 1; }
+.mia-texto:focus { outline: none; border-color: var(--mia-vino); }
+.mia-enviar {
+  width: 46px;
+  height: 46px;
+  font: inherit;
+  padding: 0;
+  line-height: 1;
+  border: 0;
+  border-radius: 50%;
+  background: var(--mia-vino);
+  color: #fff6e3;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+/* A-4 · M-2 (a) · apagado con `aria-disabled` (no `disabled`: así no suelta el foco del campo). */
+.mia-enviar[aria-disabled="true"] { background: rgba(124, 29, 48, 0.35); cursor: default; }
+.mia-enviar svg { width: 22px; height: 22px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mia-brillo,
+  .mia-burbuja .mia-cara img,
+  .mia-puntitos span { animation: none; }
+  .mia-etiqueta { animation-duration: 0.01s; }
+  /* M-1 · con movimiento reducido, la ventana solo se funde, corto: ni crece, ni rebota, ni
+     se encoge. */
+  .mia-capa .mia-ventana { animation: mia-funde 0.15s ease-out backwards; }
+  .mia-capa .mia-ventana[data-mia-saliendo] { animation: mia-desfunde 0.15s ease-in forwards; }
+  /* A-5 · la burbuja nace (con la misma espera la primera vez) y colapsa solo con un fundido
+     corto; sin anillo. `:not(html)` sube la especificidad para ganar a la regla base sin
+     depender del orden. */
+  .mia-capa[data-mia-estado="naciendo"] .mia-burbuja:not(html) { animation: mia-funde 0.15s ease-out var(--mia-nace-espera, 0s) backwards; }
+  .mia-capa[data-mia-estado="colapsando"] .mia-burbuja:not(html) { animation: mia-desfunde 0.15s ease-in var(--mia-colapso-espera, 0s) forwards; }
+  .mia-capa[data-mia-estado="colapsando"]:not(html)::after { display: none; }
+  /* A-6 · O-3 · al cerrarse la ventana (su fundido corto), la burbuja aparece con otro igual,
+     a la vez; con la ventana abierta al esconderla, aparece y luego se apaga. */
+  .mia-capa[data-mia-estado="presente"][data-mia-cerrando] .mia-burbuja:not(html) { animation: mia-funde 0.15s ease-out backwards; }
+  .mia-capa[data-mia-estado="colapsando"][data-mia-tras-ventana] .mia-burbuja:not(html) { animation: mia-funde 0.15s ease-out backwards, mia-desfunde 0.15s ease-in var(--mia-colapso-espera, 0s) forwards; }
+  .mia-capa .mia-ventana,
+  .mia-capa .mia-ventana[data-mia-suave] { transition: none; }
+  .mia-capa[data-mia-lanzada] { transition-duration: 0.01s; }
+}
