@@ -93,7 +93,8 @@
 //                 atenuados); ni rastro de «Paddle». Las zonas y los solapes de las dos
 //                 vistas entran en tie.zona y tie.solape (el «Pronto» de cada fila, ≥ 44);
 //                 tie.contraste mide las muestras tenues nuevas (premium y premium-eres,
-//                 con las filas atenuadas contadas aparte, y que estén)
+//                 con las filas atenuadas contadas aparte, y que estén; desde ASI-1,
+//                 esas filas se cuentan al pie de la lista de Premium)
 //   TIE-2 · el escaparate (traducciones, sin bajar umbrales): las filas de packs y planes son
 //                 tarjetas (la estrella primero, con su cinta; luego la cuadrícula): cada
 //                 una con sus partes dentro, sin cortes, su pastilla en dólares y «Pronto»
@@ -138,7 +139,22 @@ const OUT = 'capturas-dsk/tienda'
 const TOKENS = ['--green-abyss', '--green-darkest', '--green-deep', '--green-base', '--green-bright',
   '--surface-game', '--surface-area', '--surface-area-light']
 
-const esperarQuieta = (page) => page.waitForTimeout(450)
+// ASI-1 · Ajuste A-5 · la burbuja de Mia tiene un ciclo (`data-mia-estado` en `.mia-capa`): en
+// cada contexto (una sesión nueva) nace a los 2 s, en 0,95 s, invisible y sin recibir toques
+// mientras tanto; al esconderla colapsa (0,45 s). Las zonas de esta vara se miden con
+// `elementFromPoint`, y el hueco de Mia (D-2) existe para que la burbuja no tape nada: la
+// pantalla no está quieta mientras la burbuja nace o colapsa, o se mediría sin ella (la misma
+// espera traducida que `cfg`). Su trozo llega en un momento ocioso: donde debe haber burbuja
+// (Mia en Sí y una pantalla con la barra, `header.lob-top`) se espera a que esté `presente`;
+// sin Mia, o fuera del marco, no espera más.
+const esperarQuieta = async (page) => {
+  await page.waitForTimeout(450)
+  await page.waitForFunction(() => {
+    if (document.querySelector('.mia-capa:is([data-mia-estado="naciendo"], [data-mia-estado="colapsando"])')) return false
+    if (localStorage.getItem('ajilei.mia') === 'no' || !document.querySelector('header.lob-top')) return true
+    return !!document.querySelector('.mia-capa[data-mia-estado="presente"]')
+  }, null, { timeout: 8000 }).catch(() => {})
+}
 
 // Los tocables de la tienda, medidos como en `cfg`. `dentro`: sólo los de esa
 // capa (la ventana tapa el resto con su velo).
@@ -805,10 +821,23 @@ export async function runTienda(browser, { base }) {
       await page.addStyleTag({ content: QUIETA_CSS })
       await page.click('[data-accion="tie-estante-premium"]')
       await page.waitForSelector('[data-tienda="premium"] [data-premium="si"]')
+      // Lo tenue (la nota de la prueba y el pie de impuestos), al final del cuerpo como siempre:
+      // el hueco de Mia (D-2) existe para que ahí la burbuja no tape nada.
       await alFinal()
       const eres = await medirAtenuados(page, dpr, ESCAPARATE_TENUE)
       anotaVista('premium-eres', eres)
-      anota('contraste', eres.apagados > 0, { celda: id, vista: 'premium-eres: las filas atenuadas, aparte', apagados: eres.apagados })
+      // ASI-1 (tanda de código §4.5) · traducida, no resellada: las tres filas atenuadas se
+      // cuentan AL PIE DE LA LISTA DE PREMIUM (el último plan contra el borde de abajo). Con el
+      // hueco D-2 (≈ 78 px más al final del escaparate), «al final» las sacaba de la vista en
+      // 915×412. Mismo umbral (`apagados > 0`); solo cambia dónde se cuentan.
+      const alPie = await page.evaluate(() => {
+        const ultimo = [...document.querySelectorAll('[data-tienda="premium"] .tie-plan')].at(-1)
+        ultimo?.scrollIntoView({ block: 'end' })
+        return !!ultimo
+      })
+      const filas = alPie ? await medirAtenuados(page, dpr, ESCAPARATE_TENUE) : { apagados: 0 }
+      // Sin el último plan no se sabe dónde se contó: rojo, no un verde a ciegas.
+      anota('contraste', alPie && filas.apagados > 0, { celda: id, vista: 'premium-eres: las filas atenuadas, aparte, al pie de la lista', apagados: filas.apagados, alPie })
       // La vista del artículo, sin saldo: con el que alcanza no queda texto del
       // token fuera de `.vit`, y una celda sin medir es roja. El que se mide es
       // «No te alcanza», que nadie más vigila.

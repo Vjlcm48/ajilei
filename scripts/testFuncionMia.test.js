@@ -1,0 +1,379 @@
+// ── ASI-1 §3.4 · La función `mia`, sin red ──────────────────────────────────
+// El recorrido de `supabase/functions/mia/nucleo.js` con dependencias falsas: la base (el
+// nombre y los candados de `mia_contar`) y Claude. Lo que se afirma: la validación del
+// cuerpo, el orden (los candados ANTES de llamar a Claude), la forma de la petición (el
+// corpus solo y en caché; el nombre del servidor en el turno del jugador), la forma de cada
+// respuesta, la devolución del mensaje cuando falla el servicio (D-12) y que el registro no
+// lleva nunca el texto. Además, el corpus v1.6 tal como viaja y su copia en `docs/`.
+// Vive en `scripts/` porque `npm test` y `aislado` solo corren `scripts/` y `src/`.
+import { describe, expect, it } from 'vitest'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+import { SignJWT, createLocalJWKSet, exportJWK, generateKeyPair, jwtVerify } from 'jose'
+import {
+  ESFUERZO, LARGO_MENSAJE, LARGO_TURNO_MIA, MARCA_PRIMERA, MAX_TOKENS, MODELO, PENSAMIENTO, TURNOS,
+  armarMensajes, armarPeticion, cabecerasCors, contexto, crearManejador, crearVerificador, resumenUso, textoDe, validarCuerpo,
+} from '../supabase/functions/mia/nucleo.js'
+
+const RAIZ = join(import.meta.dirname, '..')
+const leer = (ruta) => readFileSync(join(RAIZ, ruta), 'utf8')
+const CORPUS = leer('supabase/functions/mia/corpus.md')
+
+const UID = 'a5100000-0000-4000-8000-00000000000a'
+const SECRETO_JUGADOR = 'MI-MENSAJE-PRIVADO-7731'
+const SECRETO_MIA = 'RESPUESTA-PRIVADA-DE-MIA-4410'
+
+// ── El banco falso ──────────────────────────────────────────────────────────
+function montar({ uid = UID, nombre = 'test1976', candado = 'ok', respuesta, falla = null, clave = true, corpus = 'CORPUS' } = {}) {
+  const b = { orden: [], peticiones: [], devueltos: 0, registro: [] }
+  const manejar = crearManejador({
+    verificarToken: async (t) => { b.orden.push('token'); return t === 'bueno' ? uid : null },
+    leerNombre: async () => { b.orden.push('nombre'); return nombre },
+    contar: async () => { b.orden.push('contar'); return candado },
+    devolver: async () => { b.orden.push('devolver'); b.devueltos += 1; return true },
+    preguntar: async (p) => {
+      b.orden.push('claude')
+      b.peticiones.push(p)
+      if (falla) throw falla
+      return respuesta ?? { stop_reason: 'end_turn', content: [{ type: 'text', text: SECRETO_MIA }], usage: { input_tokens: 40, cache_read_input_tokens: 9000, output_tokens: 60 } }
+    },
+    corpus: () => corpus,
+    hayClave: () => clave,
+    registrar: (...a) => b.registro.push(a.join(' ')),
+    anotar: (...a) => b.registro.push(a.join(' ')),
+    ahora: () => 1234,
+  })
+  return { b, manejar }
+}
+
+const pedir = (cuerpo, { token = 'bueno', metodo = 'POST', origen = 'https://ajilei.io' } = {}) => new Request('https://x/functions/v1/mia', {
+  method: metodo,
+  headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), Origin: origen, 'Content-Type': 'application/json' },
+  ...(metodo === 'POST' ? { body: typeof cuerpo === 'string' ? cuerpo : JSON.stringify(cuerpo) } : {}),
+})
+
+async function llamar(m, cuerpo, op) {
+  const r = await m.manejar(pedir(cuerpo, op))
+  return { status: r.status, cuerpo: r.status === 204 ? null : await r.json(), r }
+}
+
+// ── 1 · El cuerpo ───────────────────────────────────────────────────────────
+describe('mia · el cuerpo', () => {
+  it('rechaza lo que no es un mensaje de texto, y lo vacío', () => {
+    for (const c of [null, [], 'hola', {}, { mensaje: 3 }, { mensaje: '   ' }, { mensaje: 'hola', historial: 'no' }]) {
+      expect(validarCuerpo(c)).toEqual({ ok: false, motivo: 'cuerpo' })
+    }
+  })
+
+  it('300 caracteres pasan; 301 son `largo` (contados como el cliente, con .length)', () => {
+    expect(validarCuerpo({ mensaje: 'a'.repeat(LARGO_MENSAJE) }).ok).toBe(true)
+    expect(validarCuerpo({ mensaje: 'a'.repeat(LARGO_MENSAJE + 1) })).toEqual({ ok: false, motivo: 'largo' })
+    expect(validarCuerpo({ mensaje: `  ${'a'.repeat(LARGO_MENSAJE)}  ` }).ok).toBe(true)
+  })
+
+  it('el historial: descarta lo mal formado, corta cada turno a su tope y se queda con los últimos 10', () => {
+    const largo = Array.from({ length: 30 }, (_, i) => ({ de: i % 2 ? 'mia' : 'yo', texto: `t${i}` }))
+    const v = validarCuerpo({
+      mensaje: 'hola',
+      historial: [{ de: 'sistema', texto: 'x' }, { de: 'yo' }, null, ...largo,
+        { de: 'yo', texto: 'y'.repeat(900) }, { de: 'mia', texto: 'm'.repeat(5000) }],
+    })
+    expect(v.historial).toHaveLength(TURNOS)
+    expect(v.historial.at(-2).texto).toHaveLength(LARGO_MENSAJE)
+    expect(v.historial.at(-1).texto).toHaveLength(LARGO_TURNO_MIA)
+    expect(v.historial.every((t) => t.de === 'yo' || t.de === 'mia')).toBe(true)
+  })
+
+  it('`primera`: la del cuerpo si es booleana; si no, verdadera mientras Mia no haya respondido', () => {
+    expect(validarCuerpo({ mensaje: 'a' }).primera).toBe(true)
+    expect(validarCuerpo({ mensaje: 'a', historial: [{ de: 'yo', texto: 'x' }] }).primera).toBe(true)
+    expect(validarCuerpo({ mensaje: 'a', historial: [{ de: 'yo', texto: 'x' }, { de: 'mia', texto: 'y' }] }).primera).toBe(false)
+    expect(validarCuerpo({ mensaje: 'a', primera: false }).primera).toBe(false)
+  })
+})
+
+// ── 2 · La petición ─────────────────────────────────────────────────────────
+describe('mia · la petición a Claude', () => {
+  it('los turnos empiezan por el jugador, alternan y terminan en él, con la línea de contexto delante del mensaje', () => {
+    const m = armarMensajes({
+      historial: [{ de: 'mia', texto: 'suelto' }, { de: 'yo', texto: 'a' }, { de: 'yo', texto: 'b' }, { de: 'mia', texto: 'c' }],
+      mensaje: 'nuevo', nombre: 'test1976', primera: false,
+    })
+    expect(m.map((t) => t.role)).toEqual(['user', 'assistant', 'user'])
+    expect(m[0].content).toBe('a\n\nb')
+    expect(m.at(-1).content).toEqual([{ type: 'text', text: '<contexto>jugador: test1976</contexto>' }, { type: 'text', text: 'nuevo' }])
+  })
+
+  it('si el historial termina en el jugador (falló la anterior), el mensaje se junta a ese turno', () => {
+    const m = armarMensajes({ historial: [{ de: 'yo', texto: 'sin respuesta' }], mensaje: 'otra vez', nombre: 'n', primera: true })
+    expect(m).toHaveLength(1)
+    expect(m[0].content.map((b) => b.text)).toEqual(['sin respuesta', contexto('n', true), 'otra vez'])
+    expect(contexto('n', true)).toBe(`<contexto>jugador: n · ${MARCA_PRIMERA}</contexto>`)
+  })
+
+  it('J-1 · la marca de la primera respuesta dice que la app ya saludó: ni saludo ni presentación', () => {
+    expect(MARCA_PRIMERA).toMatch(/^primera respuesta: la app ya lo saludó/)
+    expect(MARCA_PRIMERA).toMatch(/no saludes ni te presentes/)
+    expect(contexto('n', false)).toBe('<contexto>jugador: n</contexto>')
+  })
+
+  it('`system` es solo el corpus, en caché; el modelo, el tope y el pensamiento son los de K-4', () => {
+    const p = armarPeticion({ corpus: CORPUS, mensajes: [{ role: 'user', content: 'x' }] })
+    expect(p.system).toEqual([{ type: 'text', text: CORPUS, cache_control: { type: 'ephemeral' } }])
+    expect(p.model).toBe('claude-haiku-5-5')
+    expect(MODELO).toBe('claude-haiku-5-5')
+    expect(p.max_tokens).toBe(MAX_TOKENS)
+    expect(MAX_TOKENS).toBe(400) // J-7 → ÁMBAR 1: Victor lo devolvió a 400 (STOP-A2)
+    expect(p.thinking).toEqual(PENSAMIENTO)
+    expect(p.output_config).toEqual({ effort: ESFUERZO })
+    expect(p).not.toHaveProperty('temperature')
+    expect(p).not.toHaveProperty('top_p')
+  })
+
+  it('el texto se lee por tipo de bloque; `usage` sale solo en números', () => {
+    expect(textoDe({ content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: ' Hola ' }, { type: 'text', text: 'y más' }] })).toBe('Hola y más')
+    expect(textoDe({})).toBe('')
+    expect(resumenUso({ input_tokens: 1, cache_creation_input_tokens: 2, cache_read_input_tokens: 3, output_tokens: 4 })).toBe('in=1 cw=2 cr=3 out=4')
+    expect(resumenUso(undefined)).toBe('in=0 cw=0 cr=0 out=0')
+  })
+})
+
+// ── 3 · El recorrido ────────────────────────────────────────────────────────
+describe('mia · el recorrido y sus respuestas', () => {
+  it('OPTIONS 204 con CORS; GET 405', async () => {
+    const m = montar()
+    const o = await llamar(m, null, { metodo: 'OPTIONS' })
+    expect(o.status).toBe(204)
+    expect(o.r.headers.get('Access-Control-Allow-Origin')).toBe('https://ajilei.io')
+    expect((await llamar(m, null, { metodo: 'GET' })).cuerpo).toMatchObject({ ok: false, motivo: 'metodo' })
+  })
+
+  it('sin token o con uno que no vale: 401 `sin_sesion` (la prueba de humo del curl), sin tocar la base', async () => {
+    const m = montar()
+    expect(await llamar(m, { mensaje: 'x' }, { token: null })).toMatchObject({ status: 401, cuerpo: { ok: false, motivo: 'sin_sesion', ahora: 1234 } })
+    expect((await llamar(m, { mensaje: 'x' }, { token: 'malo' })).status).toBe(401)
+    expect(m.b.orden).toEqual(['token'])
+  })
+
+  it('cuerpo malo o largo: 400, sin contar ni llamar', async () => {
+    const m = montar()
+    expect(await llamar(m, 'no es json')).toMatchObject({ status: 400, cuerpo: { motivo: 'cuerpo' } })
+    expect(await llamar(m, { mensaje: 'a'.repeat(301) })).toMatchObject({ status: 400, cuerpo: { motivo: 'largo' } })
+    expect(m.b.orden).not.toContain('contar')
+  })
+
+  it('sin la clave o sin el corpus: 500 `servidor`, sin contar el mensaje', async () => {
+    for (const op of [{ clave: false }, { corpus: null }]) {
+      const m = montar(op)
+      expect(await llamar(m, { mensaje: 'hola' })).toMatchObject({ status: 500, cuerpo: { motivo: 'servidor' } })
+      expect(m.b.orden).not.toContain('contar')
+    }
+  })
+
+  it('sin perfil: 403 `sin_perfil`', async () => {
+    expect((await llamar(montar({ nombre: null }), { mensaje: 'hola' })).cuerpo.motivo).toBe('sin_perfil')
+    expect((await llamar(montar({ candado: 'sin_perfil' }), { mensaje: 'hola' })).status).toBe(403)
+  })
+
+  it('cada candado: 429 con su motivo y Claude no se llama (no gasta)', async () => {
+    for (const candado of ['ritmo', 'tope_dia', 'techo']) {
+      const m = montar({ candado })
+      expect(await llamar(m, { mensaje: 'hola' })).toMatchObject({ status: 429, cuerpo: { ok: false, motivo: candado } })
+      expect(m.b.orden).not.toContain('claude')
+    }
+  })
+
+  it('bien: 200 { ok, texto }; los candados van antes que Claude; el nombre es el del servidor, no el del cuerpo', async () => {
+    const m = montar()
+    const r = await llamar(m, { mensaje: 'hola', nombre: 'Impostor', historial: [] })
+    expect(r).toMatchObject({ status: 200, cuerpo: { ok: true, texto: SECRETO_MIA, ahora: 1234 } })
+    expect(m.b.orden).toEqual(['token', 'nombre', 'contar', 'claude'])
+    const final = m.b.peticiones[0].messages.at(-1).content
+    expect(final[0].text).toBe(`<contexto>jugador: test1976 · ${MARCA_PRIMERA}</contexto>`)
+    expect(JSON.stringify(m.b.peticiones[0])).not.toContain('Impostor')
+    expect(JSON.stringify(m.b.peticiones[0].system)).not.toContain('test1976')
+  })
+
+  it('Claude falla (red, 5xx, 429): 503 `mia_no_disponible` y el mensaje se devuelve (D-12)', async () => {
+    const m = montar({ falla: Object.assign(new Error('caído'), { status: 529 }) })
+    expect(await llamar(m, { mensaje: 'hola' })).toMatchObject({ status: 503, cuerpo: { motivo: 'mia_no_disponible' } })
+    expect(m.b.devueltos).toBe(1)
+  })
+
+  it('respuesta sin texto: 503 y se devuelve; rechazo del modelo: 200 `rechazo` y NO se devuelve (K-6)', async () => {
+    const vacia = montar({ respuesta: { stop_reason: 'max_tokens', content: [{ type: 'thinking', thinking: '' }] } })
+    expect((await llamar(vacia, { mensaje: 'hola' })).status).toBe(503)
+    expect(vacia.b.devueltos).toBe(1)
+    const rechazo = montar({ respuesta: { stop_reason: 'refusal', stop_details: { category: 'general_harms' }, content: [] } })
+    expect(await llamar(rechazo, { mensaje: 'hola' })).toMatchObject({ status: 200, cuerpo: { ok: false, motivo: 'rechazo' } })
+    expect(rechazo.b.devueltos).toBe(0)
+  })
+
+  it('si la devolución también falla, la respuesta sigue siendo 503 (y queda en el registro)', async () => {
+    const m = montar({ falla: new Error('caído') })
+    m.b.orden = []
+    const roto = crearManejador({
+      verificarToken: async () => UID, leerNombre: async () => 'n', contar: async () => 'ok',
+      devolver: async () => { throw new Error('base caída') },
+      preguntar: async () => { throw new Error('caído') },
+      corpus: () => 'C', hayClave: () => true, registrar: (...a) => m.b.registro.push(a.join(' ')), anotar: () => {},
+    })
+    const r = await roto(pedir({ mensaje: 'hola' }))
+    expect(r.status).toBe(503)
+    expect(m.b.registro.some((l) => l.includes('no se pudo devolver'))).toBe(true)
+  })
+
+  it('un fallo de la base: 500 `servidor`', async () => {
+    const m = crearManejador({
+      verificarToken: async () => UID, leerNombre: async () => { throw new Error('profiles caída') },
+      contar: async () => 'ok', devolver: async () => true, preguntar: async () => ({}),
+      corpus: () => 'C', hayClave: () => true, registrar: () => {}, anotar: () => {},
+    })
+    expect((await m(pedir({ mensaje: 'hola' }))).status).toBe(500)
+  })
+
+  it('el registro lleva el prefijo del uid y `usage`, nunca el texto del jugador ni el de Mia', async () => {
+    const registro = []
+    for (const op of [{}, { candado: 'ritmo' }, { falla: new Error('caído') },
+      { respuesta: { stop_reason: 'refusal', content: [{ type: 'text', text: SECRETO_MIA }] } }]) {
+      const m = montar(op)
+      await llamar(m, { mensaje: SECRETO_JUGADOR, historial: [{ de: 'mia', texto: SECRETO_MIA }] })
+      registro.push(...m.b.registro)
+    }
+    const todo = registro.join('\n')
+    expect(todo).toContain('a5100000…')
+    expect(todo).toContain('cr=9000')
+    expect(todo).not.toContain(SECRETO_JUGADOR)
+    expect(todo).not.toContain(SECRETO_MIA)
+    expect(todo).not.toContain(UID)
+  })
+})
+
+// ── 4 · El token y CORS ─────────────────────────────────────────────────────
+describe('mia · el token y CORS', () => {
+  const firmar = (llave, claims = {}, exp = '1h') => new SignJWT({ role: 'authenticated', ...claims })
+    .setProtectedHeader({ alg: 'ES256', kid: 'k1' }).setSubject(UID).setAudience('authenticated').setExpirationTime(exp).sign(llave)
+
+  it('el uid sale de `sub` de un token ES256 vivo; vencido, de otra llave o anon → null', async () => {
+    const { publicKey, privateKey } = await generateKeyPair('ES256', { extractable: true })
+    const jwk = { ...(await exportJWK(publicKey)), kid: 'k1', alg: 'ES256', use: 'sig' }
+    const verificar = crearVerificador({ jwks: JSON.stringify({ keys: [jwk] }), createLocalJWKSet, jwtVerify })
+    expect(await verificar(await firmar(privateKey))).toBe(UID)
+    expect(await verificar(await firmar(privateKey, {}, '-1m'))).toBeNull()
+    expect(await verificar(await firmar((await generateKeyPair('ES256')).privateKey))).toBeNull()
+    expect(await verificar(await firmar(privateKey, { role: 'anon' }))).toBeNull()
+    expect(await verificar('no-es-un-token')).toBeNull()
+  })
+
+  it('CORS: la lista de eliminar_cuenta (ajilei.io, localhost, la red de casa, los túneles)', () => {
+    for (const o of ['https://ajilei.io', 'https://www.ajilei.io', 'http://localhost:4173', 'http://192.168.1.20:4173', 'https://abc-def.trycloudflare.com']) {
+      expect(cabecerasCors(o)['Access-Control-Allow-Origin']).toBe(o)
+    }
+    for (const o of [null, 'https://ajilei.io.evil.com', 'http://10.0.0.2:4173']) {
+      expect(cabecerasCors(o)).toEqual({ Vary: 'Origin' })
+    }
+  })
+})
+
+// ── 5 · El corpus v1.6 y lo que viaja con la función ────────────────────────
+describe('mia · el corpus v1.6 (K-1, Ajustes A-2, A-3, A-4 y A-6) y el despliegue', () => {
+  it('sin líneas `Fuentes:` ni marcas de duda; empieza por la Parte A', () => {
+    expect(CORPUS.startsWith('# PARTE A')).toBe(true)
+    expect(CORPUS).not.toMatch(/^Fuentes:/m)
+    expect(CORPUS).not.toMatch(/⚠|Duda \d/)
+  })
+
+  it('las dudas que cambian texto: gratis (12), respuesta modelo (13), sin tope contra las IAS (11), sin «figura» (13)', () => {
+    expect(CORPUS).toContain('Jugar AJILEI es gratis; no hay que pagar para jugar. Las HC se usan para apostar dentro del juego.')
+    expect(CORPUS).toContain('No sabría decirte si te conviene apostar, pero recuerda que con dos cartas del mismo palo en el primer reparto')
+    expect(CORPUS).not.toMatch(/tope de hoy contra las IAS/)
+    // La palabra suelta, no dentro de «Configuración»: solo queda la regla «nunca "figura"».
+    expect(CORPUS.match(/(?<![\p{L}])figuras?(?![\p{L}])/giu)).toHaveLength(1)
+    expect(CORPUS).toMatch(/\*\*salvo\*\* en una mesa de 4 o 5 jugadores/)
+  })
+
+  it('v1.3 (Ajuste A-2): sin saludo, brevedad con opciones, texto plano, soporte solo para lo suyo, insultos', () => {
+    const parteA = CORPUS.slice(0, CORPUS.indexOf('\n# PARTE B'))
+    expect(parteA).toMatch(/Nunca saludes ni te presentes/)                      // J-1
+    expect(parteA).toMatch(/nada de «¡Hola de nuevo!»/)
+    expect(parteA).toMatch(/2 o 3 opciones para que el jugador elija/)            // J-2
+    expect(parteA).toMatch(/los pasos completos y en orden, con cada elección del recorrido, sin explicación añadida/)
+    expect(parteA).toMatch(/Como mucho una pregunta de cierre, y no siempre/) // J-2 · L-1
+    expect(parteA).toMatch(/«Dime sobre la tienda»/)
+    expect(parteA).toMatch(/\*\*Texto plano:\*\* escribe sin negritas, sin asteriscos/) // J-3
+    expect(parteA).not.toMatch(/`soporte@ajilei\.io`/)
+    expect(parteA).toMatch(/[Nn]unca mandes a soporte por un tema que no es del juego/) // J-5 (desde la v1.4 abre frase: L-3)
+    expect(parteA).toMatch(/Soporte, solo para lo suyo/)
+    expect(parteA).toMatch(/Al segundo, y a cualquiera después, solo una frase de cierre: «Cuando quieras hablar del juego, aquí estoy\.» Sin ofrecer opciones ni temas/) // J-4
+    // J-2 · el ritmo del reparto está entre las elecciones de «Armar una mesa».
+    const armar = CORPUS.slice(CORPUS.indexOf('**«Armar una mesa»**'), CORPUS.indexOf('**La entrada entre personas:**'))
+    expect(armar).toMatch(/\*\*«Ritmo»:\*\* «Normal» o «Rápido»/)
+  })
+
+  it('v1.4 (Ajuste A-3): la regla espejo va primera; saludo solo → una pregunta; fuera de tema en dos frases', () => {
+    const a1 = CORPUS.slice(CORPUS.indexOf('## A.1 · '), CORPUS.indexOf('## A.2 · '))
+    // L-1 · la primera regla de A.1, encima de la de brevedad.
+    expect(a1.split('\n')[1]).toMatch(/^0\. \*\*Espejo, antes que todo:\*\*/)
+    expect(a1).toMatch(/Un saludo o un mensaje de pocas palabras: una línea\. Una pregunta de una frase: una o dos frases\. Solo un «¿cómo hago…\?» recibe pasos\. Nunca más de lo que se preguntó/)
+    expect(a1).not.toMatch(/2 o 3 frases/)
+    // L-2 · saludo solo: una pregunta corta, sin menú; la app pone el saludo delante.
+    expect(a1).toMatch(/\*\*Si el jugador solo saluda\*\*.*responde únicamente con una pregunta corta, sin menú ni lista de temas/)
+    expect(a1).toMatch(/«¡Hola, \{nombre\}! ¿Cómo puedo ayudarte\?»/)
+    expect(a1).not.toMatch(/ofreciendo 2 o 3 cosas/)
+    // L-3 · fuera de tema: dos frases, con el modelo de Victor; nada de lista de temas.
+    const a2 = CORPUS.slice(CORPUS.indexOf('## A.2 · '), CORPUS.indexOf('\n# PARTE B'))
+    expect(a2).toMatch(/\*\*Fuera de tema\*\*.*dos frases y nada más.*Sin lista de temas y sin sugerir qué preguntar\. Modelo: «Encantada de ayudarte: si tienes dudas sobre AJILEI, dímelas\. Con tu tarea no puedo ayudarte\.» Si insiste, una sola frase\./)
+  })
+
+  it('v1.5 (Ajuste A-4 · M-3): no repetir lo ya dicho, junto a la espejo; el ejemplo de la tienda con una sola enumeración', () => {
+    const a1 = CORPUS.slice(CORPUS.indexOf('## A.1 · '), CORPUS.indexOf('## A.2 · '))
+    const lineas = a1.split('\n')
+    // La viñeta va justo debajo de la regla espejo (A.1.0), antes de la de brevedad.
+    expect(lineas[1]).toMatch(/^0\. \*\*Espejo, antes que todo:\*\*/)
+    expect(lineas[2]).toMatch(/^ {3}- \*\*No repitas lo ya dicho:\*\* una sola enumeración por respuesta\./)
+    expect(lineas[3]).toMatch(/^1\. \*\*Corto, a la medida de la pregunta:\*\*/)
+    expect(a1).toMatch(/la pregunta de cierre no las repite: «…tapetes, reversos, avatares, monedas y Premium\. ¿Cuál te interesa\?»/)
+    expect(a1).toMatch(/Tampoco repitas en una respuesta lo que ya dijiste antes en la conversación: remite a ello en una frase/)
+    // El ejemplo de la tienda: una enumeración y la pregunta sin repetirla.
+    const ejemplo = a1.match(/13\. \*\*Ejemplo de pregunta amplia:\*\*.*«Dime sobre la tienda», responde algo como: «([^»]+)»/)?.[1]
+    expect(ejemplo).toBe('En la Tienda consigues cosas para darle tu estilo al juego. Tiene cinco estantes: tapetes, reversos, avatares, monedas y Premium. ¿Cuál te interesa?')
+    expect(ejemplo.slice(ejemplo.lastIndexOf('. ') + 2)).not.toMatch(/tapetes|reversos|avatares|monedas|Premium/)
+  })
+
+  it('v1.6 (Ajuste A-6 · O-1): los packs suman en las dos ventanas de Las grandes fortunas; lo demás de «Esta semana», igual', () => {
+    const fortunas = CORPUS.slice(CORPUS.indexOf('**«Las grandes fortunas»:**\n'), CORPUS.indexOf('**La lista:**'))
+    expect(fortunas).toMatch(/\*\*Las monedas que compres en un pack\*\* también suman en las dos: en «De siempre» porque son parte de tu saldo y en «Esta semana» porque entran como lo que sumaste esa semana \(hoy los packs aún dicen «Pronto»\)\./)
+    // Lo que ya decía «Esta semana» no cambia (el bono de bienvenida sigue fuera: POST-1).
+    expect(fortunas).toMatch(/más lo que entró por constancia, videos y partida guiada\.\n {2}- No cuenta el bono de bienvenida, y una mesa en la que perdiste no resta\./)
+    // Una sola mención de los packs en B.18, y ninguna frase que diga que no suman.
+    expect(fortunas.match(/pack/g)).toHaveLength(2)
+    expect(CORPUS).not.toMatch(/packs? no (cuentan|suman)/)
+  })
+
+  it('la copia para revisión en docs/ lleva el corpus idéntico al byte tras su cabecera', () => {
+    const copia = leer('docs/AJILEI_ASI-1_Corpus_v1.6.md')
+    // El corte es la línea que EMPIEZA por «# PARTE A» (la cabecera la nombra en medio de una).
+    const corte = copia.indexOf('\n# PARTE A · ')
+    expect(corte).toBeGreaterThan(0)
+    expect(copia.slice(corte + 1)).toBe(CORPUS)
+  })
+
+  it('config.toml: `mia` sin verify_jwt del gateway y con el corpus como archivo estático', () => {
+    const toml = leer('supabase/config.toml')
+    expect(toml).toMatch(/\[functions\.mia\]\s*\nverify_jwt = false\s*\nstatic_files = \["\.\/functions\/mia\/corpus\.md"\]/)
+  })
+
+  it('ninguna clave de Anthropic escrita en el árbol (src, supabase, scripts, docs)', () => {
+    const encontradas = []
+    const recorrer = (dir) => {
+      for (const nombre of readdirSync(join(RAIZ, dir))) {
+        const ruta = join(dir, nombre)
+        if (statSync(join(RAIZ, ruta)).isDirectory()) { if (nombre !== 'node_modules') recorrer(ruta); continue }
+        if (!/\.(js|jsx|ts|mjs|md|sql|toml|json)$/.test(nombre)) continue
+        if (/sk-ant-[a-z0-9]{2,}-[A-Za-z0-9_-]{20,}/.test(readFileSync(join(RAIZ, ruta), 'utf8'))) encontradas.push(ruta)
+      }
+    }
+    for (const d of ['src', 'supabase', 'scripts', 'docs']) recorrer(d)
+    expect(encontradas).toEqual([])
+  })
+})

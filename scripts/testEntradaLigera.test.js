@@ -50,6 +50,11 @@ const FUERA_DE_LA_ENTRADA = [
   'src/dev/partidaImitada.js',
   // La mesa viva (MES-PvP 3): su hoja y sus textos, en el mismo trozo.
   'src/styles/pvp.css', 'src/config/textos.pvp.es.js',
+  // ASI-1 · Mia (código §4.6; lámina 1L desviación 11 y L-2 desviación 12): de la entrada
+  // solo viajan `MiaRanura` y los cargadores. El interruptor también va aparte (K-8).
+  'src/components/Mia.jsx', 'src/styles/mia.css', 'src/config/textos.mia.es.js',
+  'src/lib/miaCore.js', 'src/lib/miaVisible.js', 'src/lib/miaApi.js',
+  'src/assets/mia/mia-burbuja.webp', 'src/assets/mia/mia-cabecera.webp',
 ]
 
 const MUERTO_EN_LA_BUILD = new Set(['src/dev/repartoGanador.js'])

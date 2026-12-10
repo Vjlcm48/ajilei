@@ -7,8 +7,9 @@
 //                  una mano jugada, sin esa frase); no sale tras «Ahora no» (ni al recargar),
 //                  ni con el premio cobrado, ni con sala pendiente; Δ 0 del lobby; los dos
 //                  botones con piso de 44; el texto, en dos líneas como mucho.
-//   · tut.hub      «Cómo se juega»: las tres tarjetas (guiada, temas, Mia), «Pronto» sólo en
-//                  la de Mia (y su aviso al tocarla; T4: «Aprender por tema» abre el índice), la
+//   · tut.hub      «Cómo se juega»: las tres tarjetas (guiada, temas, Mia), ninguna dice
+//                  «Pronto» (T4: «Aprender por tema» abre el índice; ASI-1 D-4: «Pregúntale a
+//                  Mia» abre `.mia-ventana`, que se cierra con su X antes de seguir), la
 //                  cifra del servidor o «✓ Hecha», el piso de 44, una por fila en el teléfono
 //                  vertical y en fila en la PC, y la guiada se abre desde su tarjeta.
 //   · tut.senales  en una mesa real de 3 contra las IAS: cada pista (iniciar, turno de apuesta,
@@ -234,8 +235,8 @@ async function celda(browser, base, tam, vp) {
     if (hub.length !== 3 || g?.accion !== 'csj-guiada' || temas?.accion !== 'csj-temas' || mia?.accion !== 'csj-mia') falla('tut.hub', `tarjetas ${JSON.stringify(hub.map((x) => x.accion))}`)
     else {
       if (g.premio !== premioEsperado || !g.premioVisible) falla('tut.hub', `la guiada dice «${g.premio}» (visible ${g.premioVisible}); se esperaba «${premioEsperado}»`)
-      // TUT-1 T4 · «Aprender por tema» ya existe: sólo Mia dice «Pronto».
-      if (temas.pronto || !mia.pronto || g.pronto) falla('tut.hub', '«Pronto» fuera de su sitio')
+      // TUT-1 T4 · «Aprender por tema» ya existe. ASI-1 D-4 · Mia también: ninguna dice «Pronto».
+      if (temas.pronto || mia.pronto || g.pronto) falla('tut.hub', '«Pronto» en una tarjeta (desde ASI-1 ninguna lo dice)')
       if (!g.oro || temas.oro || mia.oro) falla('tut.hub', 'el oro sólido no es sólo el de la guiada')
       const chicas = hub.filter((x) => x.h < 44 || x.w < 44)
       if (chicas.length) falla('tut.hub', `bajo el piso de 44: ${chicas.map((x) => `${x.accion} ${x.w}×${x.h}`).join(', ')}`)
@@ -248,9 +249,30 @@ async function celda(browser, base, tam, vp) {
     }
     if (!query) {
       await page.evaluate(() => document.querySelectorAll('style').forEach((s) => { if (s.textContent.includes('animation-play-state:paused')) s.remove() }))
+      // ASI-1 D-4 · la tarjeta abre la ventana de Mia (antes: el aviso «Pronto»). La ventana
+      // tapa casi todo el teléfono: se cierra con su X antes de tocar las otras tarjetas.
       await tocar('[data-accion="csj-mia"]')
-      const aviso = await page.waitForFunction(() => document.querySelector('.sal-toast.is-on')?.textContent.trim() ?? null, null, { timeout: 3000 }).then((x) => x.jsonValue()).catch(() => null)
-      if (!aviso) falla('tut.hub', '«Pregúntale a Mia» no avisó «Pronto»')
+      const ventana = await page.waitForSelector('.mia-ventana', { timeout: 15000 }).catch(() => null)
+      if (!ventana) falla('tut.hub', '«Pregúntale a Mia» no abrió la ventana de Mia')
+      else {
+        // La ventana entra con su animación (Ajuste A-4, M-1: `mia-nace`, desde la burbuja y
+        // con rebote, `--mia-entrada-dur`; A-6: 0,45 s): la X se toca donde queda, no a mitad de
+        // camino (el toque es por coordenadas). M-1 bis: antes de correr, la entrada espera EN
+        // PAUSA a que el contenido esté pintado (`data-mia-preparando`); en pausa no está
+        // `running`, así que la espera pide además que esa marca se haya ido. El tope de esta
+        // espera sigue a la entrada: ~4 veces lo que dura (0,8 s → 3 s; 2,4 s → 6 s; A-5, 0,9 s
+        // → 4 s; A-6, 0,45 s → 2 s). Al cerrar llega hasta la burbuja en 0,45 s y luego se
+        // quita: la espera de abajo (5 s) la cubre. A-5 · N-3: «Pregúntale a Mia» abre la
+        // ventana sin que la burbuja nazca.
+        await page.waitForFunction(() => {
+          const v = document.querySelector('.mia-ventana')
+          return !!v && !v.hasAttribute('data-mia-preparando') && v.getAnimations({ subtree: true })
+            .filter((a) => a.effect?.getTiming().iterations !== Infinity).every((a) => a.playState !== 'running')
+        }, null, { timeout: 2000 }).catch(() => {})
+        await tocar('[data-accion="mia-cerrar"]')
+        const cerrada = await page.waitForSelector('.mia-ventana', { state: 'detached', timeout: 5000 }).then(() => true).catch(() => false)
+        if (!cerrada) falla('tut.hub', 'la ventana de Mia no se cerró con su X')
+      }
       // T4 · «Aprender por tema» abre el índice (lo recorre `tut temas`); de vuelta, la guiada.
       await tocar('[data-accion="csj-temas"]')
       const indice = await page.waitForSelector('.tem-fila[data-capitulo="1"]', { timeout: 15000 }).catch(() => null)

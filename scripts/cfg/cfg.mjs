@@ -79,6 +79,13 @@
 //   VIS-1 (en `vis1.mjs`): cfg.victoria, los botones de la victoria y la
 //                derrota con la escala real, y cfg.contraste, el texto atenuado
 //                y «Eliminar cuenta» bajo su tinta en las pantallas del lobby
+//   ASI-1 (tanda de código §4.5): la fila «Mia» va justo después de Sonido, así que
+//     cfg.tapetes  pasa a «Sonido → Mia → Tapetes → Idioma» (traducida, no resellada), y
+//     cfg.mia      la fila «Mia» de la hoja del lobby: con el aparato limpio dice «Sí» y la
+//                burbuja está; tocarla deja «No», `ajilei.mia` = 'no' y sin burbuja; otra vez,
+//                «Sí», 'si' y la burbuja vuelve. En la mesa de personas (`?pvp=muerta`, el
+//                traje con su ⚙, contra 5173) sale apagada (`aria-disabled`), avisa
+//                «Disponible fuera de la mesa» y no toca `ajilei.mia` (360×640 y 1920×1080)
 //   cfg.corona   TIE-1b 1b-iii (INV-96/97): la cuenta Premium (el banco por `mi_premium`)
 //                lleva la corona junto al nombre en la cabecera del perfil; con su
 //                nombre y con 15 «M», en 360×640 y 1920×1080, la cabecera y la caja del
@@ -271,6 +278,68 @@ const FILA_TAPETES = () => {
   }
 }
 
+// ASI-1 · la fila «Mia» de la hoja abierta: la clave del aparato, la pastilla y si hay burbuja.
+const FILA_MIA = () => {
+  const f = document.querySelector('.lob-hoja.is-on [data-accion="cfg-mia"]')
+  return {
+    fila: !!f,
+    clave: localStorage.getItem('ajilei.mia'),
+    pastilla: f?.querySelector('.lob-pastilla')?.textContent ?? null,
+    pulsada: f?.getAttribute('aria-pressed') ?? null,
+    apagada: f?.getAttribute('aria-disabled') ?? null,
+    // A-5 · la burbuja cuenta si está en su sitio (`presente`): no mientras nace (la primera
+    // vez espera invisible) ni mientras colapsa. `capa`: si queda algo de ella en la página.
+    burbuja: !!document.querySelector('.mia-capa[data-mia-estado="presente"] .mia-burbuja'),
+    capa: !!document.querySelector('.mia-capa'),
+  }
+}
+
+// ASI-1 · cfg.mia en la mesa de personas: el traje de `?pvp=muerta` (contra 5173, con el
+// bypass) lleva su ⚙ y su hoja con `miaFuera`. La fila sale apagada, avisa y no cambia nada.
+async function miaEnPvP(browser, baseDev, errores, anota) {
+  for (const celda of [CELDAS[0], CELDAS[CELDAS.length - 1]]) {
+    const id = `${celda.w}x${celda.h}`
+    if (!baseDev) { anota('mia', false, { celda: id, que: 'PvP', error: 'sin servidor de desarrollo' }); continue }
+    let ctx = null
+    try {
+      ctx = await browser.newContext({ viewport: { width: celda.w, height: celda.h }, ...(celda.movil ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}) })
+      const page = await ctx.newPage()
+      page.on('pageerror', (e) => errores.push(`${id} pvp pageerror: ${e.message}`))
+      await page.goto(`${baseDev}/?pvp=muerta`, { waitUntil: 'load' })
+      await page.waitForSelector('[data-pvp="muerta"]', { timeout: 20000 })
+      await page.click('main.sal [data-accion="ajustes"]', { timeout: 10000 })
+      await page.waitForSelector('.lob-hoja.is-on [data-accion="cfg-mia"]', { timeout: 10000 })
+      await esperarQuieta(page)
+      const antes = await page.evaluate(FILA_MIA)
+      // La fila está apagada a propósito (`aria-disabled`), y Playwright no toca un elemento
+      // «desactivado»: el jugador sí puede, y lo que se mide es el aviso que recibe. `force`
+      // salta solo esa espera; el clic es el del ratón, en su sitio.
+      await page.click('.lob-hoja.is-on [data-accion="cfg-mia"]', { force: true, timeout: 10000 })
+      // El aviso de la hoja es el suyo (`.cfg-toast`, encima del velo), no el del traje.
+      const aviso = await page.waitForFunction(() => {
+        const t = document.querySelector('.cfg-toast')
+        return t?.classList.contains('is-on') ? t.textContent.trim() : null
+      }, null, { timeout: 3000 }).then((x) => x.jsonValue()).catch(() => null)
+      const despues = await page.evaluate(FILA_MIA)
+      anota('mia', antes.fila && antes.apagada === 'true' && aviso === 'Disponible fuera de la mesa'
+        && despues.clave === antes.clave && despues.pastilla === antes.pastilla,
+        { celda: id, que: 'PvP (?pvp=muerta): apagada, avisa y no toca ajilei.mia', antes, aviso, despues })
+    } catch (e) {
+      // Qué había: la escena, los ⚙ y quién pinta encima de su centro.
+      const vio = await ctx?.pages()[0]?.evaluate(() => ({
+        url: location.search,
+        pvp: document.querySelector('[data-pvp]')?.dataset.pvp ?? null,
+        ajustes: [...document.querySelectorAll('[data-accion="ajustes"]')].map((b) => {
+          const r = b.getBoundingClientRect()
+          const arriba = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+          return { main: b.closest('main')?.className ?? null, caja: [r.left, r.top, r.width, r.height].map(Math.round), encima: arriba ? `${arriba.tagName}.${arriba.className}` : null }
+        }),
+      })).catch(() => null)
+      anota('mia', false, { celda: id, que: 'PvP', error: String(e?.message ?? e).split('\n')[0], vio })
+    } finally { await ctx?.close().catch(() => {}) }
+  }
+}
+
 const CIFRA = () => {
   const r2 = (x) => Math.round(x * 100) / 100
   const pil = document.querySelector('.lob-pildora')
@@ -286,7 +355,22 @@ const CIFRA = () => {
   }
 }
 
-const esperarQuieta = (page) => page.waitForTimeout(450)
+// ASI-1 · la burbuja de Mia tiene un ciclo (Ajuste A-5, `data-mia-estado` en `.mia-capa`): al
+// abrir la app nace a los 2 s, en 0,95 s, y desde ahí se queda al cambiar de pantalla; al
+// volver a Sí nace en el acto, y al esconderla colapsa (0,45 s). Las medidas de esta vara (las
+// zonas táctiles por `elementFromPoint`, el contraste) cuentan con la burbuja EN SU SITIO, como
+// hasta ahora: la pantalla no está quieta mientras la burbuja nace o colapsa. Sin Mia, o ya
+// quieta, no espera más. (Traducción de la espera del M-1 ter, `data-mia-llegando`.) Su trozo
+// llega en un momento ocioso: donde debe haber burbuja (Mia en Sí y una pantalla con la barra,
+// `header.lob-top`) se espera a que esté `presente`, no solo a que nada nazca (revisor A-5).
+const esperarQuieta = async (page) => {
+  await page.waitForTimeout(450)
+  await page.waitForFunction(() => {
+    if (document.querySelector('.mia-capa:is([data-mia-estado="naciendo"], [data-mia-estado="colapsando"])')) return false
+    if (localStorage.getItem('ajilei.mia') === 'no' || !document.querySelector('header.lob-top')) return true
+    return !!document.querySelector('.mia-capa[data-mia-estado="presente"]')
+  }, null, { timeout: 8000 }).catch(() => {})
+}
 
 async function abrirLobby(browser, base, celda, errores, { billetera = null, antes = null, perfil = PERFIL_CAP } = {}) {
   // El banco lleva los sembrados del ranking (como `rnk`): con la lista llena
@@ -957,7 +1041,7 @@ export async function runCfg(browser, { base, baseDev = null }) {
   const errores = []
   const celdas = []
   const puertas = {
-    zona: [], solape: [], ojito: [], hoja: [], ancla: [], toast: [], sonido: [], version: [], inv45: [], sinojito: [], tapetes: [],
+    zona: [], solape: [], ojito: [], hoja: [], ancla: [], toast: [], sonido: [], version: [], inv45: [], sinojito: [], tapetes: [], mia: [],
     'eliminar.ventana': [], 'eliminar.mesa': [], 'eliminar.ok': [], 'salir.reinicia': [],
     perfil: [], freno: [],
     menu: [], consulta: [], rapida: [],
@@ -996,10 +1080,12 @@ export async function runCfg(browser, { base, baseDev = null }) {
       const hojaLobby = await page.evaluate(MEDIR_HOJA)
       const filaTap = await page.evaluate(FILA_TAPETES)
       const orden = hojaLobby.filas.map(([a]) => a)
-      anota('tapetes', filaTap && orden.indexOf('cfg-tapetes') === orden.indexOf('cfg-sonido') + 1 && orden.indexOf('cfg-idioma') === orden.indexOf('cfg-tapetes') + 1
+      // ASI-1 · «Mia» va entre Sonido y Tapetes: Sonido → Mia → Tapetes → Idioma.
+      const enOrden = ['cfg-sonido', 'cfg-mia', 'cfg-tapetes', 'cfg-idioma'].map((a) => orden.indexOf(a))
+      anota('tapetes', filaTap && enOrden[0] >= 0 && enOrden.every((x, i) => i === 0 || x === enOrden[i - 1] + 1)
         && filaTap.valor === 'Verde clásico' && filaTap.disco.join() === '20,20' && filaTap.discoDentro && filaTap.chev
         && filaTap.attr === null && filaTap.tono === null,
-        { celda: id, que: 'entre Sonido e Idioma, «Verde clásico», disco de 20', orden, ...filaTap })
+        { celda: id, que: 'Sonido → Mia → Tapetes → Idioma, «Verde clásico», disco de 20', orden, ...filaTap })
       await page.click('[data-accion="acerca"]'); await page.waitForTimeout(300)
       const hojaAcerca = await page.evaluate(MEDIR_HOJA)
       const version = await page.evaluate(() => document.querySelector('.lob-acerca .cfg-version')?.textContent ?? '')
@@ -1028,6 +1114,21 @@ export async function runCfg(browser, { base, baseDev = null }) {
       await page.click('[data-accion="cfg-sonido"]'); await page.waitForTimeout(150)
       const sonido1 = await page.evaluate(() => [localStorage.getItem('ajilei.sound'), document.querySelector('[data-accion="cfg-sonido"] .lob-pastilla').textContent])
       await page.click('[data-accion="cfg-sonido"]'); await page.waitForTimeout(150)
+      // ASI-1 · cfg.mia · la fila del interruptor: Sí → No → Sí, la clave y la burbuja.
+      // A-5 · en No la burbuja colapsa (0,45 s) y luego no queda nada de ella (antes, 200 ms
+      // bastaban: se iba en el acto); en Sí nace en el acto (0,95 s).
+      await page.waitForSelector('.mia-capa[data-mia-estado="presente"] .mia-burbuja', { timeout: 8000 }).catch(() => {})
+      const mia0 = await page.evaluate(FILA_MIA)
+      await page.click('[data-accion="cfg-mia"]'); await page.waitForTimeout(200)
+      await page.waitForSelector('.mia-capa', { state: 'detached', timeout: 3000 }).catch(() => {})
+      const mia1 = await page.evaluate(FILA_MIA)
+      await page.click('[data-accion="cfg-mia"]')
+      await page.waitForSelector('.mia-capa[data-mia-estado="presente"] .mia-burbuja', { timeout: 8000 }).catch(() => {})
+      const mia2 = await page.evaluate(FILA_MIA)
+      anota('mia', mia0.clave === null && mia0.pastilla === 'Sí' && mia0.pulsada === 'true' && mia0.burbuja && mia0.apagada === null
+        && mia1.clave === 'no' && mia1.pastilla === 'No' && mia1.pulsada === 'false' && !mia1.burbuja && !mia1.capa
+        && mia2.clave === 'si' && mia2.pastilla === 'Sí' && mia2.pulsada === 'true' && mia2.burbuja,
+        { celda: id, que: 'lobby: Sí (aparato limpio, burbuja) → No (ajilei.mia=no, colapsa y no queda capa) → Sí (si, nace, burbuja)', mia0, mia1, mia2 })
       await cerrarHoja(page)
       c.pantallas.lobby.hoja = { plegada: hojaLobby, acerca: hojaAcerca, version, botones, toast, copiado }
 
@@ -1271,6 +1372,9 @@ export async function runCfg(browser, { base, baseDev = null }) {
 
   // ── 14 · TIE-1b 1b-iii · cfg.corona: la cabecera del perfil con la corona ──
   await coronaPerfil(browser, base, errores, anota)
+
+  // ── 15 · ASI-1 · cfg.mia en la mesa de personas: la fila apagada ──────────
+  await miaEnPvP(browser, baseDev, errores, anota)
 
   const resumen =Object.fromEntries(Object.entries(puertas).map(([k, v]) => [`cfg.${k}`, v.length > 0 && pasa(v.map((x) => x.ok))]))
   resumen.consola = errores.length === 0
