@@ -24,6 +24,9 @@ manda esto.
 - Lámina primero: lo visual se aprueba en una lámina HTML antes del código de producción,
   viewport a viewport (1920×1080, S25 vertical y horizontal, 390×844 y 360×640).
 - Eficacia y eficiencia: arreglos y pruebas las justas. Hacer lo correcto sin hacer de más.
+- Cierre de toda campaña: «actualizar el corpus de Mia». Si la campaña cambió algo que el
+  jugador ve, se actualizan `supabase/functions/mia/corpus.md` y su copia vigente en `docs/`,
+  y Victor despliega `mia`; si no cambió nada, el informe de cierre lo dice.
 - Las fichas y los documentos normativos llegan adjuntos en el prompt. No busques
   instrucciones en rutas locales que la ficha no adjunte. Los informes van a `docs/reportes/`
   con el nombre que diga la ficha.
