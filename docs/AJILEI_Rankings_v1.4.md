@@ -1,3 +1,5 @@
+> Sustituido por v1.5 — 2026-12-10
+
 # AJILEI · Rankings · Normativo v1.4
 
 **Estado:** v1.4, escrita en la tanda T1 de NOC-1 el 2026-12-01 sobre las decisiones que Victor selló el 2026-11-29 (v1.3: 2026-11-28; v1.2: 2026-10-28; v1.1: 2026-10-26; v1.0: 2026-10-24) · **Decisor:** Victor · **Rector:** Claude (chat) · **Ejecutor:** Claude Code
