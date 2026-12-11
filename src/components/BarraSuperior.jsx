@@ -95,6 +95,11 @@ export default function BarraSuperior({
   // (INV-69). `saldoOculto` sin `onOjito` no tapa nada.
   saldoOculto = false,
   onOjito,
+  // POST-1 · P3 · el «+». Sin `onMas`, abre Monedas por el contexto del video,
+  // como siempre. La Sala de espera y la partida entre personas con el asiento
+  // vivo pasan el aviso «Disponible fuera de la mesa» (INV-76): ir a la tienda
+  // desmontaba la sala con la entrada ya cobrada.
+  onMas,
 }) {
   const { t } = useIdioma()
   // TIE-1b 1b-ii · el avatar propio (INV-95); sin él, el icono de persona de siempre.
@@ -205,7 +210,7 @@ export default function BarraSuperior({
           className="lob-mas"
           data-accion="tienda"
           aria-label={t('video.hoja.titulo')}
-          onClick={video?.abrirMonedas ?? undefined}
+          onClick={onMas ?? video?.abrirMonedas ?? undefined}
         >
           <IconoMas />
         </SoundButton>

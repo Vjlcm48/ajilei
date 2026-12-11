@@ -270,7 +270,7 @@ export default function Lobby({ cuenta, billetera = null, aviso = null, onAvisoF
       </section>
 
       {/* ── Barra inferior ─────────────────────────────────────────────── */}
-      <nav className="lob-nav" aria-label={t('lob.cfg.titulo')}>
+      <nav className="lob-nav" aria-label={t('lob.nav.aria')}>
         {/* RNK-1c · Rankings ya lleva a su pantalla. TIE-1 1a · la Tienda,
             también (en Tapetes, V1-A). TUT-1 T3 · «Cómo se juega» abre su pantalla
             de tres tarjetas (la guiada, los temas y Mia), que sustituye a la entrada

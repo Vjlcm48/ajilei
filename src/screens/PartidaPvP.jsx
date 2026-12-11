@@ -88,6 +88,9 @@ function Traje({ sala, t, cuenta = null, billetera = null, libre = false, childr
         recordado={billetera?.recordado ?? null}
         cobrando={billetera?.pendiente === true}
         onPerfil={libre && cuenta?.abrirPerfil ? cuenta.abrirPerfil : () => avisar('tie.cfg.fuera')}
+        // POST-1 · P3 · con el asiento vivo el «+» avisa como el avatar (estaba mudo: el traje
+        // va fuera de `conVideo`). Con la mesa muerta, como siempre.
+        onMas={libre ? undefined : () => avisar('tie.cfg.fuera')}
         onAjustes={() => setHojaAbierta(true)}
         ajustesRef={ajustesRef}
         ajustesExpandido={hojaAbierta}

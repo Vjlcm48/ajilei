@@ -539,6 +539,9 @@ export default function SalaEspera({
         // 7b · el avatar de la barra apagado dentro de la sala: el Perfil saca de
         // ella con el reloj corriendo (como la tienda, INV-76). El ⚙ sigue.
         onPerfil={() => avisar('tie.cfg.fuera')}
+        // POST-1 · P3 · el «+» tampoco: abría la tienda y desmontaba la sala con la
+        // entrada cobrada (INV-76). Mismo aviso.
+        onMas={() => avisar('tie.cfg.fuera')}
         onAjustes={() => setHojaAbierta(true)}
         ajustesRef={ajustesRef}
         ajustesExpandido={hojaAbierta}

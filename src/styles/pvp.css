@@ -298,6 +298,21 @@ body.pvp-freno .util-item-reacciones .util-ico::after {
   background: rgba(0, 0, 0, 0.45);
 }
 .pvp-anu-omitir { min-width: 120px; }
+/* POST-1 · P4 · «Omitir» a los 5 s: hasta entonces la caja está y el botón no se ve (O1). */
+.pvp-anu-omitir.is-espera { visibility: hidden; }
+/* POST-1 · B.3 · zona táctil de 44 (patrón BT-1 de gameTable.css): un pseudo transparente
+   centrado en el botón, de 44 de alto, que no mueve la caja visible (28 en teléfono, 33 en PC).
+   Sube ≤ 8 px dentro de los 18 del hueco con la pieza: no la invade. Oculto el botón, el pseudo
+   hereda `visibility: hidden` y no recibe toques. */
+.pvp-anu-omitir { position: relative; }
+.pvp-anu-omitir::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 22px);
+  height: 44px;
+  left: 0;
+  right: 0;
+}
 
 /* Quien volvió antes: centrada sobre la mesa, con velo (variante a, elegida por Victor). */
 .pvp-anu-espera {

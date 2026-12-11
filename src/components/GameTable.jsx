@@ -13,7 +13,7 @@ import MiniPerfil from './MiniPerfil'
 import { inicialDe } from '../screens/salaEsperaCore'
 import { useCelebracion } from '../hooks/useCelebracion'
 import { useSesion } from '../hooks/useSesion'
-import { fichasNetas } from '../hooks/sesionCore'
+import { netasDeVictoria } from '../hooks/sesionCore'
 import { decideCelebracion, llevaViaje, VIAJE_N } from '../hooks/celebracionCore'
 import { conNivel } from '../hooks/nivelCore'
 import { puntosDelFin } from '../lib/puntos'
@@ -2624,13 +2624,16 @@ export default function GameTable({ stake, numPlayers = 2, nivel, entrada = null
             /* §2.5 · `netas` se mide CONTRA LA ENTRADA, ya no contra los 5.000 de
                `economy.saldoInicial`. Con las entradas de APU-1 esa resta había
                pasado a mentir en las dos direcciones: quien entra con 750 y se
-               levanta con 900 había «perdido 4.100». `entrada` la escribe el
-               motor al sentar el asiento y la sube cada recarga, así que una
-               mesa con segundo round también cuadra. */
+               levanta con 900 había «perdido 4.100». Contra las IAS, `entrada`
+               la escribe el motor al sentar el asiento y la sube cada recarga,
+               así que una mesa con segundo round también cuadra. Contra personas
+               (POST-1 · P2) `entrada` es la fija de la mesa y las recargas van
+               aparte: la cifra es la neta de `finDePartida`, la del tono y la
+               del libro (`netasDeVictoria`). */
             <>
             <PantallaVictoria
               sesion={sesion}
-              netas={fichasNetas(human.chips, human.entrada)}
+              netas={netasDeVictoria(finPvP, human.chips, human.entrada)}
               saldo={control ? saldoFinal : partida ? saldo : human.chips}
               puntos={sesion.puntos}
               precedente={precedenteToc}

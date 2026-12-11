@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { SoundButton } from '../components/SoundButton'
 import { t } from '../config/textos'
 import { reentrar as reentrarPantallaCompleta } from '../lib/pantallaCompletaCore'
 import { textoEnAnuncio } from '../lib/entreManosCore'
 import Corona from '../components/Corona'
+import { OMITIR_MS } from '../lib/sumaCore'
 
 // ── MES-PvP L-M 3 · §3 · La pausa de anuncio con su tarjeta ─────────
 // Sellado por Victor (2026-11-04, 2026-11-05 y 2026-11-14): la pausa cae después de las manos 7, 15, 22, 30…
@@ -15,7 +16,16 @@ import Corona from '../components/Corona'
 //     Centrada sobre la mesa, con velo (variante a, elegida por Victor en el STOP-L).
 // Releva a la capa mínima de la sub-tanda 3 (`CapaAnuncio`).
 
+// POST-1 · P4 · «Omitir» a los 5 s (Tienda §10.1), con el plazo del intersticial de SumaMente
+// (`OMITIR_MS`). La caja del botón está desde el principio y el botón va con `visibility:
+// hidden` hasta entonces (O1: al aparecer no mueve nada). Lo cuenta este componente desde
+// que se monta; el tope de 30 s sigue siendo el del árbitro, que no cambia.
 export function AnuncioSimulado({ game, enviar }) {
+  const [listo, setListo] = useState(false)
+  useEffect(() => {
+    const reloj = setTimeout(() => setListo(true), OMITIR_MS)
+    return () => clearTimeout(reloj)
+  }, [])
   const omitir = () => {
     reentrarPantallaCompleta(document, window)   // §3.1 de la sub-tanda 3: y al cerrar el anuncio
     enviar('volver_anuncio', { mano: game.handCount })
@@ -25,7 +35,12 @@ export function AnuncioSimulado({ game, enviar }) {
       <div className="pvp-anu-pieza" aria-hidden="true">
         <span className="pvp-anu-etiqueta">{t('pvp.anuncio.publicidad')}</span>
       </div>
-      <SoundButton className="btn btn-pass pvp-anu-omitir" data-accion="volver-anuncio" onClick={omitir}>
+      <SoundButton
+        className={`btn btn-pass pvp-anu-omitir${listo ? '' : ' is-espera'}`}
+        data-accion="volver-anuncio"
+        data-listo={listo ? '1' : '0'}
+        onClick={listo ? omitir : undefined}
+      >
         {t('rnk.suma.omitir')}
       </SoundButton>
     </div>
