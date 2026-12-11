@@ -541,8 +541,11 @@ export function crearBanco({
   //   · Maestros, Σ `puntos_base + extra` de su libro de puntos;
   //   · Fortunas, `semana_fortunas`: la parte positiva del neto de cada mesa
   //     cuyo cierre cae en la ventana (todos sus movimientos de mesa, también
-  //     los de antes) y los abonos sueltos. Las listas de tipos, copia de las
-  //     de la migración (§4): si una se mueve sin la otra, lo caza la prueba.
+  //     los de antes) y los abonos sueltos. Las listas de tipos son COPIA de
+  //     las de la última definición de `semana_fortunas`, hoy la de
+  //     `20261210230000_post1_semana.sql` (POST-1, D-2: con `pack` de TIE-1b y la
+  //     bienvenida; `ajuste_admin` no). Ninguna prueba las compara con el SQL:
+  //     la migración que estrene un tipo (GEN-1) pone al día también ésta.
   function sembrarSemana(username, { puntos = 0, puntosEn = ahora(), entro = 0, entroEn = ahora() } = {}) {
     const fila = { puntos, puntosEn, entro, entroEn }
     if (typeof username === 'string' && username.toLowerCase() === usuario.toLowerCase()) { b.semanaYo = fila; return true }
@@ -553,7 +556,7 @@ export function crearBanco({
   }
   const CIERRES = ['salida_ia', 'abandono_ia', 'liberacion_pvp']
   const NETO = ['entrada_ia', 'recarga_ia', 'salida_ia', 'abandono_ia', 'garantia_pvp', 'recarga_pvp', 'liberacion_pvp']
-  const SUELTOS = ['constancia', 'video', 'premio_guiada']
+  const SUELTOS = ['constancia', 'video', 'premio_guiada', 'pack', 'bono_bienvenida']
   function entroPropio(dentro) {
     const lineas = []
     const cierres = new Map()
@@ -1309,6 +1312,13 @@ export function crearBanco({
       if (!Number.isInteger(monto) || monto === 0 || b.saldo + monto < 0) return false
       aplicar('ajuste_admin', monto, `admin:${b.libro.length + 1}`, null)
       return true
+    },
+    /** POST-1 · lo que hace el alta en el servidor: entra el bono de bienvenida
+     *  (`bono_bienvenida`, una sola vez por cuenta: la clave se repite y no suma dos
+     *  veces). El banco no da de alta cuentas; lo piden las pruebas de la semana. */
+    bonoBienvenida(monto) {
+      if (!Number.isInteger(monto) || monto <= 0) return false
+      return aplicar('bono_bienvenida', monto, 'bono:propio', null).motivo === 'aplicado'
     },
     /** Lo que el guion hace con `update … ultimo_aviso_en` (prueba 13). */
     envejecerAbierta(ms) {

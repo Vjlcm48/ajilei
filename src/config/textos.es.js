@@ -35,7 +35,8 @@ export const TEXTOS_ES = {
   'lob.cta.pvp':         'Jugar contra jugadores',
   'lob.cta.pronto':      'Próximamente',
 
-  // Barra inferior
+  // Barra inferior. POST-1 · P7 · su nombre para el lector de pantalla (antes, el de la hoja ⚙).
+  'lob.nav.aria':        'Menú principal',
   'lob.nav.rankings':    'Rankings',
   'lob.nav.tienda':      'Tienda',
   'lob.nav.reglas':      'Cómo se juega',
@@ -216,7 +217,7 @@ export const TEXTOS_ES = {
   'sal.espera.llego':           '{quien} se sentó',
   'sal.espera.consejo.1':       'Se juega con los que estén sentados cuando el reloj llegue a cero',
   'sal.espera.consejo.2':       'En mesas de 4 y 5 jugadores entra el comodín',
-  'sal.espera.consejo.3':       'Para sentarte necesitas 15 veces la apuesta de la mesa',
+  'sal.espera.consejo.3':       'Para sentarte, tu saldo tiene que cubrir la entrada de la mesa',
   'sal.espera.consejo.4':       'El anfitrión puede arrancar desde 2 jugadores con «Jugar ya»',
   'sal.espera.consejo.5':       'Copia el código o comparte el enlace por WhatsApp: sienta a tu invitado aquí mismo',
   'sal.espera.llena':           '¡Mesa completa! Arranca sola',
@@ -532,7 +533,6 @@ export const TEXTOS_ES = {
   // T3 · la hoja del «+» dorado. La fila apagada dice `lob.toast.pronto`.
   'video.hoja.titulo':     'Conseguir monedas',
   'video.hoja.video':      'Ver un video',
-  'video.hoja.paquetes':   'Paquetes de monedas',
   // «+500 HC»: en la fila de la hoja y, T9, en la tarjeta de la celebración.
   'video.premio.corto':    '+{hc} HC',
   // T4 · la capa.

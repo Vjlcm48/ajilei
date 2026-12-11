@@ -28,7 +28,6 @@ export const TEXTOS_MIA_ES = /* @__PURE__ */ Object.freeze({
   'mia.campo':          'Pregúntale a Mia lo que quieras',
   'mia.enviar':         'Enviar',
   'mia.escribiendo':    'Mia está escribiendo',
-  'mia.quedan':         '{n} de 300',
 
   // §8.1 · El saludo de la primera respuesta de cada conversación. Ajuste L-2 (S-5): el 4
   // («¡Hola de nuevo, {nombre}!») sale; los demás guardan su número del normativo.

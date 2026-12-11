@@ -78,6 +78,18 @@ export function fichasNetas(chips, entrada = AJILEI_CONFIG.economy.pilaPruebas) 
   return chips - (Number.isFinite(entrada) ? entrada : AJILEI_CONFIG.economy.pilaPruebas)
 }
 
+// ── POST-1 · P2 · La cifra grande de la victoria ────────────────────────────
+// Contra las IAS vale `fichasNetas`: el motor sube `entrada` con cada recarga.
+// Contra personas NO: ahí `entrada` es la de la mesa, fija (`vistaAMesa`), y lo
+// recargado va aparte, en `recargas`; `fichasNetas` contaba lo recargado como
+// ganado (entra 1.500, recarga 1.500, cobra 4.500 → «+3.000» en vez de +1.500).
+// La neta buena ya la calcula `finDePartida` para el tono —cobrado − (entrada +
+// recargas)—, la misma que asienta el libro: se usa esa. Sin fin PvP, la cifra
+// de siempre.
+export function netasDeVictoria(finPvP, chips, entrada) {
+  return finPvP ? finPvP.neta : fichasNetas(chips, entrada)
+}
+
 // ── Conteo ascendente sereno ────────────────────────────────────────────────
 // Interpolación con salida suave (easeOutCubic): arranca rápido y ATERRIZA, en
 // vez del giro plano y sin fin del odómetro de tragamonedas — vetado por

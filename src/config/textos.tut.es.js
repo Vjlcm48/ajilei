@@ -33,8 +33,7 @@ export const TEXTOS_TUT_COMUNES = {
   'tut.ctl.terminar':  'Terminar',
   'tut.capa.aria':     'Cómo se juega',
   'tut.guiada.nombre': 'Partida guiada',
-  // La primera fila del índice de «Cómo se juega» (§1.2) y la marca de visto (§2.1).
-  'tut.indice.guiada': 'Partida guiada · 2 min',
+  // La marca de visto del índice de «Cómo se juega» (§2.1).
   'tut.indice.visto':  'Visto',
   // TUT-1 T6 · los botones de la ruta de la primera vez (v1.5 §1.2.1).
   'tut.ctl.empecemos': 'Empecemos',
@@ -126,7 +125,7 @@ export const TEXTOS_TUT_TEMAS = {
   'tut.temas.enlobby': 'En el lobby',
 
   'tut.cap1.titulo': '¿Qué es AJILEI?',
-  'tut.cap1.p1': 'Esto es un AJILEI: 51 puntos. La jugada que gana en seco.',
+  'tut.cap1.p1': 'Esto es un AJILEI: 51 puntos. Casi nada le gana.',
   'tut.cap1.p2': 'Baraja española: 40 cartas. Oros, copas, espadas y bastos.',
   'tut.cap1.p3': 'Se juega de 2 a 5. Contra las IAS o con otras personas.',
   'tut.cap1.p4': 'Se apuesta con Heptacoins. Nunca con dinero real.',
@@ -143,7 +142,7 @@ export const TEXTOS_TUT_TEMAS = {
   // uno; antes se acortó a «Con 4 y 5, el 7 de Oro es comodín…»). v1.4, un paso: «En las mesas de
   // 4 y 5, el 7 de Oro es comodín: se junta con cualquier palo. Vale 10 con 4 y 11 con 5.» El
   // capítulo queda de 7 pasos.
-  'tut.cap2.p6': '**En mesas de 4 y 5 jugadores**, el 7 de Oro es comodín de cualquier palo.',
+  'tut.cap2.p6': '**En mesas de 4 y 5 jugadores**, el 7 de Oros es comodín de cualquier palo.',
   // «10 puntos» y «11 puntos» con espacio duro: la cifra no se queda sola al final de una línea.
   'tut.cap2.p7': 'Vale **10\u00a0puntos** con 4 jugadores y **11\u00a0puntos** con 5.',
 
@@ -159,7 +158,7 @@ export const TEXTOS_TUT_TEMAS = {
   'tut.cap4.titulo': 'Cómo se gana y cómo se pierde',
   'tut.cap4.p1': '**AJILEI**: As y cuatro de diez del mismo palo, 51 puntos.',
   // v1.5 · acortado (tres líneas): sale «Solo hay uno.».
-  'tut.cap4.p2': 'En la mesa de 5, As, tres de diez y el 7 de Oro suman **52**. Nadie lo iguala.',
+  'tut.cap4.p2': 'En la mesa de 5, As, tres de diez y el 7 de Oros suman **52**. Nadie lo iguala.',
   'tut.cap4.p3': 'Sin AJILEI, gana la suma más alta del mejor palo.',
   'tut.cap4.p4': 'Si empatan, gana **la Mano**; si la Mano no empató, el que está más cerca de ella.',
   // v1.5 · acortado (tres líneas). v1.4: «Pierdes cuando tu pila se queda en cero. Contra las IAS puedes
@@ -194,7 +193,7 @@ export const TEXTOS_TUT_TEMAS = {
   'tut.cap8.p6': 'Si te invitaron, pega aquí el código.',
 
   'tut.cap9.titulo':  'El menú y los ajustes',
-  'tut.cap9.p1': 'Tu saldo. Toca para ver tus monedas.',
+  'tut.cap9.p1': 'Tu saldo: las monedas que tienes.',
   'tut.cap9.p2': 'Ajustes: sonido, idioma, perfil, eliminar cuenta.',
   'tut.cap9.p3': 'Los grandes maestros, por puntos. Las grandes fortunas, por saldo.',
   'tut.cap9.p4': 'Tapetes, avatares y monedas.',
