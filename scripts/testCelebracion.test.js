@@ -6,8 +6,9 @@ import {
   esperaPrecedente, ESPERA_MARGEN_MS, ESPERA_TOPE_MS,
 } from '../src/hooks/celebracionCore.js'
 import {
-  sesionInicial, anotarMano, fichasNetas, valorConteo, CONTEO_MS,
+  sesionInicial, anotarMano, fichasNetas, netasDeVictoria, valorConteo, CONTEO_MS,
 } from '../src/hooks/sesionCore.js'
+import { finDePartida } from '../src/hooks/vozHumanos.js'
 import { PHASES } from '../src/engine/gameEngine.js'
 import { AJILEI_CONFIG } from '../src/config/ajileiConfig.js'
 import { puntosDeMano, ajileiDe } from '../src/lib/puntos.js'
@@ -327,6 +328,25 @@ describe('VC2 · sesión', () => {
     expect(fichasNetas(inicial)).toBe(0)
     expect(fichasNetas(inicial + 1200)).toBe(1200)
     expect(fichasNetas(inicial - 800)).toBe(-800)
+  })
+
+  // POST-1 · P2 · contra personas la entrada es la fija de la mesa y lo recargado
+  // va aparte: la cifra grande es la neta de `finDePartida`, la del libro.
+  it('victoria entre personas con recarga: cobrado − entrada − recargas, no la resta de las IAS', () => {
+    const game = {
+      players: [
+        { chips: 4500, entrada: 1500, recargas: 1500, abandonado: false, eliminated: false },
+        { chips: 0, entrada: 1500, recargas: 0, abandonado: false, eliminated: true },
+      ],
+    }
+    const fin = finDePartida(game)
+    expect(fin.neta).toBe(1500)
+    expect(netasDeVictoria(fin, 4500, 1500)).toBe(1500)
+    // Control rojo: la fórmula de antes contaba lo recargado como ganado.
+    expect(fichasNetas(4500, 1500)).toBe(3000)
+    // Contra las IAS (sin fin PvP), la de siempre: el motor ya subió la entrada.
+    expect(netasDeVictoria(null, 4500, 3000)).toBe(fichasNetas(4500, 3000))
+    expect(netasDeVictoria(undefined, 900, 750)).toBe(150)
   })
 })
 

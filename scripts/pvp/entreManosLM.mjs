@@ -14,6 +14,10 @@
 //   anu  · la tarjeta de quien volvió antes del anuncio (centrada con velo), mesas 2 y 5: la frase cabe sin
 //          cortarse y «Quitar publicidad» tiene 40 px por eje (INV-07). Control rojo: la tarjeta a
 //          120 px de ancho corta la frase, y el enlace a 30 px de alto no llega a 40.
+//   omi  · POST-1 · «Omitir» del anuncio propio (`anuncio-yo`), mesas 2 y 5: oculto con su caja
+//          hasta los 5 s ± 0,4, luego visible con zona táctil de 44 px por eje (la caja ∪ su
+//          `::after`, confirmada tocando), sin moverse. Controles rojos: sin el retraso, y sin
+//          la zona táctil.
 // Además, sin veredicto, las capturas de la lámina: `capturas-dsk/lm3_<escena>_m<n>_<pantalla>.png`.
 import { mkdirSync } from 'node:fs'
 
@@ -211,6 +215,92 @@ async function controlAnu(browser, base) {
   return { celda: 'lm·anu control (tarjeta a 120 px y enlace a 30)', rojo: !!r.cortada && (r.quitar?.[1] ?? 99) < 40, ...r }
 }
 
+// ── POST-1 · P4 · «Omitir» a los 5 s (Tienda §10.1; `OMITIR_MS` de `sumaCore.js`) ──────────
+// Un reloj de página (init script, antes de que React monte nada) apunta cuándo aparece el
+// botón y cuándo se vuelve visible. Antes: oculto (`visibility: hidden`) pero con su caja; a
+// los 5 s ± 0,4 desde que se monta: visible, con zona de 44 px por eje, en el MISMO sitio (O1, Δ = 0)
+// y sin mover la pieza. El control quita el retraso (la clase `is-espera` en cuanto aparece):
+// el botón se ve desde el principio y la celda tiene que dar rojo.
+const OMITIR_MS = 5000
+const TOL_OMI = 400
+const RELOJ_OMI = (sinRetraso) => {
+  window.__omi = { monta: null, visible: null }
+  const mira = setInterval(() => {
+    const b = document.querySelector('.pvp-anu-omitir')
+    if (!b) return
+    const t = performance.now()
+    if (window.__omi.monta === null) {
+      window.__omi.monta = t
+      if (sinRetraso) b.classList.remove('is-espera')
+    }
+    if (getComputedStyle(b).visibility === 'visible') { window.__omi.visible = t; clearInterval(mira) }
+  }, 20)
+}
+// La ZONA (POST-1 · B.3): la caja del botón unida a la de su `::after` táctil (leída de su
+// estilo calculado, relativa al borde interior del botón), y confirmada tocando: el punto a 1 px
+// de su borde de arriba y el de abajo, en el centro, tienen que caer en el botón.
+const MEDIR_OMI = () => {
+  const b = document.querySelector('.pvp-anu-omitir')
+  const p = document.querySelector('.pvp-anu-pieza')
+  const d = (v) => Math.round(v * 10) / 10
+  const r = (el) => { const x = el.getBoundingClientRect(); return [x.left, x.top, x.width, x.height].map(d) }
+  const visible = getComputedStyle(b).visibility === 'visible'
+  const x = b.getBoundingClientRect()
+  const z = { l: x.left, t: x.top, r: x.right, b: x.bottom }
+  const a = getComputedStyle(b, '::after')
+  if (a.content && a.content !== 'none' && a.content !== 'normal' && a.position === 'absolute') {
+    const [t, h, l, w] = [a.top, a.height, a.left, a.width].map(parseFloat)
+    if ([t, h, l, w].every(Number.isFinite)) {
+      const zt = x.top + b.clientTop + t, zl = x.left + b.clientLeft + l
+      z.l = Math.min(z.l, zl); z.t = Math.min(z.t, zt); z.r = Math.max(z.r, zl + w); z.b = Math.max(z.b, zt + h)
+    }
+  }
+  const toca = (px, py) => { const e = document.elementFromPoint(px, py); return !!e && (e === b || b.contains(e)) }
+  const cx = (z.l + z.r) / 2
+  const tocaZona = visible && toca(cx, z.t + 1) && toca(cx, z.b - 1)
+  return { visible, caja: r(b), zona: [d(z.r - z.l), d(z.b - z.t)], tocaZona, pieza: r(p), listo: b.dataset.listo ?? null }
+}
+async function medirOmitir(browser, [w, h], url, sinRetraso, css = null) {
+  const page = await browser.newPage({ viewport: { width: w, height: h }, ...(w < 1024 ? { hasTouch: true, isMobile: true } : {}) })
+  const errores = []
+  page.on('pageerror', (e) => errores.push(String(e.message).slice(0, 120)))
+  try {
+    await page.addInitScript(RELOJ_OMI, sinRetraso)
+    await page.goto(url, { waitUntil: 'domcontentloaded' })
+    if (css) await page.addStyleTag({ content: css })
+    await page.waitForSelector('[data-pvp="anuncio"] .pvp-anu-omitir', { state: 'attached', timeout: 15000 })
+    const antes = await page.evaluate(MEDIR_OMI)
+    await page.waitForFunction(() => window.__omi?.visible !== null, null, { timeout: OMITIR_MS + 4000 })
+    const despues = await page.evaluate(MEDIR_OMI)
+    const reloj = await page.evaluate(() => window.__omi)
+    return { antes, despues, ms: Math.round(reloj.visible - reloj.monta), errores }
+  } catch (e) {
+    return { error: String(e?.message || e).slice(0, 160), errores }
+  } finally {
+    await page.close()
+  }
+}
+const igualOmi = (a, b) => a.every((v, i) => Math.abs(v - b[i]) <= TOL)
+async function celdaOmi(browser, base, vp, n) {
+  const r = await medirOmitir(browser, vp, `${base}/?pvp=anuncio-yo&n=${n}&asiento=${n === 5 ? 1 : 0}`, false)
+  const ok = !r.error && !r.antes.visible && r.antes.caja[2] > 0 && r.antes.caja[3] > 0 && r.antes.listo === '0'
+    && r.despues.visible && r.despues.listo === '1' && Math.abs(r.ms - OMITIR_MS) <= TOL_OMI
+    && r.despues.zona[0] >= 44 && r.despues.zona[1] >= 44 && r.despues.tocaZona
+    && igualOmi(r.antes.caja, r.despues.caja) && igualOmi(r.antes.pieza, r.despues.pieza) && !r.errores.length
+  return { celda: `lm·omi m${n} ${id(vp)}`, ok, ...r }
+}
+async function controlOmi(browser, base) {
+  const r = await medirOmitir(browser, [360, 640], `${base}/?pvp=anuncio-yo&n=2`, true)
+  return { celda: 'lm·omi control (sin el retraso)', rojo: !r.error && (r.antes.visible || r.ms < OMITIR_MS - TOL_OMI), ...r }
+}
+// Control de la zona: sin el `::after` táctil, la zona es la caja visible (28 de alto) y no llega a 44.
+// La hoja inyectada sube la especificidad (`:not(html)`): el CSS de la pantalla PvP carga después
+// que ella, y con la misma especificidad ganaría por orden (CLAUDE.md: nunca depender del orden).
+async function controlOmiZona(browser, base) {
+  const r = await medirOmitir(browser, [360, 640], `${base}/?pvp=anuncio-yo&n=2`, false, ':not(html) .pvp-anu-omitir::after { content: none; }')
+  return { celda: 'lm·omi control (sin la zona táctil)', rojo: !r.error && r.despues.zona[1] < 44, ...r }
+}
+
 // Las capturas de la lámina que no salen de las celdas (sin veredicto).
 const CAPTURAS = [
   ['recarga-ofrecida', 'recarga-ofrecida', [2, 5], ''],
@@ -260,12 +350,13 @@ async function enPiscina(tareas, n = 4) {
 
 export async function runEntreManosLM(browser, base, { conCapturas = true } = {}) {
   mkdirSync(OUT, { recursive: true })
-  const rec = []; const trans = []; const anu = []
+  const rec = []; const trans = []; const anu = []; const omi = []
   for (const vp of PANTALLAS) {
     for (const n of [2, 5]) {
       for (const c of RECARGA) rec.push(() => celdaRec(browser, base, vp, n, c))
       trans.push(() => celdaTrans(browser, base, vp, n))
       anu.push(() => celdaAnu(browser, base, vp, n))
+      omi.push(() => celdaOmi(browser, base, vp, n))
     }
   }
   const celdasRec = await enPiscina(rec)
@@ -278,7 +369,12 @@ export async function runEntreManosLM(browser, base, { conCapturas = true } = {}
   const celdasAnu = await enPiscina(anu)
   const ctlAnu = await controlAnu(browser, base)
   celdasAnu.forEach((c) => { c.ok = c.ok && ctlAnu.rojo })
+  // POST-1 · el «Omitir» mide un reloj: de dos en dos, como la transición.
+  const celdasOmi = await enPiscina(omi, 2)
+  const ctlOmi = await controlOmi(browser, base)
+  const ctlOmiZona = await controlOmiZona(browser, base)
+  celdasOmi.forEach((c) => { c.ok = c.ok && ctlOmi.rojo && ctlOmiZona.rojo })
   const fallosCaptura = conCapturas ? await capturas(browser, base) : 0
-  const celdas = [...celdasRec, ...celdasTrans, ...celdasAnu]
-  return { celdas, controles: [ctlRec, ctlTrans, ctlAnu], fallosCaptura, verde: celdas.every((c) => c.ok) }
+  const celdas = [...celdasRec, ...celdasTrans, ...celdasAnu, ...celdasOmi]
+  return { celdas, controles: [ctlRec, ctlTrans, ctlAnu, ctlOmi, ctlOmiZona], fallosCaptura, verde: celdas.every((c) => c.ok) }
 }

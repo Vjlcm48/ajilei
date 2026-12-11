@@ -796,6 +796,9 @@ const LEER_ESPERA = () => {
       total: sillas.length,
       ocupadas: sillas.filter((s) => !s.classList.contains('is-vacia')).length,
       iniciales: sillas.filter((s) => !s.classList.contains('is-vacia')).map((s) => s.querySelector('.sal-esp-ini')?.textContent ?? ''),
+      // POST-1 · desde TIE-1b 1b-ii (INV-95) la silla de quien tiene avatar pinta su imagen y
+      // no la inicial: por cada ocupada, ¿hay avatar?
+      avatares: sillas.filter((s) => !s.classList.contains('is-vacia')).map((s) => !!s.querySelector('img.av-img[data-avatar]')),
       tags: sillas.map((s) => s.querySelector('.sal-esp-tag')?.textContent?.trim() ?? ''),
       llegan: sillas.filter((s) => s.classList.contains('is-llega')).map((s) => Number(s.dataset.asiento)),
       // Ajustes · la silla vacía dice «Libre» (lámina v1.6) y NO se trunca: a
@@ -893,10 +896,15 @@ async function medirEspera(page, id) {
 
   // MES-PvP 7a · P-4 · la silla propia dice siempre «Tú», también la del anfitrión que mira.
   const tagEsperado = (i) => (i === esp.tagTu ? 'Tú' : i === esp.tagAnf ? 'Anfitrión' : '')
+  // POST-1 · la referencia se traduce, no se resella: cada silla ocupada enseña SU inicial
+  // esperada o, si quien se sienta tiene avatar, su imagen (y entonces ninguna inicial). Una
+  // silla sin una cosa ni la otra es rojo.
+  const caraOk = f.sillas.iniciales.length === esp.iniciales.length
+    && f.sillas.iniciales.every((ini, i) => ini === esp.iniciales[i] || (ini === '' && f.sillas.avatares[i]))
   puntos['esp.sillas'] = {
     ...f.sillas,
     ok: f.sillas.total === esp.sillas && f.sillas.ocupadas === esp.ocupadas
-      && f.sillas.iniciales.join('') === esp.iniciales.join('')
+      && caraOk
       && f.sillas.tags.every((tag, i) => tag === tagEsperado(i))
       && f.sillas.vacias.every((tx) => tx === 'Libre')
       && f.sillas.vaciasCaben
@@ -1071,6 +1079,7 @@ async function medirCorona(page) {
 // «Editar»; la propia, con «Editar» apagado: tocarlo cierra la tarjeta y dice
 // «Disponible fuera de la mesa». El avatar de la barra, apagado con el mismo
 // aviso, y la sala sigue en pantalla (el ⚙ no se toca aquí: lo mide `cfg`).
+// POST-1 · P3 · también el «+» de la barra: el mismo aviso, y la sala sigue.
 async function medirPerfil(page) {
   const AVISO = 'Disponible fuera de la mesa'
   const toast = () => page.evaluate(() => {
@@ -1103,6 +1112,13 @@ async function medirPerfil(page) {
   if (propia?.editar) await page.click('[data-accion="mp-editar"]')
   await page.waitForTimeout(150)
   const trasEditar = { abierta: (await tarjeta()) !== null, toast: await toast() }
+  // POST-1 · P3 · el «+» de la barra: el mismo aviso y la sala sigue (antes abría la tienda y
+  // desmontaba la sala con la entrada cobrada, INV-76). Se espera a que el aviso de «Editar»
+  // se apague, por lo mismo que con el avatar.
+  await page.waitForFunction(() => !document.querySelector('main.sal .sal-toast')?.classList.contains('is-on'), null, { timeout: 5000 })
+  await page.click('main.sal .lob-mas')
+  await page.waitForTimeout(150)
+  const mas = { toast: await toast(), sigueEnSala: await page.evaluate(() => !!document.querySelector('main.sal.es-espera')) }
   await page.mouse.move(2, 2)
   return {
     sillas,
@@ -1111,10 +1127,12 @@ async function medirPerfil(page) {
     propia,
     trasEditar,
     avatar,
+    mas,
     ok: sillas === 'B+B+B+d-d-'
       && !!ajena && ajena.texto.includes('MaracuchaBrava_') && !ajena.editar && cerradaAjena
       && !!propia && propia.editar && !trasEditar.abierta && trasEditar.toast === AVISO
-      && avatar.toast === AVISO && avatar.sigueEnSala,
+      && avatar.toast === AVISO && avatar.sigueEnSala
+      && mas.toast === AVISO && mas.sigueEnSala,
   }
 }
 

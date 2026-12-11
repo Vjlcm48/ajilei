@@ -76,8 +76,6 @@ export const LEC_EXCEPCIONES = Object.freeze({
   '.game-table-screen .pot-label': { T1: 10, T2: 10, T3: 8 },
   '.game-table-screen .comodin-note': { T3: 8 },
   ':is(.lobby, .sal) .lob-pastilla:not(.tie-pronto)': { T1: 9.6, T2: 10.3, T3: 9.6 },
-  '.tie-estante .tie-pronto': { T1: 9.3, T2: 10.1, T3: 9.3 },
-  '.vid-pastilla': { T1: 9.5, T2: 10.3, T3: 9.5 },
   '.vid-quedan': { T1: 9.7, T2: 10.5, T3: 9.7 },
   '.sal-esp-n': { T1: 9.7, T2: 10.5, T3: 9.7 },
   '.sal-aviso': { T1: 10.4, T2: 11.3, T3: 10.4 },

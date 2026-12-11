@@ -1382,6 +1382,24 @@ describe('RNK-2 · Fortunas de la semana de la cuenta propia (semana_fortunas)',
     // La «Mano actual» y las compras no cuentan; `libro` no enseña la hora.
     expect(Object.keys(b.libro[0]).sort()).toEqual(['clave', 'monto', 'ref', 'saldo_tras', 'tipo'])
   })
+  // POST-1 · D-2: lo da Victor, no el juego. Como en `post1_verificacion.sql` B2.
+  // Es la GUARDA de la excepción: pasa también en `3498dd4` (`ajuste_admin` nunca fue suelto)
+  // y no mide la ampliación de `SUELTOS`; la mide el caso siguiente.
+  it('POST-1 · un ajuste_admin positivo no cuenta en la semana', () => {
+    const b = crearBanco({ saldo: 5000, ahora: () => T0, usuario: 'Yo_Mismo', limites: false })
+    expect(b.ajusteAdmin(5000)).toBe(true)
+    const [m] = b.llamar('ranking_semana_mio', { p_ranking: 'fortunas' })
+    expect([m.puesto, m.cifra]).toEqual([null, null])
+  })
+  // POST-1 · D-2: la bienvenida SÍ cuenta (como en `post1_verificacion.sql` B1). Mide la
+  // ampliación de `SUELTOS`: sin `bono_bienvenida` en la lista, no hay fila y falla.
+  it('POST-1 · un bono_bienvenida dentro de la semana da fila con su monto', () => {
+    const b = crearBanco({ saldo: 0, ahora: () => T0, usuario: 'Yo_Mismo', limites: false })
+    expect(b.bonoBienvenida(2500)).toBe(true)
+    expect(b.bonoBienvenida(2500)).toBe(false)
+    const [m] = b.llamar('ranking_semana_mio', { p_ranking: 'fortunas' })
+    expect([m.puesto, m.total, m.cifra]).toEqual([1, 1, 2500])
+  })
 })
 
 import { sembradosSemana } from './sembradosRanking'
