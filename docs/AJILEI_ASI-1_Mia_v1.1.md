@@ -368,7 +368,7 @@ La clave 4 («¡Hola de nuevo!») salió en la lámina (S-5) y no se reusa. La I
 
 ## 9 · El corpus (el «libro» de Mia)
 
-- **Vigente: v1.6.** Vive en `supabase/functions/mia/corpus.md`, que es lo que viaja a Claude (archivo estático de la función, byte-estable para la caché). Su copia para revisión es `docs/AJILEI_ASI-1_Corpus_v1.6.md`, **idéntica al byte desde «# PARTE A»**; lo vigila `scripts/testFuncionMia.test.js`.
+- **Vigente: v1.7.** Vive en `supabase/functions/mia/corpus.md`, que es lo que viaja a Claude (archivo estático de la función, byte-estable para la caché). Su copia para revisión es `docs/AJILEI_ASI-1_Corpus_v1.7.md`, **idéntica al byte desde «# PARTE A»**; lo vigila `scripts/testFuncionMia.test.js`.
 - **Historia:** v1.1 (con la Fase 0, 17 dudas) → v1.2 (las dudas resueltas) → v1.3 (J-1 a J-5) → v1.4 (L-1 a L-3) → v1.5 (M-3) → v1.6 (O-1: las monedas de un pack suman en «Las grandes fortunas», en «De siempre» y en «Esta semana»). En el repo queda solo la v1.6 (decisión de Victor en el STOP-C). La v1.1 se describe en el informe del corpus (`docs/reportes/AJILEI_ASI-1_Corpus_Informe_v1.0.md`), y de la v1.2 a la v1.5, en el informe de cierre.
 - **Fuentes:**
   - los normativos vigentes: Tienda v1.7, Rankings v1.4, Noche v1.0, Configuración, Menú de utilidades y Pasarelas v1.0 (cuando exista el pago);

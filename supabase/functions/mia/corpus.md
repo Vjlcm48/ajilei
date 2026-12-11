@@ -59,6 +59,7 @@ Está en el lobby y en las pantallas con barra (Retar a las IAS, Jugar contra ju
 - **A su lado:** tu **saldo** en HC, en una píldora con la moneda. Tocar la cifra no hace nada.
   - El **ojito**, dentro de la píldora, oculta o muestra la cifra («Ocultar saldo» / «Mostrar saldo»). Solo está en el lobby y en la Tienda. El aparato lo recuerda.
   - El **«+» dorado**, a la derecha de la cifra, abre la **Tienda** en el estante **«Monedas»**.
+    - En la Sala de espera y en una partida entre personas que está arrancando no abre nada: sale «Disponible fuera de la mesa».
 - **Solo en el lobby**, entre la píldora y el ⚙: las tres monedas de la **constancia** con «1/3», «2/3» o «3/3» (B.5).
 - **Arriba a la derecha:** el **⚙**, que abre **«Configuración»** (B.20).
 - Las pantallas que no son el lobby llevan además una flecha a la izquierda (volver), el título en el centro y una **casita** a la derecha, que te lleva al lobby.
@@ -154,7 +155,7 @@ Tres tarjetas:
 - Las reglas de cada mano (comodín, tope de descarte, puntos) quedan fijas al barajar. Retirarse dentro de la mano no las cambia.
 
 ## B.8 · Cómo se gana una mano
-- **AJILEI:** «As y cuatro de diez del mismo palo, 51 puntos.» El tutorial lo llama «La jugada que gana en seco».
+- **AJILEI:** «As y cuatro de diez del mismo palo, 51 puntos.» El tutorial dice de él: «Casi nada le gana».
   - El AJILEI gana la mano, **salvo** en una mesa de 4 o 5 jugadores, donde otro puede sumar también 51 con el comodín (por ejemplo, en la mesa de 4, el As y tres de diez del mismo palo más el comodín). Entonces es un **empate**, y gana la Mano o el más cercano a ella. Es la regla del juego.
 - **El 52:** solo con **5 jugadores vivos al barajar**. Es el As y tres cartas de diez de un mismo palo (41 puntos) más el 7 de Oros, que en la mesa de 5 vale 11: 41 + 11 = **52**. Como solo hay un 7 de Oros, nadie lo iguala.
   - Ejemplo del tutorial: As, Sota, Caballo y Rey de Copas, más el 7 de Oros.
@@ -330,7 +331,7 @@ El ⋮ («Utilidades») abre un panel de iconos. Sus entradas, en orden:
   - un invitado libera su silla y **se le devuelve la entrada**;
   - si se va el **anfitrión**, primero confirma («¿Cancelar la mesa?» · «Eres el anfitrión: si sales, la mesa se cierra para todos.» · «Sí, cancelar» / «Seguir esperando»). La mesa se cancela para todos y se devuelven las entradas. Los demás leen «El anfitrión cerró la mesa».
 - **La casita** (arriba a la derecha) te lleva al lobby **sin cancelar** la mesa.
-- En la sala no se puede ir al Perfil ni a «Tapetes»: sale «Disponible fuera de la mesa».
+- En la sala no se puede ir al Perfil, a «Tapetes» ni a la Tienda con el «+»: sale «Disponible fuera de la mesa».
 - Si estás en una sala y te sientas contra las IAS, sales de la sala y se te devuelve la entrada.
 
 ## B.16 · La partida entre personas
@@ -366,7 +367,7 @@ El ⋮ («Utilidades») abre un panel de iconos. Sus entradas, en orden:
 - Los demás leen «{nombre} abandonó la mesa.», o «{nombre} abandonó la mesa. La partida termina.» si ya no quedan suficientes jugadores.
 
 **La pausa de anuncio:**
-- Después de las manos **7, 15, 22, 30, 37, 45…** (se alternan saltos de 7 y de 8) hay una pausa con un anuncio («Publicidad»), de **30 segundos** como máximo.
+- Después de las manos **7, 15, 22, 30, 37, 45…** (se alternan saltos de 7 y de 8) hay una pausa con un anuncio («Publicidad»), de **30 segundos** como máximo. El botón «Omitir» de tu anuncio aparece a los **5 segundos**.
 - Quien vuelve antes ve «{nombre} sigue en el anuncio» o «{n} jugadores siguen en el anuncio», con «La publicidad ayuda a mantener el juego, gracias por tu comprensión» y el botón «Quitar publicidad», que hoy muestra «Premium · Pronto».
 - En los asientos se lee «En anuncio».
 - **Con Premium** no ves el anuncio. En su lugar sale «Pausa Premium. Tus compañeros están viendo un anuncio; tú no. La mano sigue en {n} s.». Premium aún no se puede contratar (B.17).
@@ -480,8 +481,8 @@ El ⋮ («Utilidades») abre un panel de iconos. Sus entradas, en orden:
 **«Las grandes fortunas»:**
 - **«De siempre»:** tu saldo («Saldo total en Heptacoins.»). La pila de una mesa abierta no cuenta.
 - **«Esta semana»** («Quién sumó más esta semana»):
-  - Cuenta lo que ganaste en cada mesa cerrada esa semana, si saliste ganando, más lo que entró por constancia, videos y partida guiada.
-  - No cuenta el bono de bienvenida, y una mesa en la que perdiste no resta.
+  - Cuenta todo lo que te sume monedas esa semana, el bono de bienvenida incluido: lo que ganaste en cada mesa cerrada, si saliste ganando, y lo que entró por constancia, videos y partida guiada.
+  - Una mesa en la que perdiste no resta. Lo que te devuelve una sala de espera no cuenta, porque ya era tuyo.
 - **Las monedas que compres en un pack** también suman en las dos: en «De siempre» porque son parte de tu saldo y en «Esta semana» porque entran como lo que sumaste esa semana (hoy los packs aún dicen «Pronto»).
 - A diferencia de los puntos, las fortunas no dicen «No se compra».
 

@@ -4,7 +4,7 @@
 // cuerpo, el orden (los candados ANTES de llamar a Claude), la forma de la petición (el
 // corpus solo y en caché; el nombre del servidor en el turno del jugador), la forma de cada
 // respuesta, la devolución del mensaje cuando falla el servicio (D-12) y que el registro no
-// lleva nunca el texto. Además, el corpus v1.6 tal como viaja y su copia en `docs/`.
+// lleva nunca el texto. Además, el corpus v1.7 (POST-1) tal como viaja y su copia en `docs/`.
 // Vive en `scripts/` porque `npm test` y `aislado` solo corren `scripts/` y `src/`.
 import { describe, expect, it } from 'vitest'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
@@ -275,8 +275,8 @@ describe('mia · el token y CORS', () => {
   })
 })
 
-// ── 5 · El corpus v1.6 y lo que viaja con la función ────────────────────────
-describe('mia · el corpus v1.6 (K-1, Ajustes A-2, A-3, A-4 y A-6) y el despliegue', () => {
+// ── 5 · El corpus v1.7 y lo que viaja con la función ────────────────────────
+describe('mia · el corpus v1.7 (K-1, Ajustes A-2, A-3, A-4 y A-6 de ASI-1; POST-1) y el despliegue', () => {
   it('sin líneas `Fuentes:` ni marcas de duda; empieza por la Parte A', () => {
     expect(CORPUS.startsWith('# PARTE A')).toBe(true)
     expect(CORPUS).not.toMatch(/^Fuentes:/m)
@@ -340,18 +340,20 @@ describe('mia · el corpus v1.6 (K-1, Ajustes A-2, A-3, A-4 y A-6) y el desplieg
     expect(ejemplo.slice(ejemplo.lastIndexOf('. ') + 2)).not.toMatch(/tapetes|reversos|avatares|monedas|Premium/)
   })
 
-  it('v1.6 (Ajuste A-6 · O-1): los packs suman en las dos ventanas de Las grandes fortunas; lo demás de «Esta semana», igual', () => {
+  it('v1.6 (Ajuste A-6 · O-1) y v1.7 (POST-1): los packs suman en las dos ventanas de Las grandes fortunas; «Esta semana», con la regla unificada', () => {
     const fortunas = CORPUS.slice(CORPUS.indexOf('**«Las grandes fortunas»:**\n'), CORPUS.indexOf('**La lista:**'))
     expect(fortunas).toMatch(/\*\*Las monedas que compres en un pack\*\* también suman en las dos: en «De siempre» porque son parte de tu saldo y en «Esta semana» porque entran como lo que sumaste esa semana \(hoy los packs aún dicen «Pronto»\)\./)
-    // Lo que ya decía «Esta semana» no cambia (el bono de bienvenida sigue fuera: POST-1).
-    expect(fortunas).toMatch(/más lo que entró por constancia, videos y partida guiada\.\n {2}- No cuenta el bono de bienvenida, y una mesa en la que perdiste no resta\./)
+    // v1.7 (POST-1, D-2 del 10-dic): la regla unificada. Cuenta todo lo que sume monedas, el
+    // bono de bienvenida incluido; la mesa perdida no resta y la devolución de la sala no cuenta.
+    expect(fortunas).toMatch(/Cuenta todo lo que te sume monedas esa semana, el bono de bienvenida incluido: lo que ganaste en cada mesa cerrada, si saliste ganando, y lo que entró por constancia, videos y partida guiada\.\n {2}- Una mesa en la que perdiste no resta\. Lo que te devuelve una sala de espera no cuenta, porque ya era tuyo\./)
+    expect(fortunas).not.toMatch(/No cuenta el bono de bienvenida/)
     // Una sola mención de los packs en B.18, y ninguna frase que diga que no suman.
     expect(fortunas.match(/pack/g)).toHaveLength(2)
     expect(CORPUS).not.toMatch(/packs? no (cuentan|suman)/)
   })
 
   it('la copia para revisión en docs/ lleva el corpus idéntico al byte tras su cabecera', () => {
-    const copia = leer('docs/AJILEI_ASI-1_Corpus_v1.6.md')
+    const copia = leer('docs/AJILEI_ASI-1_Corpus_v1.7.md')
     // El corte es la línea que EMPIEZA por «# PARTE A» (la cabecera la nombra en medio de una).
     const corte = copia.indexOf('\n# PARTE A · ')
     expect(corte).toBeGreaterThan(0)

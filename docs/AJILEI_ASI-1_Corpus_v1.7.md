@@ -1,14 +1,22 @@
-# AJILEI · Corpus de Mia v1.6 (copia para revisión)
+# AJILEI · Corpus de Mia v1.7 (copia para revisión)
 
-**Fecha:** 10-dic-2026 · **Sale de:** el corpus v1.5 con la decisión O-1 de la ficha `AJILEI_ASI-1_Fase1_Ajuste_A6_v1.0.md` (§1), sellada por Victor tras la prueba del Ajuste A-5. Es la **única copia del corpus que queda en el repo** (decisión de Victor en el STOP-C). Las versiones anteriores no se versionaron. La v1.1, la verificada contra la app, se describe en `docs/reportes/AJILEI_ASI-1_Corpus_Informe_v1.0.md`; lo que cambió en cada una de las siguientes está en `docs/reportes/AJILEI_ASI-1_Cierre_v1.0.md`:
+**Fecha:** 10-dic-2026 · **Sale de:** el corpus v1.6 con el cierre de POST-1 («actualizar el corpus de Mia»): decisiones D-2, D-4, D-9 y D-10 de Victor en la ficha `AJILEI_POST-1_Tanda_v1.0.md`. Es la **única copia del corpus que debe quedar en el repo** (decisión de Victor en el STOP-C de ASI-1): la v1.6 se borra al cerrar POST-1 (lo hace Victor). Las versiones anteriores no se versionaron. La v1.1, la verificada contra la app, se describe en `docs/reportes/AJILEI_ASI-1_Corpus_Informe_v1.0.md`; lo que cambió en las siguientes, hasta la v1.6, está en `docs/reportes/AJILEI_ASI-1_Cierre_v1.0.md`:
 - **v1.2** (§1.1): la v1.1 sin líneas `Fuentes:` ni marcas de duda, con las 17 dudas resueltas;
 - **v1.3** (§3.1, J-1 a J-5): sin saludo; brevedad por tipo de pregunta; texto plano; el segundo insulto en una frase; soporte solo para lo suyo;
 - **v1.4** (§4.1, L-1 a L-3): la regla espejo; el saludo solo, sin menú; fuera de tema en dos frases;
-- **v1.5** (§5.1, M-3): no repetir lo ya dicho.
+- **v1.5** (§5.1, M-3): no repetir lo ya dicho;
+- **v1.6** (ficha `AJILEI_ASI-1_Fase1_Ajuste_A6_v1.0.md` §1, O-1): los packs suman en Las grandes fortunas.
 **El que viaja:** `supabase/functions/mia/corpus.md`. Todo lo que hay en este archivo a partir de «# PARTE A» es **idéntico al byte** a ese archivo (lo vigila `scripts/testFuncionMia.test.js`). Quien cambie el corpus cambia los dos y vuelve a desplegar la función `mia`.
 **Mantenimiento:** se actualiza al cierre de cada campaña que cambie algo visible.
 
-**Qué cambió frente a la v1.5 (solo la Parte B, B.18; la Parte A no se toca):**
+**Qué cambió frente a la v1.6 (POST-1; solo la Parte B, la Parte A no se toca):**
+- **El «+» de la píldora (B.2):** en la Sala de espera y en una partida entre personas que está arrancando no abre nada; sale «Disponible fuera de la mesa» (D-4; Tienda v1.8 §13.1).
+- **El AJILEI y «Casi nada le gana»:** el corpus citaba «La jugada que gana en seco», que el tutorial ya no dice; hoy el tutorial dice «Casi nada le gana» (D-10; un 51 con comodín empata).
+- **La sala de espera:** desde la sala no se llega al Perfil, a «Tapetes» ni a la Tienda con el «+».
+- **La pausa de anuncio:** el «Omitir» de tu anuncio aparece a los 5 segundos (Tienda v1.8 §10.1).
+- **Las grandes fortunas, «Esta semana»:** cuenta todo lo que te sume monedas, **el bono de bienvenida incluido**; una mesa perdida no resta, y la devolución de la sala de espera no cuenta (D-2; Rankings v1.5 §5, migración `20261210230000_post1_semana.sql`). Sustituye a «el bono de bienvenida fuera» de la v1.6.
+
+**Qué cambió frente a la v1.5 (v1.6; solo la Parte B, B.18):**
 - **O-1 · Los packs suman en Las grandes fortunas:** «Las grandes fortunas» gana una viñeta: las monedas de un pack suman en «De siempre» (son saldo) y en «Esta semana» (entran como lo sumado esa semana), y los packs aún dicen «Pronto». Verificado contra la consulta del servidor (`semana_fortunas` en `20261203150000_tie1b_tienda.sql`, D.3: `pack` entre los abonos sueltos; `compra` no cuenta) y contra el normativo de Rankings v1.4 (§1, «saldo total en Heptacoins, incluidas las compradas»; §5, los packs entran en los abonos sueltos «cuando nazca su tipo»). Lo demás de la respuesta (qué entra y qué no en «Esta semana», el bono de bienvenida fuera) queda como estaba.
 
 ---
@@ -74,6 +82,7 @@ Está en el lobby y en las pantallas con barra (Retar a las IAS, Jugar contra ju
 - **A su lado:** tu **saldo** en HC, en una píldora con la moneda. Tocar la cifra no hace nada.
   - El **ojito**, dentro de la píldora, oculta o muestra la cifra («Ocultar saldo» / «Mostrar saldo»). Solo está en el lobby y en la Tienda. El aparato lo recuerda.
   - El **«+» dorado**, a la derecha de la cifra, abre la **Tienda** en el estante **«Monedas»**.
+    - En la Sala de espera y en una partida entre personas que está arrancando no abre nada: sale «Disponible fuera de la mesa».
 - **Solo en el lobby**, entre la píldora y el ⚙: las tres monedas de la **constancia** con «1/3», «2/3» o «3/3» (B.5).
 - **Arriba a la derecha:** el **⚙**, que abre **«Configuración»** (B.20).
 - Las pantallas que no son el lobby llevan además una flecha a la izquierda (volver), el título en el centro y una **casita** a la derecha, que te lleva al lobby.
@@ -169,7 +178,7 @@ Tres tarjetas:
 - Las reglas de cada mano (comodín, tope de descarte, puntos) quedan fijas al barajar. Retirarse dentro de la mano no las cambia.
 
 ## B.8 · Cómo se gana una mano
-- **AJILEI:** «As y cuatro de diez del mismo palo, 51 puntos.» El tutorial lo llama «La jugada que gana en seco».
+- **AJILEI:** «As y cuatro de diez del mismo palo, 51 puntos.» El tutorial dice de él: «Casi nada le gana».
   - El AJILEI gana la mano, **salvo** en una mesa de 4 o 5 jugadores, donde otro puede sumar también 51 con el comodín (por ejemplo, en la mesa de 4, el As y tres de diez del mismo palo más el comodín). Entonces es un **empate**, y gana la Mano o el más cercano a ella. Es la regla del juego.
 - **El 52:** solo con **5 jugadores vivos al barajar**. Es el As y tres cartas de diez de un mismo palo (41 puntos) más el 7 de Oros, que en la mesa de 5 vale 11: 41 + 11 = **52**. Como solo hay un 7 de Oros, nadie lo iguala.
   - Ejemplo del tutorial: As, Sota, Caballo y Rey de Copas, más el 7 de Oros.
@@ -345,7 +354,7 @@ El ⋮ («Utilidades») abre un panel de iconos. Sus entradas, en orden:
   - un invitado libera su silla y **se le devuelve la entrada**;
   - si se va el **anfitrión**, primero confirma («¿Cancelar la mesa?» · «Eres el anfitrión: si sales, la mesa se cierra para todos.» · «Sí, cancelar» / «Seguir esperando»). La mesa se cancela para todos y se devuelven las entradas. Los demás leen «El anfitrión cerró la mesa».
 - **La casita** (arriba a la derecha) te lleva al lobby **sin cancelar** la mesa.
-- En la sala no se puede ir al Perfil ni a «Tapetes»: sale «Disponible fuera de la mesa».
+- En la sala no se puede ir al Perfil, a «Tapetes» ni a la Tienda con el «+»: sale «Disponible fuera de la mesa».
 - Si estás en una sala y te sientas contra las IAS, sales de la sala y se te devuelve la entrada.
 
 ## B.16 · La partida entre personas
@@ -381,7 +390,7 @@ El ⋮ («Utilidades») abre un panel de iconos. Sus entradas, en orden:
 - Los demás leen «{nombre} abandonó la mesa.», o «{nombre} abandonó la mesa. La partida termina.» si ya no quedan suficientes jugadores.
 
 **La pausa de anuncio:**
-- Después de las manos **7, 15, 22, 30, 37, 45…** (se alternan saltos de 7 y de 8) hay una pausa con un anuncio («Publicidad»), de **30 segundos** como máximo.
+- Después de las manos **7, 15, 22, 30, 37, 45…** (se alternan saltos de 7 y de 8) hay una pausa con un anuncio («Publicidad»), de **30 segundos** como máximo. El botón «Omitir» de tu anuncio aparece a los **5 segundos**.
 - Quien vuelve antes ve «{nombre} sigue en el anuncio» o «{n} jugadores siguen en el anuncio», con «La publicidad ayuda a mantener el juego, gracias por tu comprensión» y el botón «Quitar publicidad», que hoy muestra «Premium · Pronto».
 - En los asientos se lee «En anuncio».
 - **Con Premium** no ves el anuncio. En su lugar sale «Pausa Premium. Tus compañeros están viendo un anuncio; tú no. La mano sigue en {n} s.». Premium aún no se puede contratar (B.17).
@@ -495,8 +504,8 @@ El ⋮ («Utilidades») abre un panel de iconos. Sus entradas, en orden:
 **«Las grandes fortunas»:**
 - **«De siempre»:** tu saldo («Saldo total en Heptacoins.»). La pila de una mesa abierta no cuenta.
 - **«Esta semana»** («Quién sumó más esta semana»):
-  - Cuenta lo que ganaste en cada mesa cerrada esa semana, si saliste ganando, más lo que entró por constancia, videos y partida guiada.
-  - No cuenta el bono de bienvenida, y una mesa en la que perdiste no resta.
+  - Cuenta todo lo que te sume monedas esa semana, el bono de bienvenida incluido: lo que ganaste en cada mesa cerrada, si saliste ganando, y lo que entró por constancia, videos y partida guiada.
+  - Una mesa en la que perdiste no resta. Lo que te devuelve una sala de espera no cuenta, porque ya era tuyo.
 - **Las monedas que compres en un pack** también suman en las dos: en «De siempre» porque son parte de tu saldo y en «Esta semana» porque entran como lo que sumaste esa semana (hoy los packs aún dicen «Pronto»).
 - A diferencia de los puntos, las fortunas no dicen «No se compra».
 
