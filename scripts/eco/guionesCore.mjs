@@ -46,6 +46,10 @@ export const GUIONES_VIGENTES = Object.freeze([
   // (20261208150000_asi1_mia_eventos.sql); la migración de referencia sigue siendo la del contador.
   Object.freeze({ archivo: 'asi1_mia_verificacion.sql', filas: 10, migracion: '20261207190000_asi1_mia.sql' }),
   Object.freeze({ archivo: 'asi1_mia_datos_verificacion.sql', filas: 12, migracion: '20261207190000_asi1_mia.sql' }),
+  // POST-1: sólo el de Victor (no escribe nada: el Grupo B prueba el cuerpo desplegado de
+  // semana_fortunas sobre una tabla temporal). Los datos fabricados con cuentas siguen en
+  // rnk2_datos y tie1b_datos, traducidos a la regla nueva.
+  Object.freeze({ archivo: 'post1_verificacion.sql', filas: 5, migracion: '20261210230000_post1_semana.sql' }),
 ])
 
 /**

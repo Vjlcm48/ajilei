@@ -20,9 +20,11 @@
 -- QUÉ SEMANA MIRA EL GRUPO B. La semana en curso si ya tiene alguna línea que
 -- cuente; si no (p. ej. el lunes temprano), la semana pasada, con `p_atras` = 1.
 -- La fila B0 dice cuál usó. Las comparaciones B1 y B2 repiten las consultas
--- G-3a y G-3b del informe de la Fase 0 (G-3b sin el bono de bienvenida) con la
--- semana escrita a mano, SIN `semana_chicago`: así el guion no se da la razón a
--- sí mismo.
+-- G-3a y G-3b del informe de la Fase 0 con la semana escrita a mano, SIN
+-- `semana_chicago`: así el guion no se da la razón a sí mismo. Desde POST-1
+-- (decisión D-2 del 10-dic, `20261210230000_post1_semana.sql`) G-3b lleva el
+-- bono de bienvenida entre los sueltos, y A7 y B0 lo cuentan entre los tipos
+-- que abren línea.
 --
 -- SI LA SEMANA ESTÁ VACÍA (sólo pasa en el banco en memoria): B3 y B4 no
 -- tienen a quién mirar y lo dicen en el detalle («sin jugadores con fila»). Esas
@@ -134,13 +136,15 @@ begin
     ok1 := t1 like '%(creado_en)';
     ok2 := t2 like '%(creado_en) WHERE%';
     n1 := 0;
-    foreach t3 in array array['salida_ia', 'abandono_ia', 'liberacion_pvp', 'constancia', 'video', 'premio_guiada'] loop
+    -- POST-1: ocho tipos (TIE-1b sumó `pack`; POST-1, la bienvenida). `ajuste_admin` no abre línea (D-2).
+    foreach t3 in array array['salida_ia', 'abandono_ia', 'liberacion_pvp', 'constancia', 'video', 'premio_guiada',
+                              'pack', 'bono_bienvenida'] loop
       if t2 like '%''' || t3 || '''%' then n1 := n1 + 1; end if;
     end loop;
-    ok3 := t2 not like '%bono_bienvenida%' and t2 not like '%entrada_ia%';
-    v_o := v_o || 7; v_p := v_p || 'A7 · índices: libro_puntos (creado_en) y movimientos (creado_en) de los seis tipos que abren línea'::text;
-    v_r := v_r || case when coalesce(ok1, false) and coalesce(ok2, false) and n1 = 6 and coalesce(ok3, false) then 'PASA' else 'FALLA' end;
-    v_d := v_d || format('libro=%s · movimientos=%s · tipos en el predicado=%s de 6 · sin bienvenida ni entrada=%s',
+    ok3 := t2 not like '%ajuste_admin%' and t2 not like '%entrada_ia%';
+    v_o := v_o || 7; v_p := v_p || 'A7 · índices: libro_puntos (creado_en) y movimientos (creado_en) de los ocho tipos que abren línea (con pack y la bienvenida; sin ajuste_admin)'::text;
+    v_r := v_r || case when coalesce(ok1, false) and coalesce(ok2, false) and n1 = 8 and coalesce(ok3, false) then 'PASA' else 'FALLA' end;
+    v_d := v_d || format('libro=%s · movimientos=%s · tipos en el predicado=%s de 8 · sin ajuste ni entrada=%s',
                          coalesce(ok1, false), coalesce(ok2, false), n1, coalesce(ok3, false));
 
     -- ── A8 · una semana normal ──────────────────────────────────────────
@@ -209,7 +213,8 @@ begin
       exit when v_atras = 1
         or exists (select 1 from public.libro_puntos l where l.creado_en >= v_desde and l.creado_en < v_hasta)
         or exists (select 1 from public.movimientos m where m.creado_en >= v_desde and m.creado_en < v_hasta
-                     and m.tipo in ('salida_ia', 'abandono_ia', 'liberacion_pvp', 'constancia', 'video', 'premio_guiada', 'pack'));
+                     and m.tipo in ('salida_ia', 'abandono_ia', 'liberacion_pvp', 'constancia', 'video', 'premio_guiada', 'pack',
+                                    'bono_bienvenida'));
       v_atras := v_atras + 1;
     end loop;
     select p.id into v_alguno from public.profiles p order by p.created_at, p.id limit 1;
@@ -241,7 +246,7 @@ begin
     v_d := v_d || format('RPC=%s filas · G-3a=%s filas · cifra del 1.º=%s', cardinality(a1), cardinality(a2),
                          coalesce(split_part(a1[1], '|', 3), '—'));
 
-    -- ── B2 · Fortunas: el top semanal = la consulta G-3b, sin bienvenida ─
+    -- ── B2 · Fortunas: el top semanal = la consulta G-3b, con la bienvenida (POST-1)
     select coalesce(array_agg(format('%s|%s|%s', x.puesto, x.username, x.cifra) order by x.puesto), '{}') into a1
       from public.ranking_semana_top('fortunas', v_atras) x;
     with cierres as (
@@ -263,7 +268,7 @@ begin
       select m.jugador_id, m.monto, m.creado_en
         from public.movimientos m
        where m.creado_en >= v_desde and m.creado_en < v_hasta
-         and m.tipo in ('constancia', 'video', 'premio_guiada', 'pack') and m.monto > 0
+         and m.tipo in ('constancia', 'video', 'premio_guiada', 'pack', 'bono_bienvenida') and m.monto > 0
     ), sumas as (
       select l.jugador_id, sum(l.monto)::bigint as cifra, max(l.en) as llego from lineas l group by l.jugador_id
     ), orden as (
@@ -273,7 +278,7 @@ begin
     select coalesce(array_agg(format('%s|%s|%s', o.puesto, o.username, o.cifra) order by o.puesto)
                     filter (where o.puesto <= 100), '{}'), count(*) into a2, tot_f
       from orden o;
-    v_o := v_o || 102; v_p := v_p || 'B2 · Fortunas: ranking_semana_top coincide fila a fila con G-3b (sin el bono de bienvenida)'::text;
+    v_o := v_o || 102; v_p := v_p || 'B2 · Fortunas: ranking_semana_top coincide fila a fila con G-3b (con el bono de bienvenida desde POST-1; sin ajuste_admin)'::text;
     v_r := v_r || case when a1 = a2 then 'PASA' else 'FALLA' end;
     v_d := v_d || format('RPC=%s filas · G-3b=%s filas · cifra del 1.º=%s', cardinality(a1), cardinality(a2),
                          coalesce(split_part(a1[1], '|', 3), '—'));

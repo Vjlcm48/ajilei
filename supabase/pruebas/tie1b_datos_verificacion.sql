@@ -194,12 +194,15 @@ begin
     v_d := v_d || format('m05.animado → %s · m05 → %s · azul → %s · f07 → %s · movimientos nuevos=%s', t1, t2, t3, t4, n1 - n);
 
     -- ── D8 · el pack cuenta en «Esta semana»; la compra no ───────────────
+    -- Desde POST-1 (D-2, 10-dic) la bienvenida de A, de esta semana, también
+    -- cuenta: antes del pack la cifra es esa (2.500), no «sin fila». El ajuste
+    -- que la lleva a 80.000 y las compras siguen fuera.
     select x.desde, x.hasta into d, h from public.semana_chicago(now()) x;
     select f.cifra into s0 from public.semana_fortunas(d, h) f where f.jugador_id = A;
     m := public.aplicar_movimiento(A, 'pack', 5000, 'stripe:cs_test_tie1b', 'stripe', 'cs_test_tie1b', 'Pack · verificación');
     select f.cifra into s1 from public.semana_fortunas(d, h) f where f.jugador_id = A;
-    v_o := v_o || 8; v_p := v_p || 'D8 · las compras (−67.500) no entran en la semana; un pack +5.000 (clave stripe:…) entra entero'::text;
-    v_r := v_r || case when s0 is null and m.motivo = 'aplicado' and s1 = 5000 then 'PASA' else 'FALLA' end;
+    v_o := v_o || 8; v_p := v_p || 'D8 · las compras (−67.500) y el ajuste no entran en la semana, la bienvenida sí (2.500, POST-1); un pack +5.000 (clave stripe:…) entra entero'::text;
+    v_r := v_r || case when s0 = public.bono_bienvenida_hc() and m.motivo = 'aplicado' and s1 = s0 + 5000 then 'PASA' else 'FALLA' end;
     v_d := v_d || format('antes del pack=%s · pack → %s · después=%s', coalesce(s0::text, 'sin fila'), m.motivo, s1);
 
     -- ── D9 · Premium: verdadero con hasta futuro, falso con pasado ───────

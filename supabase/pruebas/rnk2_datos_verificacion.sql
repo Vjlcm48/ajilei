@@ -24,8 +24,16 @@
 -- LAS CUENTAS (todas se deshacen):
 --   Maestros  M1..M5 (rnk2_mN_verif) y 101 del corte (rnk2c_001 … rnk2c_101)
 --   Fortunas  F1..F6 (rnk2_fN_verif)
--- Cada cuenta nace con su bono de bienvenida (el disparador de profiles): NO
--- cuenta en la semana, y aquí se comprueba.
+-- Cada cuenta nace con su bono de bienvenida (el disparador de profiles), en
+-- `now()`, dentro de la semana en curso. Hasta POST-1 no contaba; desde POST-1
+-- (decisión D-2 del 10-dic, `20261210230000_post1_semana.sql`) SÍ cuenta, así
+-- que en Fortunas tienen fila TODAS las cuentas del banco (las 4 de antes de
+-- ECO-1, las 11 y las 101 del corte), cada una con al menos 2.500. D6 y D7 se
+-- tradujeron a eso: las cifras de las F suben 2.500, F4 deja de estar «sin
+-- fila» y el total se cuenta aparte (las bienvenidas de la semana). Como la
+-- bienvenida llega en `now()`, después de todas las líneas fabricadas, F1 y F2
+-- empatan también en la hora y los separa el nombre; el desempate por llegada
+-- lo sigue midiendo D1 en Maestros.
 -- ═══════════════════════════════════════════════════════════════════════════
 
 begin;
@@ -203,25 +211,36 @@ begin
                          mi.desde = d and mi.hasta = h);
 
     -- ── D6 · Fortunas: «entró en bruto» ──────────────────────────────────
-    select array_agg(format('%s|%s|%s', x.puesto, x.username, x.cifra) order by x.puesto) into a1
+    -- Desde POST-1, cada F lleva además su bienvenida (+2.500): F1 1300+2500,
+    -- F2 1300+2500, F5 700+2500, F6 500+2500, F3 100+2500. Debajo, a 2.500
+    -- justos, sólo las cuentas que no tienen más que la bienvenida (F4 y todas
+    -- las demás del banco): ninguna otra cifra.
+    select array_agg(format('%s|%s|%s', x.puesto, x.username, x.cifra) order by x.puesto) filter (where x.puesto <= 5),
+           count(*) filter (where x.puesto > 5 and x.cifra <> public.bono_bienvenida_hc())
+      into a1, n1
       from public.ranking_semana_top('fortunas') x;
-    a2 := array['1|rnk2_f1_verif|1300', '2|rnk2_f2_verif|1300', '3|rnk2_f5_verif|700', '4|rnk2_f6_verif|500', '5|rnk2_f3_verif|100'];
-    v_o := v_o || 6; v_p := v_p || 'D6 · Fortunas: neto + por mesa y sueltos; sin bienvenida, ajuste, consulta, compra ni devolución; empate por llegada'::text;
-    v_r := v_r || case when a1 = a2 then 'PASA' else 'FALLA' end;
-    v_d := v_d || array_to_string(a1, ' · ');
+    a2 := array['1|rnk2_f1_verif|3800', '2|rnk2_f2_verif|3800', '3|rnk2_f5_verif|3200', '4|rnk2_f6_verif|3000', '5|rnk2_f3_verif|2600'];
+    v_o := v_o || 6; v_p := v_p || 'D6 · Fortunas: neto + por mesa, sueltos y la bienvenida (POST-1); sin ajuste, consulta, compra ni devolución; F1 y F2 empatan y los separa el nombre; debajo, sólo la bienvenida'::text;
+    v_r := v_r || case when a1 = a2 and n1 = 0 then 'PASA' else 'FALLA' end;
+    v_d := v_d || format('%s · por debajo del 5.º con otra cifra que la bienvenida=%s', array_to_string(a1, ' · '), n1);
 
-    -- ── D7 · Fortunas: con fila y sin fila ───────────────────────────────
+    -- ── D7 · Fortunas: «Tu posición» de F2 y de F4 ───────────────────────
+    -- El total, contado aparte: las cuentas con su bienvenida en la semana (en
+    -- el banco, todas las que tienen fila).
+    select count(distinct m.jugador_id) into n2 from public.movimientos m
+     where m.tipo = 'bono_bienvenida' and m.creado_en >= d and m.creado_en < h;
     perform set_config('request.jwt.claims', json_build_object('sub', F2)::text, true);
     select * into mi from public.ranking_semana_mio('fortunas');
     perform set_config('request.jwt.claims', json_build_object('sub', F4)::text, true);
     select count(*) into n1 from public.ranking_semana_mio('fortunas');
     select * into mi2 from public.ranking_semana_mio('fortunas');
-    v_o := v_o || 7; v_p := v_p || 'D7 · Fortunas: F2 puesto 2 de 5 (franja 40); F4 (sólo gastos) UNA fila con puesto nulo y la ventana'::text;
-    v_r := v_r || case when mi.puesto = 2 and mi.total = 5 and mi.franja = 40 and mi.cifra = 1300
-                        and n1 = 1 and mi2.puesto is null and mi2.total is null and mi2.cifra is null
+    v_o := v_o || 7; v_p := v_p || 'D7 · Fortunas: F2 puesto 2 de todas las cuentas con bienvenida esta semana; F4 (gastos y la bienvenida) UNA fila con 2.500, detrás de las cinco que ganaron, y la ventana'::text;
+    v_r := v_r || case when mi.puesto = 2 and mi.total = n2 and mi.franja = public.ranking_franja(2, n2::integer) and mi.cifra = 3800
+                        and n1 = 1 and mi2.puesto > 5 and mi2.total = n2 and mi2.cifra = 2500
                         and mi2.desde = d and mi2.hasta = h then 'PASA' else 'FALLA' end;
-    v_d := v_d || format('F2 → %s/%s franja %s cifra %s · F4 → filas=%s puesto=%s ventana=%s',
-                         mi.puesto, mi.total, mi.franja, mi.cifra, n1, coalesce(mi2.puesto::text, 'nulo'),
+    v_d := v_d || format('con bienvenida esta semana=%s · F2 → %s/%s franja %s cifra %s · F4 → filas=%s puesto=%s/%s cifra %s ventana=%s',
+                         n2, mi.puesto, mi.total, mi.franja, mi.cifra, n1, coalesce(mi2.puesto::text, 'nulo'),
+                         coalesce(mi2.total::text, 'nulo'), coalesce(mi2.cifra::text, 'nulo'),
                          mi2.desde = d and mi2.hasta = h);
 
     -- ── D8 · la semana pasada (p_atras = 1) ──────────────────────────────
