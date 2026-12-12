@@ -99,6 +99,11 @@ describe('D5 · por qué no cerró', () => {
   it('el humano con fila normal', () => expect(causaSinCerrar([f({ acciones: ['pasar'] })])).toBe('humano-con-fila'))
   it('el descarte sin contestar', () => expect(causaSinCerrar([f({ botones: ['Sin descartar'] })])).toBe('descarte-sin-contestar'))
   it('el tope con una IA pensando', () => expect(causaSinCerrar([f({ pensando: 'Bruno está pensando…' })])).toBe('tope-con-ia-pensando'))
+  it('ANU-1 · la pausa de anuncio abierta se nombra, aunque detrás haya botones', () => {
+    expect(causaSinCerrar([f(), f({ pausaAnuncio: true, botones: ['Siguiente mano'] })])).toBe('pausa-anuncio')
+    // la que ya se cerró no explica nada
+    expect(causaSinCerrar([f({ pausaAnuncio: true }), f({ acciones: ['pasar'] })])).toBe('humano-con-fila')
+  })
   it('nunca vacía', () => {
     expect(causaSinCerrar([])).toBe('sin-fotogramas')
     expect(causaSinCerrar([f()])).toBe('tope')

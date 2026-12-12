@@ -99,6 +99,11 @@ const PROHIBIDAS = [
   'ajilei:lamina-noc',
   'vic-noche',
   'mesa-noche',
+  // ANU-1 · la bandera con que el arnés apaga la pausa de anuncio y el literal de la expresión
+  // regular de `?anu=cada:N` (`src/dev/pausaAnuncioDev.js`): en producción nadie se quita el
+  // anuncio ni cambia su cadencia.
+  '__arnesSinPausaIA',
+  'cada:(',
 ]
 
 // TUT-1 tanda 1 · las otras seis marcas que la lámina buscó en `dist/`: las de la capa, la

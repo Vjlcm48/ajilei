@@ -57,6 +57,8 @@ const SUELTOS_DSK = Object.freeze({
   noc: 10,
   // TIE-1b 1b-ii · los nueve huecos del avatar, en 5173.
   ava: 10,
+  // ANU-1 · la pausa contra las IAS, en 5173: manos de verdad (`anu.siete` juega ocho).
+  anu: 20,
 })
 
 /** Modos de `diagPUE` en `completo`. `todo` lleva dentro lo que no entra por su nombre. */

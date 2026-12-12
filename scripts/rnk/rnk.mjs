@@ -65,6 +65,16 @@
 //                 con el reloj del teléfono dos días adelantado dice lo del
 //                 servidor (el desfase de `ahora()`); y `Rankings.jsx` sin
 //                 `setTimeout`, `setInterval` ni `requestAnimationFrame`
+//   rnk-cabecera  ANU-1: con la lista desplazada, la cabecera fija no cambia ni un píxel (en
+//                 las dos pestañas, 360×640); su control, dentro de la celda: con el fondo
+//                 translúcido de antes, la fila de abajo se transparenta
+//   rnk-subtitulo ANU-1 (STOP-A, decisión 1): en los siete tamaños de SUB_TAMANOS, el
+//                 subtítulo se lee entero en las dos pestañas y las dos ventanas (el de «Esta
+//                 semana» de Fortunas, en 2 líneas; 3 con el teléfono acostado); ni su caja,
+//                 ni la lista, ni los chips, ni la banda se mueven al cambiar (O1); «Cierra
+//                 en…» entero; la lista, entera encima de la banda y sin desplazar el cuerpo,
+//                 y cede como mucho una línea. Su control, dentro de la celda: con la caja de
+//                 una línea de antes, ese texto se corta
 //   rnk-corona    TIE-1b 1b-iii (INV-96/97): con el banco diciendo Premium del propio y de
 //                 las filas 1 y 3, la corona sale en esas tres y en ninguna más; cada fila
 //                 de la vista, la banda y el nombre del mini-perfil miden lo mismo que sin
@@ -77,6 +87,7 @@
 // y la puerta mide contra la lámina.
 
 import { readFileSync } from 'node:fs'
+import sharp from 'sharp'
 import { contextoCap, PERFIL_CAP } from '../cap/capMesa.mjs'
 import { crearBanco } from '../../src/dev/bancoImitado.js'
 import { sembradosRanking, PUNTOS_DEL_BYPASS, SEMANA_DEL_BYPASS } from '../../src/dev/sembradosRanking.js'
@@ -164,6 +175,9 @@ function bancoDe({ sembrados = sembradosRanking(), puntos = PUNTOS_DEL_BYPASS, p
 const TAMANOS = [[360, 640], [412, 915], [915, 412], [744, 1100], [1366, 623], [1920, 1080], [832, 384], [851, 393]]
 // TIE-1b 1b-iii · rnk-corona, en los siete de la lámina 1b-iiiL (ficha §2.2: «en los siete tamaños»).
 const CORONA_TAMANOS = [[1920, 1080], [412, 915], [915, 412], [390, 844], [360, 640], [1024, 768], [1366, 768]]
+// ANU-1 · rnk-subtitulo, en los siete de la medida del STOP-A, con las líneas que pide allí el
+// subtítulo de «Esta semana» de Fortunas.
+const SUB_TAMANOS = [[360, 640, 2], [390, 844, 2], [412, 915, 2], [915, 412, 3], [832, 384, 3], [744, 1100, 2], [1920, 1080, 2]]
 
 // RNK-2 · Rankings abre en «Esta semana». Las puertas de RNK-1 miden «De
 // siempre» (100 filas, la banda, el podio…): `ventana: 'siempre'` (lo de
@@ -297,7 +311,7 @@ export async function runRnk(browser, { base }) {
   }
   const espera = (k, n) => { p(k).esperadas += n }
   for (const [k, n] of Object.entries({ 'rnk-abre': 2, 'rnk-fila': 3, 'rnk-banda': 6, 'rnk-desplaza': 2, 'rnk-fin': 2, 'rnk-2col': 6, 'rnk-oro': 1, 'rnk-vino': 1, 'rnk-perfil': 3, 'rnk-propio': 2, 'rnk-uuid': 1, 'rnk-escala': 1, 'rnk-nohay': 1, 'rnk-fresco': 6, 'rnk-bandera': 5,
-    'rnk-ventana': 4, 'rnk-semana-vacia': 3, 'rnk-cierra': 5, 'rnk-corona': 2 * CORONA_TAMANOS.length })) espera(k, n)
+    'rnk-ventana': 4, 'rnk-semana-vacia': 3, 'rnk-cierra': 5, 'rnk-cabecera': 2, 'rnk-subtitulo': SUB_TAMANOS.length, 'rnk-corona':2 * CORONA_TAMANOS.length })) espera(k, n)
 
   for (const [w, h] of TAMANOS) {
     const clave = `${w}x${h}`
@@ -702,6 +716,110 @@ export async function runRnk(browser, { base }) {
     const fuente = readFileSync(new URL('../../src/screens/Rankings.jsx', import.meta.url), 'utf8')
     const relojes = fuente.match(/setInterval|setTimeout|requestAnimationFrame/g) ?? []
     anota('rnk-cierra', relojes.length === 0, 'Rankings.jsx', `relojes=${JSON.stringify(relojes)}`)
+  }
+
+  // ANU-1 · rnk-cabecera (tramo R): la cabecera fija de la lista es opaca. Se desplaza la lista
+  // de 4 en 4 px durante dos filas y pico, y ni su píxel central ni ningún otro de la caja
+  // cambian respecto a la lista arriba del todo. El control, en la misma celda: con el fondo
+  // translúcido que tenía, la fila de abajo SÍ se ve; si no, la celda no mediría nada y es roja.
+  for (const ranking of ['maestros', 'fortunas']) {
+    try {
+      const { ctx, page } = await abrirRankings(browser, base, 360, 640, bancoDe().banco, errores)
+      if (ranking === 'fortunas') {
+        await page.click('.rnk-pestanas .sal-chip:nth-child(2)')
+        await page.waitForSelector('main.sal[data-ranking="fortunas"][data-rnk-estado="listo"]', { timeout: 10000 })
+        await page.waitForTimeout(300)
+      }
+      const caja = await page.$eval('.rnk-cab-lista', (el) => { const r = el.getBoundingClientRect(); return { x: Math.ceil(r.left), y: Math.ceil(r.top), width: Math.floor(r.width) - 1, height: Math.floor(r.height) - 1 } })
+      const foto = async (y) => {
+        const s = await page.evaluate(async (v) => {
+          const l = document.querySelector('.rnk-lista'); l.scrollTop = v
+          await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))
+          return l.scrollTop
+        }, y)
+        const { data, info } = await sharp(await page.screenshot({ clip: caja })).removeAlpha().raw().toBuffer({ resolveWithObject: true })
+        return { s, data, info }
+      }
+      const barrido = async () => {
+        const cero = await foto(0)
+        const { width: w, height: h } = cero.info
+        const c = (Math.floor(h / 2) * w + Math.floor(w / 2)) * 3
+        let centro = 0, caben = 0, distintos = 0, bajo = 0
+        for (let y = 4; y <= 128; y += 4) {
+          const f = await foto(y)
+          if (f.s === y) caben++
+          centro = Math.max(centro, ...[0, 1, 2].map((k) => Math.abs(f.data[c + k] - cero.data[c + k])))
+          let n = 0
+          for (let i = 0; i < f.data.length; i++) { const d = Math.abs(f.data[i] - cero.data[i]); if (d > 0) n++; if (d > bajo) bajo = d }
+          distintos = Math.max(distintos, n)
+        }
+        await foto(0)
+        return { centro, distintos, bajo, caben }
+      }
+      const r = await barrido()
+      await page.addStyleTag({ content: `:not(html):not(html) .sal-cuerpo.es-rnk .rnk-cab-lista.rnk-cab-lista { background: rgba(var(--${ranking === 'fortunas' ? 'vino' : 'green'}-abyss-rgb), ${ranking === 'fortunas' ? 0.94 : 0.92}); }` })
+      const control = await barrido()
+      anota('rnk-cabecera', r.caben === 32 && r.centro === 0 && r.distintos === 0 && control.distintos > 0, `360x640 ${ranking}`,
+        `centro Δ=${r.centro} · caja: ${r.distintos} muestras distintas (Δ máx ${r.bajo}) · control translúcido: centro Δ=${control.centro}, ${control.distintos} distintas (Δ máx ${control.bajo}) · pasos ${r.caben}/32`)
+      await ctx.close()
+    } catch (e) {
+      errores.push(`360x640 cabecera ${ranking}: ${String(e.message).split('\n')[0]}`)
+    }
+  }
+
+  // ANU-1 · rnk-subtitulo (STOP-A, decisión 1): el subtítulo entero y su caja reservada. Las
+  // cuatro vistas (dos pestañas × dos ventanas) tienen que medir lo mismo al centésimo.
+  const SUBTITULO = () => {
+    const q = (s) => document.querySelector(s)
+    const r2 = (x) => Math.round(x * 100) / 100
+    const caja = (s) => { const b = q(s).getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map(r2).join(' ') }
+    const p = q('.rnk-sub'), b = p.getBoundingClientRect(), lh = parseFloat(getComputedStyle(p).lineHeight)
+    const rango = document.createRange(); rango.selectNodeContents(p)
+    const rs = [...rango.getClientRects()]
+    const medios = [...new Set(rs.map((x) => Math.round(x.top + x.height / 2)))].sort((x, y) => x - y)
+    const c = q('.rnk-cierra'), l = q('.rnk-lista').getBoundingClientRect(), tu = q('.rnk-tu').getBoundingClientRect()
+    return {
+      texto: p.textContent, lineas: medios.length,
+      entero: rs.every((x) => x.left >= b.left - 0.5 && x.right <= b.right + 0.5)
+        && medios[0] - lh / 2 >= b.top - 1 && medios.at(-1) + lh / 2 <= b.bottom + 1,
+      cajas: { sub: caja('.rnk-sub'), lista: caja('.rnk-lista'), chips: caja('.rnk-ventanas'), banda: caja('.rnk-tu') },
+      cierra: c.textContent.trim(), cierraCorta: c.scrollWidth > c.clientWidth + 0.5,
+      listaH: l.height,
+      // La lista, por encima de la banda (o en su propia columna), dentro de la ventana y con el cuerpo quieto.
+      listaEntera: (l.bottom <= tu.top + 0.5 || l.left >= tu.right - 0.5) && l.bottom <= innerHeight + 0.5 && l.height > 0
+        && q('.sal-cuerpo').scrollHeight <= q('.sal-cuerpo').clientHeight + 1 && document.scrollingElement.scrollHeight <= innerHeight + 1,
+    }
+  }
+  for (const [w, h, lineas] of SUB_TAMANOS) {
+    const clave = `${w}x${h}`
+    try {
+      const { ctx, page } = await abrirRankings(browser, base, w, h, bancoDe({ cierra: 3 * DIA - 60_000 }).banco, errores, null, { ventana: 'semana' })
+      const aPestana = async (n, ranking) => {
+        await page.click(`.rnk-pestanas .sal-chip:nth-child(${n})`)
+        await page.waitForSelector(`main.sal[data-ranking="${ranking}"][data-rnk-estado="listo"]`, { timeout: 10000 })
+        await page.waitForTimeout(200)
+      }
+      const v = {}
+      v.maestrosSemana = await page.evaluate(SUBTITULO)
+      await aPestana(2, 'fortunas'); v.fortunasSemana = await page.evaluate(SUBTITULO)
+      await aVentana(page, 'siempre'); v.fortunasSiempre = await page.evaluate(SUBTITULO)
+      await aPestana(1, 'maestros'); v.maestrosSiempre = await page.evaluate(SUBTITULO)
+      // El control: la caja de una línea de antes. Ese texto, ahí, se corta.
+      await page.addStyleTag({ content: ':not(html):not(html) .sal-cuerpo.es-rnk > .rnk-sub.rnk-sub { display: block; white-space: nowrap; } :not(html):not(html) .sal-cuerpo.es-rnk > .rnk-sub.rnk-sub::after { content: none; }' })
+      await aPestana(2, 'fortunas'); await aVentana(page, 'semana')
+      const control = await page.evaluate(SUBTITULO)
+      const todas = Object.values(v), f = v.fortunasSemana
+      const quietas = todas.every((x) => JSON.stringify(x.cajas) === JSON.stringify(f.cajas))
+      const cede = control.listaH - f.listaH
+      const ok = todas.every((x) => x.entero && x.listaEntera && !x.cierraCorta) && f.lineas === lineas
+        && new Set(todas.map((x) => x.texto)).size === 4 && quietas
+        && v.maestrosSemana.cierra === 'Cierra en 3 días' && f.cierra === 'Cierra en 3 días'
+        && Math.round(cede) <= 22 && control.texto === f.texto && !control.entero
+      anota('rnk-subtitulo', ok, clave, `«${f.texto}» líneas=${f.lineas}/${lineas} · entero ${todas.map((x) => x.entero).join('/')} · quietas=${quietas} ${JSON.stringify(quietas ? f.cajas : todas.map((x) => x.cajas))} · «${f.cierra}» corta=${f.cierraCorta} · lista entera ${todas.map((x) => x.listaEntera).join('/')}, ${control.listaH.toFixed(1)} → ${f.listaH.toFixed(1)} (cede ${cede.toFixed(1)}) · control de una línea: entero=${control.entero}`)
+      await ctx.close()
+    } catch (e) {
+      errores.push(`${clave} subtitulo: ${String(e.message).split('\n')[0]}`)
+    }
   }
 
   // TIE-1b 1b-iii · rnk-corona (INV-96/97): la corona sale donde el banco dice Premium y en

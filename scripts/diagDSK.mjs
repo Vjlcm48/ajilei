@@ -55,6 +55,11 @@
 //            a DPR 3 y 360×640, con el propio (`?tie=ava-comprado`) y con la inicial:
 //            ava.caja (Δ = 0), ava.dpr (nunca más chica que el hueco × DPR), ava.pendiente,
 //            ava.mesa y la consola. `AVA_CONTROL=caja|dpr`, los controles rojos. Ver `scripts/tie/ava.mjs`.
+//   anu    → ANU-1: la pausa de anuncio contra las IAS, jugada de verdad (el único modo que la
+//            ve: los demás nacen con `__arnesSinPausaIA`). La 7.ª mano con la cadencia de
+//            producción; con `?anu=cada:2`, «Omitir», el tope, la pieza, Δ = 0 de la mesa, el
+//            Premium, la guiada, la pestaña oculta, los eventos y la bandera.
+//            `ANU_CONTROL=omitir-ya|sin-guarda-premium|frase-larga`. Ver `scripts/anu/anu.mjs`.
 //   lec    → LEC-1 1-c: la vara `lec.mapa`. Los pisos de la letra que LEC-1 subió (LEC_PISOS),
 //            lo que no subió con su cifra (LEC_EXCEPCIONES) y nada bajo 9 px fuera de ellas,
 //            en 360×640, 390×844, 640×360 y la mesa en 1920×1080. Ver `scripts/lec/lec.mjs`.
@@ -387,6 +392,7 @@ import { runTienda } from './tie/tienda.mjs'
 import { PARTES_PVP, runPvp } from './pvp/pvp.mjs'
 import { runLec } from './lec/lec.mjs'
 import { runAva } from './tie/ava.mjs'
+import { runAnu } from './anu/anu.mjs'
 import { runNoc } from './noc/noc.mjs'
 import { runTut } from './tut/tut.mjs'
 import { runTutGuiada } from './tut/guiada.mjs'
@@ -15758,6 +15764,12 @@ try {
   // (`?sal=`, `?pvp=`, `?tie=ava-*`). Ver `scripts/tie/ava.mjs`.
   if (MODE === 'ava') {
     report.ava = await runAva(browser, { base: BASE })
+  }
+  // ANU-1 · `anu`: la pausa de anuncio contra las IAS, jugada de verdad: la cadencia, «Omitir»,
+  // el tope, la pieza, Δ = 0 de la mesa, las guardas y los eventos. Contra 5173 (`?anu=`, `?tie=`).
+  // Ver `scripts/anu/anu.mjs`.
+  if (MODE === 'anu') {
+    report.anu = await runAnu(browser, { base: BASE })
   }
   if (MODE === 'lec') {
     report.lec = await runLec(browser, { base: BASE })

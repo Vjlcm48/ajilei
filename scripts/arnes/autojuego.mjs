@@ -52,6 +52,7 @@ const LEER = () => {
     presente, recarga, botones, acciones, pensando, retirados, eliminando,
     vivos: presente ? 1 + paneles.length - eliminando : null,
     gameOver: !!document.querySelector('.game-over-screen'),
+    pausaAnuncio: !!document.querySelector('[data-anu="pausa"]'),
   }
 }
 
@@ -111,7 +112,7 @@ export async function jugarMano(page, juego, opc = {}) {
   for (; i < max; i++) {
     await esperar(tick); await page.mouse.move(5, 5)
     const st = await page.evaluate(LEER)
-    ultimos.push({ tag: `h${mano}t${i}`, presente: st.presente, recarga: st.recarga, botones: st.botones, acciones: st.acciones, pensando: st.pensando })
+    ultimos.push({ tag: `h${mano}t${i}`, presente: st.presente, recarga: st.recarga, botones: st.botones, acciones: st.acciones, pensando: st.pensando, pausaAnuncio: st.pausaAnuncio })
     if (ultimos.length > ULTIMOS) ultimos.shift()
     // H-10 · la recarga se contesta SIEMPRE, en todos los modos.
     if (st.recarga.tarjeta || st.recarga.burbuja) {

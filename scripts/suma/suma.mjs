@@ -19,7 +19,8 @@
 //   suma-contador  n = 6 → Rankings directo (n = 7) y cambiar de pestaña no
 //                  cuenta; RNK-2: cambiar de ventana tres veces tampoco; n = 7 → el intersticial (n = 0, día = hoy); n = 7 con
 //                  el día gastado → Rankings directo y n = 0; Premium: la
-//                  decisión con `premium` (núcleo) y la constante única de App;
+//                  decisión con `premium` (núcleo) y, en App, `esPremium` única,
+//                  sacada de `premiumDeCuenta` y entregada a `decidir`;
 //                  tras el video, n = 0 y día = hoy
 //   suma-abre      `cargando` → `antes5`; sin «Omitir»; Google Play desde el
 //                  primer fotograma, ≥ 48, `href`/`target`/`rel` exactos; el
@@ -251,14 +252,16 @@ export async function runSuma(browser, { base }) {
     await ctx.close()
   })
 
-  // ── Premium: el bundle no tiene la condición (hoy no existe); se mide la
-  //    decisión en el núcleo y que la constante de App sea única y falsa ──
+  // ── Premium: se mide la decisión en el núcleo y que, en App, `esPremium` sea única, salga
+  //    de `premiumDeCuenta` (la de la cuenta de la sesión) y llegue a `decidir` ──
+  //    ANU-1 (STOP-A, decisión 2): hasta TIE-1b 1b-iii la constante era `false`, y la vara
+  //    seguía pidiéndola. Misma exigencia (una sola, y esta), traducida a la de hoy.
   {
     const d = decidir({ n: CADA_ENTRADAS - 1, ultimoDia: null, hoy, premium: true })
     const app = readFileSync(new URL('../../src/App.jsx', import.meta.url), 'utf8')
-    const defs = [...app.matchAll(/const esPremium\s*=\s*([^\n]+)/g)].map((m) => m[1].trim())
-    const usa = /premium:\s*esPremium/.test(app)
-    anota('suma-contador', !d.mostrar && d.n === 0 && defs.length === 1 && defs[0] === 'false' && usa, 'premium',
+    const defs = [...app.matchAll(/\b(?:const|let|var)\s+esPremium\s*=\s*([^\n]+)/g)].map((m) => m[1].trim())
+    const usa = /\bdecidir\(\{[^}]*\bpremium:\s*esPremium\s*\}\)/.test(app)
+    anota('suma-contador', !d.mostrar && d.n === 0 && defs.length === 1 && defs[0] === 'premiumDeCuenta.uid === uidCompleto && premiumDeCuenta.es' && usa, 'premium',
       `núcleo=${JSON.stringify(d)} App: esPremium=${JSON.stringify(defs)} pasa a decidir=${usa}`)
   }
 

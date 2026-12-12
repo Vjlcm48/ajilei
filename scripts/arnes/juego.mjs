@@ -101,6 +101,9 @@ export function causaSinCerrar(ultimos) {
   if (!Array.isArray(ultimos) || ultimos.length === 0) return 'sin-fotogramas'
   const u = ultimos[ultimos.length - 1]
   if (u.presente === false) return 'mesa-ausente'
+  // ANU-1 · con la pausa de anuncio abierta la mano siguiente no se reparte: es la
+  // pausa, no la IA ni el humano. Solo puede darse en un modo que la pida con `pausaReal()`.
+  if (u.pausaAnuncio) return 'pausa-anuncio'
   if (ultimos.some((f) => f.recarga && (f.recarga.tarjeta || f.recarga.burbuja || f.recarga.motivo))) return 'recarga-pendiente'
   if ((u.acciones || []).length) {
     return (u.acciones || []).every((a) => SIN_PILA.includes(a)) ? 'sin-pila-sin-contestar' : 'humano-con-fila'

@@ -418,6 +418,14 @@ let guiaDelArnes = 'vista'
 /** `diagDSK tut puerta` (y solo él) ve la guía como un aparato nuevo. */
 export function guiaReal(real = true) { guiaDelArnes = real ? 'real' : 'vista' }
 
+// ANU-1 · la pausa de anuncio entre manos se abre cada 7. Los modos que juegan muchas manos
+// miden la mesa, no la pausa: el arnés la apaga en todo contexto con esta bandera, que la app
+// solo mira en desarrollo con el bypass. `diagDSK anu` pide la pausa con `pausaReal()`.
+export const SIN_PAUSA_IA = () => { window.__arnesSinPausaIA = true }
+let pausaDelArnes = 'apagada'
+/** `diagDSK anu` (y solo él) ve la pausa de anuncio de las mesas contra la IA. */
+export function pausaReal(real = true) { pausaDelArnes = real ? 'real' : 'apagada' }
+
 /**
  * Engancha el aislamiento en TODO contexto que abra este navegador. Se aplica
  * solo en `navegadorArnes()`; un navegador lanzado aparte (el WebKit de
@@ -432,6 +440,7 @@ export function aislarNavegador(browser) {
     if (escalaDelArnes === 'forzada') await forzarEscala1(ctx)
     else ctx.__escala = 'real'
     if (guiaDelArnes === 'vista') await ctx.addInitScript(GUIA_VISTA)
+    if (pausaDelArnes === 'apagada') await ctx.addInitScript(SIN_PAUSA_IA)
     return ctx
   }
   browser.__aislado = true
