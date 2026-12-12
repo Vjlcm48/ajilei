@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { SoundButton } from '../components/SoundButton'
+import { AnuncioCuadro, QuitarPublicidad } from '../components/AnuncioCuadro'
 import { t } from '../config/textos'
 import { reentrar as reentrarPantallaCompleta } from '../lib/pantallaCompletaCore'
 import { textoEnAnuncio } from '../lib/entreManosCore'
@@ -15,6 +15,8 @@ import { OMITIR_MS } from '../lib/sumaCore'
 //     «Quitar publicidad», que abre ahí mismo «Premium · Pronto», sin salir de la mesa.
 //     Centrada sobre la mesa, con velo (variante a, elegida por Victor en el STOP-L).
 // Releva a la capa mínima de la sub-tanda 3 (`CapaAnuncio`).
+// ANU-1 · el cuadro con «Omitir» y la pastilla «Quitar publicidad» son las piezas comunes
+// de `components/AnuncioCuadro.jsx` (también las usa la pausa contra las IAS): el DOM no cambia.
 
 // POST-1 · P4 · «Omitir» a los 5 s (Tienda §10.1), con el plazo del intersticial de SumaMente
 // (`OMITIR_MS`). La caja del botón está desde el principio y el botón va con `visibility:
@@ -32,23 +34,12 @@ export function AnuncioSimulado({ game, enviar }) {
   }
   return (
     <div className="pvp-capa pvp-anu" role="dialog" aria-modal="true" data-pvp="anuncio">
-      <div className="pvp-anu-pieza" aria-hidden="true">
-        <span className="pvp-anu-etiqueta">{t('pvp.anuncio.publicidad')}</span>
-      </div>
-      <SoundButton
-        className={`btn btn-pass pvp-anu-omitir${listo ? '' : ' is-espera'}`}
-        data-accion="volver-anuncio"
-        data-listo={listo ? '1' : '0'}
-        onClick={listo ? omitir : undefined}
-      >
-        {t('rnk.suma.omitir')}
-      </SoundButton>
+      <AnuncioCuadro mesa="pvp" listo={listo} onOmitir={omitir} accion="volver-anuncio" />
     </div>
   )
 }
 
 export function EsperaAnuncio({ game, premiumInicial = false }) {
-  const [premium, setPremium] = useState(premiumInicial)
   const quien = textoEnAnuncio(game.players)
   const raiz = document.querySelector('.game-table-screen')
   if (!quien || !raiz) return null
@@ -59,17 +50,7 @@ export function EsperaAnuncio({ game, premiumInicial = false }) {
         <p className="pvp-anu-frase" data-pvp="anuncio-frase">{t('pvp.anuncio.frase')}</p>
         {/* TIE-1b 1b-iii · la pastilla gana la corona (Tienda v1.5 §10.1) y sigue abriendo
             «Premium · Pronto» aquí mismo: sin puerta a la tienda desde la mesa (INV-76, D-3). */}
-        <button type="button" className="pvp-anu-quitar" data-accion="quitar-publicidad" onClick={() => setPremium(true)}>
-          <Corona className="pvp-anu-corona" />{t('pvp.anuncio.quitar')}
-        </button>
-        {premium && (
-          <div className="pvp-anu-premium" role="dialog" data-pvp="premium">
-            <p className="pvp-anu-premium-titulo">{t('pvp.anuncio.premium')}</p>
-            <SoundButton className="btn btn-pass" data-accion="cerrar-premium" onClick={() => setPremium(false)}>
-              {t('lob.eliminar.cerrar')}
-            </SoundButton>
-          </div>
-        )}
+        <QuitarPublicidad mesa="pvp" premiumInicial={premiumInicial} />
       </div>
     </div>,
     raiz,

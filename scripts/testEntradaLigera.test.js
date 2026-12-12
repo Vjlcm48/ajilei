@@ -55,6 +55,9 @@ const FUERA_DE_LA_ENTRADA = [
   'src/components/Mia.jsx', 'src/styles/mia.css', 'src/config/textos.mia.es.js',
   'src/lib/miaCore.js', 'src/lib/miaVisible.js', 'src/lib/miaApi.js',
   'src/assets/mia/mia-burbuja.webp', 'src/assets/mia/mia-cabecera.webp',
+  // ANU-1 · la pausa contra las IAS: viaja con la mesa y con la pantalla entre personas.
+  'src/components/PausaAnuncioIA.jsx', 'src/components/AnuncioCuadro.jsx', 'src/lib/anuncioIACore.js',
+  'src/lib/anuncioIAMedir.js', 'src/config/textos.anuncio.es.js', 'src/styles/anuncio.css',
 ]
 
 const MUERTO_EN_LA_BUILD = new Set(['src/dev/repartoGanador.js'])

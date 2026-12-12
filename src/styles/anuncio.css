@@ -1,0 +1,122 @@
+/* ── ANU-1 · La pausa de anuncio contra las IAS (`components/PausaAnuncioIA.jsx`) ──
+   Rector: AJILEI_ANU-1_Tanda_v1.1.md §1 (D-5 y D-9). Hoja ADITIVA: solo clases `anu-*`,
+   sin marca de importancia y sin tocar nada que exista. Los valores del cuadro, «Omitir», la
+   frase, la pastilla y «Premium · Pronto» son los sellados entre personas
+   (`pvp.css:278-368`, L-M 3 y POST-1), copiados aquí porque `pvp.css` viaja con el otro trozo.
+
+   Todo cuelga de `.anu`, que vive en portal sobre `.game-table-screen` y en `fixed`: no ocupa
+   sitio en la mesa (Δ = 0 de óvalos y barra). z 145: encima de la pastilla de la transición
+   (140) y debajo de «¿Abandonar la mesa?» (200). */
+
+.anu {
+  /* La ventana vista desde dentro. Fuera del celular `#root` va ampliado (`zoom:
+     var(--escala)`, escala.css) y las unidades de ventana se multiplican: la gemela de
+     abajo las divide. `--anu-toque`: la zona táctil de 44 en pantalla. */
+  --anu-vw: 100vw;
+  --anu-vh: 100vh;
+  --anu-toque: 44px;
+
+  position: fixed;
+  inset: 0;
+  z-index: 145;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 16px;
+  box-sizing: border-box;
+  background: rgba(0, 0, 0, 0.82);
+  color: #fff;
+}
+@supports (height: 100dvh) {
+  .anu { --anu-vh: 100dvh; }
+}
+html[data-escala] .anu {
+  --anu-vw: calc(100vw / var(--escala));
+  --anu-vh: calc(100vh / var(--escala));
+  --anu-toque: max(44px, calc(44px / var(--escala)));
+}
+
+/* El cuadro 16:9 (cuando llegue la red de anuncios, el anuncio real lo ocupa). El tercer
+   límite es nuevo: lo que cabe de alto con «Omitir», la frase y la pastilla debajo (el
+   teléfono acostado). 178 = 32 de relleno, 36 de huecos, 33 de «Omitir» y 77 del pie. */
+.anu .anu-pieza {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: min(560px, calc(var(--anu-vw) * 0.92), calc((var(--anu-vh) - 178px) * 16 / 9));
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #2c3a33 0%, #1a2420 55%, #26302b 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.anu .anu-etiqueta {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.78);
+  background: rgba(0, 0, 0, 0.45);
+}
+
+/* «Omitir»: su caja está desde el principio y el botón no se ve hasta los 5 s (O1). La zona
+   táctil es un pseudo transparente centrado que no mueve la caja; oculto el botón, hereda
+   `visibility: hidden` y no recibe toques. */
+.anu .btn.anu-omitir { position: relative; min-width: 120px; flex: none; }
+.anu .btn.anu-omitir.is-espera { visibility: hidden; }
+.anu .btn.anu-omitir::after,
+.anu .anu-premium .btn::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - var(--anu-toque) / 2);
+  height: var(--anu-toque);
+  left: 0;
+  right: 0;
+}
+
+/* Debajo: la frase y la pastilla. «Premium · Pronto» se abre encima de este bloque, en el
+   sitio: el cuadro y «Omitir» siguen a la vista y vivos. */
+.anu .anu-pie {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: min(560px, calc(var(--anu-vw) - 32px));
+  text-align: center;
+}
+.anu .anu-frase { margin: 0 0 6px; font-size: 13px; line-height: 1.4; color: var(--text-secondary); }
+.anu .anu-quitar {
+  font: inherit;
+  line-height: 1;
+  min-height: 40px;
+  min-width: 40px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--gold-brand, #e8c15c);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  /* Sin el destello azul del navegador: caería sobre «Premium · Pronto», que se abre encima. */
+  -webkit-tap-highlight-color: transparent;
+}
+.anu .corona.anu-corona { margin-right: 0.35em; }
+.anu .anu-premium {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  border-radius: 10px;
+  background: rgb(22, 30, 26);
+  border: 1px solid rgba(232, 193, 92, 0.6);
+}
+.anu .anu-premium .btn { position: relative; }
+.anu .anu-premium-titulo { margin: 0; font-size: 18px; font-weight: 700; color: var(--gold-brand, #e8c15c); }

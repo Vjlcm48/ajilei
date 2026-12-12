@@ -24,6 +24,7 @@ import { useVoz2Recorte } from '../hooks/useVoz2Recorte'
 import { Voz2Capa } from './Voz2Capa'
 import { siembraCEL } from '../dev/siembraCEL'
 import { siembraMesaAPU } from '../dev/siembraAPU'
+import { cadenciaPausaDev, pausaApagadaDev } from '../dev/pausaAnuncioDev'
 import {
   ASIENTO_HUMANO, filaAcciones, multiplicadoresDe, marcadoAllIn, ritmoDe,
   mesaClavada, pideRecarga, RECARGA,
@@ -57,6 +58,9 @@ import BalanceDisplay from './BalanceDisplay'
 import ChipToken from './ChipToken'
 import BurbujaRecarga from './BurbujaRecarga'
 import TransicionMano from './TransicionMano'
+import PausaAnuncioIA from './PausaAnuncioIA'
+import { CADA_MANOS_IA, llevaPausaIA, vivosTrasAnte } from '../lib/anuncioIACore'
+import { medirAnuncioIA } from '../lib/anuncioIAMedir'
 import { esperaSiguienteMano, recogerEnPvP } from '../lib/transicionCore'
 import { anclarReposicion, calendarioReposicion, planReposicionPvP, vueloDescarte } from '../lib/reposicionCore'
 import { Wordmark } from './Wordmark'
@@ -360,7 +364,7 @@ export { default as MuestraCartas } from '../guia/MuestraCartas'
 // mano (`armar`), la decisión de los rivales (`decidir`) y su capa (`Control`). Con él
 // la mesa no tiene reloj de turno, ni recarga, ni puntos, ni «Siguiente mano» tras la
 // última. Como `partida`, cada guarda lo dice en su sitio y, sin él, no cambia nada.
-export default function GameTable({ stake, numPlayers = 2, nivel, entrada = null, onLeave, cuenta, saldo = 0, control = null, apiRanking = null, contraIAS = false, apiConsulta = null, onSaldo = null, tapetes = null, reversos = null, partida = null, guion = null }) {
+export default function GameTable({ stake, numPlayers = 2, nivel, entrada = null, onLeave, cuenta, saldo = 0, control = null, apiRanking = null, contraIAS = false, apiConsulta = null, onSaldo = null, tapetes = null, reversos = null, partida = null, guion = null, premium = false }) {
   // NIV-UI · PASAJERO `nivelIA` (rector §2.2, vía C). Se cuelga aquí, en la
   // creación del estado, que es el único punto donde se escribe: nace con la
   // mesa y muere con este componente, así que D-7 —nivel congelado durante toda
@@ -427,6 +431,8 @@ export default function GameTable({ stake, numPlayers = 2, nivel, entrada = null
   // MES-PvP 3 · contra personas se baraja mientras el servidor espera el barajado.
   const isShuffling = partida ? partida.game.barajando : barajaLocal
   const [isClearing,   setIsClearing]   = useState(false)
+  // ANU-1 · la pausa de anuncio contra las IAS, abierta o no (`abrePausaIA`).
+  const [pausaIA,      setPausaIA]      = useState(false)
   const [deal3FaceUp,  setDeal3FaceUp]  = useState(new Set())
   const [potAnim,      setPotAnim]      = useState(null)   // Tanda C4.3: pulso + "+N" del pozo
   // ── C4.5: coreografía del encogimiento ────────────────────────────────────
@@ -490,6 +496,10 @@ export default function GameTable({ stake, numPlayers = 2, nivel, entrada = null
   const revealTimersRef = useRef([])
   const chipTimerRef = useRef(null)   // H4: autocierre del toggle de saldo
   const gameRef = useRef(game)
+  // ANU-1 · el Premium de ahora (INV-97: solo `true` lo es) y la pausa abierta,
+  // { mano, reto, empieza }.
+  const premiumRef = useRef(premium === true)
+  const pausaIARef = useRef(null)
   const prevPotRef = useRef(game.pot)
   // FRZ-1 §2.4 · los dos únicos relojes del arranque de mano que ESTA tanda
   // saca de la cola de "sin handle": la guarda de mano nueva los necesita
@@ -843,6 +853,7 @@ export default function GameTable({ stake, numPlayers = 2, nivel, entrada = null
   const inReset = isClearing || isShuffling || !!ceremony
 
   useEffect(() => { gameRef.current = game })
+  useEffect(() => { premiumRef.current = premium === true })
 
   // ── betAmount reset ───────────────────────────────────────────────────────
   // eslint-disable-next-line react-hooks/set-state-in-effect -- MOT-1 reescribe este flujo
@@ -2053,6 +2064,38 @@ export default function GameTable({ stake, numPlayers = 2, nivel, entrada = null
   // ── Card visibility during deal ───────────────────────────────────────────
   const visFor = isDealPhase ? dealVisibility(dealSeq, dealStep, dealOffset) : () => 5
 
+  // ── ANU-1 · La pausa de anuncio contra las IAS ────────────────────────────
+  // Rector: AJILEI_ANU-1_Tanda_v1.1.md §1. Después de «Siguiente mano» y de la recogida, y
+  // antes de `beginHand` (D-3). La decide el núcleo puro con la mesa y el Premium de ESTE
+  // momento (D-10), sin llamar a `startHand`: no consume azar (D-4, INV-82). Mientras está,
+  // `isClearing` sigue puesto: la mesa queda recogida y «Siguiente mano» no vuelve, con su
+  // caja reservada (O1). `empieza` es la mano nueva: si toca pausa, la guarda para cuando se
+  // cierre y devuelve `true`; si no, no la llama y devuelve `false`.
+  function abrePausaIA(empieza) {
+    const g = gameRef.current
+    const toca = !pausaApagadaDev() && llevaPausaIA({
+      mano: g.handCount, premium: premiumRef.current, guiada: !!guion,
+      contraPersonas: !!partida || !contraIAS, sigueLaMesa: vivosTrasAnte(g) > 1,
+    }, cadenciaPausaDev() ?? CADA_MANOS_IA)
+    if (!toca) return false
+    pausaIARef.current = { mano: g.handCount, reto: nivel, empieza }
+    setPausaIA(true)
+    medirAnuncioIA('anuncio_ia_inicio', { mano: g.handCount, reto: nivel })
+    return true
+  }
+
+  // Una pausa se cierra UNA vez («Omitir» o el tope): un evento y una mano nueva. A oscuras,
+  // la mano se difiere entera, como el resto de los arranques (FRZ-1).
+  function cierraPausaIA(como, ms) {
+    const pausa = pausaIARef.current
+    if (!pausa) return
+    pausaIARef.current = null
+    medirAnuncioIA(`anuncio_ia_${como}`, { mano: pausa.mano, reto: pausa.reto, ms })
+    const sigue = () => { setPausaIA(false); pausa.empieza() }
+    if (congeladoRef.current) { diferir(sigue); return }
+    sigue()
+  }
+
   // ── New-hand dispatcher (cobro de ante → barajar → repartir) ──────────────
   // C4.4: si la mesa terminó (GAME_OVER) no barajamos, vamos al fin de mesa.
   // C4.4.1: el ante se cobra ANTES de barajar — committeamos startHand de
@@ -2962,10 +3005,13 @@ export default function GameTable({ stake, numPlayers = 2, nivel, entrada = null
                     setGame(prev => ({ ...prev, message: '', winner: null }))
                     clearTimeout(siguienteManoTimerRef.current)
                     siguienteManoTimerRef.current = setTimeout(() => {
-                      const sigue = () => {
+                      const empieza = () => {
                         setIsClearing(false)
                         beginHand()
                       }
+                      // ANU-1 · la pausa contra las IAS va aquí, entre la recogida y la
+                      // mano nueva (D-3); si no toca, la mano empieza como siempre.
+                      const sigue = () => { if (!abrePausaIA(empieza)) empieza() }
                       if (congeladoRef.current) { diferir(sigue); return }
                       sigue()
                     }, esperaSiguienteMano())  // L-M 3 · §2 · la recogida (300 ms hasta hoy)
@@ -3171,6 +3217,8 @@ export default function GameTable({ stake, numPlayers = 2, nivel, entrada = null
       <TransicionMano game={game} recoger={!partida && isPayoutPhase && isClearing} recogerA={partida ? recogerEnPvP(game.vencimiento, partida.desfase ?? 0) : null} texto={guion?.pastilla} />
       <CelebracionMesa activa={celebracion.activa} />
       <AjileiOverlay activa={celebracion.activa} />
+      {/* ANU-1 · la pausa de anuncio contra las IAS: en portal y `fixed`, fuera del flujo. */}
+      {pausaIA && <PausaAnuncioIA congelado={congelado} alCerrar={cierraPausaIA} />}
       {/* TUT-1 T2 · la capa de la partida guiada: el paso vigente y «Salir». Lee la mesa;
           no la toca (lo que hace un paso lo hace el toque del jugador). */}
       {guion && (

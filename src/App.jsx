@@ -1178,6 +1178,9 @@ function App() {
         // CFG-1 1e · esta mesa es contra las IAS (INV-70). `?cfg=mesa-humanos`
         // (sólo con el bypass) la monta como lo hará MES-PvP, para el arnés.
         contraIAS={!mesaContraHumanosDev()}
+        // ANU-1 · D-10 · el Premium no tiene la pausa de anuncio; mientras no se sabe, o si
+        // la lectura falla, no lo es (INV-97).
+        premium={esPremium}
         onLeave={levantarse}
       />
     )
