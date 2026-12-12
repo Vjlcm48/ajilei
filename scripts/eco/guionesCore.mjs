@@ -50,6 +50,9 @@ export const GUIONES_VIGENTES = Object.freeze([
   // semana_fortunas sobre una tabla temporal). Los datos fabricados con cuentas siguen en
   // rnk2_datos y tie1b_datos, traducidos a la regla nueva.
   Object.freeze({ archivo: 'post1_verificacion.sql', filas: 5, migracion: '20261210230000_post1_semana.sql' }),
+  // ANU-1: el de Victor (no escribe nada: prueba el cuerpo desplegado de registrar_evento sobre
+  // tablas temporales, molde de POST-1).
+  Object.freeze({ archivo: 'anu1_verificacion.sql', filas: 7, migracion: '20261211180000_anu1_eventos.sql' }),
 ])
 
 /**

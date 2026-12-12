@@ -3,7 +3,8 @@
 -- Definiciones: `medicion_invalida` debe ser 0; una fila es un defecto del árbitro (estado DEFECTO)
 --   y salen las últimas 5. Por cada `tipo`, filas en 7 días y su última fila: MIRAR = nada en 7 días,
 --   para ver si algo dejó de escribir (sin partidas PvP, los anuncio_* callan con razón; los seis
---   mia_* de ASI-1 callan si nadie abre a Mia, y mia_tope si nadie llega a un tope). Sin purga
+--   mia_* de ASI-1 callan si nadie abre a Mia, y mia_tope si nadie llega a un tope; los tres
+--   anuncio_ia_* de ANU-1, si nadie juega siete manos seguidas contra las IAS). Sin purga
 --   hasta junio de 2027: la base avisa al pasar de 300 MB. valor va en filas o en bytes.
 -- Lee: public.eventos, public.sesiones, tamaños de tablas y base
 -- Ventana: 7 días para las filas; toda la historia para `medicion_invalida` y la última fila.
@@ -13,7 +14,8 @@ with tipos as (
     from (values ('ingreso'), ('anuncio_inicio'), ('anuncio_omitido'),
                  ('anuncio_vuelto'), ('pvp_reconexion'),
                  ('mia_abrir'), ('mia_idea'), ('mia_mensaje'), ('mia_ocultar'),
-                 ('mia_mostrar'), ('mia_tope')) as t(tipo)
+                 ('mia_mostrar'), ('mia_tope'),
+                 ('anuncio_ia_inicio'), ('anuncio_ia_omitido'), ('anuncio_ia_vuelto')) as t(tipo)
   union
   select distinct e.tipo from public.eventos e where e.tipo <> 'medicion_invalida'
 ),

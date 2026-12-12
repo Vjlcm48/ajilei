@@ -18,6 +18,7 @@ Las abre Victor en el SQL Editor de Supabase. Son texto de solo lectura: no crea
 | MED · 12 · Origen y país de las cuentas nuevas | `med_12_origen_pais.sql` | Por semana: origen, país por zona (con la zona) y país elegido |
 | MED · 13 · Vigilancia de la medición | `med_13_vigilancia.sql` | `medicion_invalida`, filas por tipo, última fila y tamaños |
 | MED · 14 · Generador: nuevos por cada 100 activos | `med_14_generador.sql` | Por mes: cuentas nuevas, activos y nuevos por cada 100 activos |
+| MED · 15 · La pausa de anuncio contra las IAS | `med_15_pausa_ias.sql` | Por semana, reto y mano: pausas, omisiones y su segundo, vistas enteras y sin cierre |
 
 ## La Noche (NOC-1)
 
@@ -44,6 +45,7 @@ Un avatar animado se produce una vez, bajo pedido y en 72 h, y queda para todos 
 - **Sesión:** `ultimo_latido − inicio`. Las de menos de 30 s no entran en las cifras; media y mediana, las dos.
 - **Reconexión:** las dos vías cuentan y van separadas por `via`. El bloqueo de pantalla con la mesa abierta es una reconexión por `canal`.
 - **Pausa de anuncio:** cada asiento sale por una de cuatro puertas: omitió, lo devolvió el tope, lo devolvió la mesa, o no volvió (un `anuncio_inicio` sin cierre).
+- **Pausa contra las IAS** (ANU-1): cada `anuncio_ia_inicio` sale por una de tres: omitió, la vio entera (venció el tope de 30 s) o quedó sin cierre (cerró o recargó la página). Los segundos cuentan solo con la página a la vista.
 - **Código verificado:** `auth.users.email_confirmed_at`. `created_at` es cuándo se pidió el código.
 - **País:** el elegido (`profiles.pais`) y el derivado de la zona horaria. Un `origen` nulo es «previo».
 - **Purga:** ninguna hasta junio de 2027. La 13 avisa si la base pasa de 300 MB.

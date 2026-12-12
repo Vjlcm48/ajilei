@@ -27,6 +27,8 @@ export const CONSULTAS_MED = Object.freeze([
   consulta('12', 'origen_pais', 'Origen y país de las cuentas nuevas'),
   consulta('13', 'vigilancia', 'Vigilancia de la medición'),
   consulta('14', 'generador', 'Generador: nuevos por cada 100 activos'),
+  // ANU-1 · los tres `anuncio_ia_*` del cliente (D-11). La 11 sigue siendo la de personas.
+  consulta('15', 'pausa_ias', 'La pausa de anuncio contra las IAS'),
 ])
 
 // NOC-1 · T1 §D · las consultas de la Noche. Misma carpeta, misma cabecera y la misma
@@ -110,6 +112,7 @@ const distinto = (nombre, real, esperado) => (real === esperado ? [] : [`${nombr
 
 const evento = (tipo, datos) => `(null, '${tipo}', '${JSON.stringify(datos)}'::jsonb)`
 const anuncio = (tipo, asiento, extra = {}) => evento(tipo, { sala: SALA_11, mano: 7, asiento, ...extra })
+const pausaIA = (tipo, extra = {}) => evento(tipo, { mano: 7, reto: 'basico', ...extra })
 
 /**
  * Las dos consultas con más lógica se prueban con filas fabricadas, que se
@@ -158,6 +161,42 @@ export const PRUEBAS_CON_DATOS = Object.freeze([
         ...distinto('medicion_invalida · estado', total.estado, 'DEFECTO'),
         ...distinto('filas de detalle', detalle.length, 1),
         ...distinto('el detalle lleva la sala', String(detalle[0]?.detalle ?? '').includes(SALA_13), true),
+      ]
+    },
+  }),
+  // ANU-1 · cinco pausas de Básico tras la mano 7 (dos omisiones a 5 y 9 s, dos enteras y
+  // una sin cierre) y una de Avanzado tras la 14, sin cierre. Las de personas
+  // (`anuncio_omitido`, mano 7) no se cuelan.
+  Object.freeze({
+    archivo: 'med_15_pausa_ias.sql',
+    siembra: `insert into public.eventos (jugador_id, tipo, datos) values
+      ${[
+    ...Array.from({ length: 5 }, () => pausaIA('anuncio_ia_inicio')),
+    pausaIA('anuncio_ia_omitido', { ms: 5000 }),
+    pausaIA('anuncio_ia_omitido', { ms: 9000 }),
+    pausaIA('anuncio_ia_vuelto', { ms: 30000 }),
+    pausaIA('anuncio_ia_vuelto', { ms: 30000 }),
+    pausaIA('anuncio_ia_inicio', { mano: 14, reto: 'avanzado' }),
+    anuncio('anuncio_omitido', 0, { ms: 4000 }),
+  ].join(',\n      ')}`,
+    comprobar(filas) {
+      if (filas.length !== 2) return [`devolvió ${filas.length} filas y se esperaba 2 (básico · 7 y avanzado · 14)`]
+      const [b, a] = filas
+      return [
+        ...distinto('básico · reto', b.reto, 'basico'),
+        ...distinto('básico · mano', num(b.mano), 7),
+        ...distinto('básico · pausas', num(b.pausas), 5),
+        ...distinto('básico · omitieron', num(b.omitieron), 2),
+        ...distinto('básico · pct_omitieron', num(b.pct_omitieron), 40),
+        ...distinto('básico · segundo_mediana', num(b.segundo_mediana), 7),
+        ...distinto('básico · segundo_p90', num(b.segundo_p90), 8.6),
+        ...distinto('básico · completas', num(b.completas), 2),
+        ...distinto('básico · sin_cierre', num(b.sin_cierre), 1),
+        ...distinto('básico · pct_sin_cierre', num(b.pct_sin_cierre), 20),
+        ...distinto('avanzado · mano', num(a.mano), 14),
+        ...distinto('avanzado · pausas', num(a.pausas), 1),
+        ...distinto('avanzado · segundo_mediana (sin omisiones)', num(a.segundo_mediana), null),
+        ...distinto('avanzado · pct_sin_cierre', num(a.pct_sin_cierre), 100),
       ]
     },
   }),

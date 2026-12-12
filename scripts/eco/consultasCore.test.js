@@ -15,8 +15,9 @@ const sqlDe = (archivo) => readFileSync(join(CARPETA, archivo), 'utf8')
 const enCarpeta = readdirSync(CARPETA).filter((f) => f.endsWith('.sql'))
 
 describe('MED-1a T3 · la lista de consultas es el contrato', () => {
-  it('son catorce, numeradas de 01 a 14, y están todas en la carpeta', () => {
-    expect(CONSULTAS_MED.map((c) => c.nn)).toEqual(Array.from({ length: 14 }, (_, i) => String(i + 1).padStart(2, '0')))
+  // ANU-1 (D-11) · eran catorce; la 15 es la pausa contra las IAS.
+  it('son quince, numeradas de 01 a 15, y están todas en la carpeta', () => {
+    expect(CONSULTAS_MED.map((c) => c.nn)).toEqual(Array.from({ length: 15 }, (_, i) => String(i + 1).padStart(2, '0')))
     const c = clasificarConsultas(enCarpeta)
     expect(c.sinDeclarar).toEqual([])
     expect(c.faltan).toEqual([])
@@ -104,8 +105,8 @@ describe('MED-1a T3 · fallosDeColumnas', () => {
 describe('MED-1a T3 · las pruebas con filas fabricadas', () => {
   const de = (archivo) => PRUEBAS_CON_DATOS.find((p) => p.archivo === archivo)
 
-  it('son la 11, la 13, la auditoría de la Noche y los pedidos de TIE-1b, y cada una apunta a una consulta declarada', () => {
-    expect(PRUEBAS_CON_DATOS.map((p) => p.archivo)).toEqual(['med_11_pausa_anuncio.sql', 'med_13_vigilancia.sql', 'noc_01_auditoria.sql', 'tie_01_pedidos.sql'])
+  it('son la 11, la 13, la 15, la auditoría de la Noche y los pedidos de TIE-1b, y cada una apunta a una consulta declarada', () => {
+    expect(PRUEBAS_CON_DATOS.map((p) => p.archivo)).toEqual(['med_11_pausa_anuncio.sql', 'med_13_vigilancia.sql', 'med_15_pausa_ias.sql', 'noc_01_auditoria.sql', 'tie_01_pedidos.sql'])
     for (const p of PRUEBAS_CON_DATOS) expect(CONSULTAS.some((c) => c.archivo === p.archivo)).toBe(true)
   })
 
@@ -134,6 +135,18 @@ describe('MED-1a T3 · las pruebas con filas fabricadas', () => {
     expect(de('med_11_pausa_anuncio.sql').comprobar([bien11])).toEqual([])
     const mal = de('med_11_pausa_anuncio.sql').comprobar([{ ...bien11, no_volvieron: '0' }])
     expect(mal.join(' ')).toContain('no_volvieron')
+  })
+
+  it('ANU-1 · la 15 acepta lo esperado y señala una pausa sin cierre mal contada', () => {
+    const p = de('med_15_pausa_ias.sql')
+    const basico = {
+      reto: 'basico', mano: 7, pausas: '5', omitieron: '2', pct_omitieron: '40.0', segundo_mediana: '7.0', segundo_p90: '8.6',
+      completas: '2', pct_completas: '40.0', sin_cierre: '1', pct_sin_cierre: '20.0',
+    }
+    const avanzado = { reto: 'avanzado', mano: 14, pausas: '1', segundo_mediana: null, pct_sin_cierre: '100.0' }
+    expect(p.comprobar([basico, avanzado])).toEqual([])
+    expect(p.comprobar([{ ...basico, sin_cierre: '0' }, avanzado]).join(' ')).toContain('sin_cierre')
+    expect(p.comprobar([basico])).toHaveLength(1)
   })
 
   it('la 13 exige la fila DEFECTO y su detalle', () => {

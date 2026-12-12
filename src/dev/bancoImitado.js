@@ -42,6 +42,16 @@
 
 export const MARCA_BANCO_IMITADO = 'ajilei:banco-imitado'
 
+// ANU-1 · la lista blanca de `registrar_evento` con las claves EXACTAS de cada tipo, en orden
+// alfabético (`null`: las que traiga), y los retos que admite. Espejo en
+// `src/lib/anuncioIAMedir.test.js`.
+export const EVENTOS_CLIENTE_SQL = /* @__PURE__ */ Object.freeze({
+  pvp_reconexion: null,
+  mia_abrir: ['pantalla'], mia_idea: ['clave'], mia_ocultar: ['via'], mia_mostrar: ['via'],
+  anuncio_ia_inicio: ['mano', 'reto'], anuncio_ia_omitido: ['mano', 'ms', 'reto'], anuncio_ia_vuelto: ['mano', 'ms', 'reto'],
+})
+export const RETOS_EVENTO_SQL = /* @__PURE__ */ Object.freeze(['basico', 'avanzado', 'pro'])
+
 // ── Las constantes, copiadas del SQL (migración §1), NO del cliente ─────────
 // A propósito: si alguien mueve una cifra del cliente y no la del servidor, la
 // prueba de espejo (`bancoImitado.test.js`) compara las tres —SQL, este modelo
@@ -301,6 +311,8 @@ export function crearBanco({
     premioGuiada: null,        // { monto, tramo }
     manosPvp: 0,               // `partida_asientos.manos` de la cuenta (el banco no tiene salas)
     invitacion: false,         // `guiada_premio_invitacion`: hoy siempre no (GEN-1)
+    // ANU-1 · lo que `registrar_evento` aceptó de la cuenta: { tipo, datos, en }
+    eventos: [],
   }
 
   // ── El libro (1a): una línea por cambio, clave única ─────────────────────
@@ -1163,8 +1175,31 @@ export function crearBanco({
     return [{ activa: f.activa === true, desde: t(f.desde), hasta: t(f.hasta), proxima_desde: t(f.proxima_desde), ahora: t(f.ahora) }]
   }
 
+  // ── ANU-1 · `registrar_evento` (med1a, asi1_mia_eventos y anu1_eventos) ────
+  // La misma lista blanca y la misma validación del valor, en el mismo orden: lo que no
+  // cumple devuelve `false` y no escribe. El tope de 2 KB se mide aquí sobre el JSON (el
+  // SQL, con `pg_column_size`): en los tipos de hoy no hay diferencia que medir.
+  const esIdCorto = (v) => typeof v === 'string' && /^[a-z0-9._-]{1,40}$/.test(v)
+  const enteroEntre = (v, min, max) => Number.isInteger(v) && v >= min && v <= max
+  function registrarEvento({ p_tipo, p_datos }) {
+    const datos = p_datos ?? {}
+    if (!Object.hasOwn(EVENTOS_CLIENTE_SQL, p_tipo)) return false
+    if (typeof datos !== 'object' || Array.isArray(datos) || JSON.stringify(datos).length > 2048) return false
+    const claves = EVENTOS_CLIENTE_SQL[p_tipo]
+    if (claves && Object.keys(datos).sort().join() !== claves.join()) return false
+    if (p_tipo.startsWith('mia_') && !esIdCorto(datos[claves[0]])) return false
+    if (p_tipo.startsWith('anuncio_ia_')) {
+      if (!enteroEntre(datos.mano, 1, 999) || !RETOS_EVENTO_SQL.includes(datos.reto)) return false
+      if (claves.includes('ms') && !enteroEntre(datos.ms, 0, 30000)) return false
+    }
+    if (b.eventos.filter((e) => e.en > ahora() - 60_000).length >= 30) return false
+    b.eventos.push({ tipo: p_tipo, datos: { ...datos }, en: ahora() })
+    return true
+  }
+
   const RPC = {
     mi_billetera: () => b.saldo,
+    registrar_evento: registrarEvento,
     marcar_ingreso: marcarIngreso,
     mi_video: miVideo,
     pedir_boleto: pedirBoleto,
@@ -1258,6 +1293,8 @@ export function crearBanco({
     get consultas() { return b.consultas ? { ...b.consultas } : null },
     // ── TIE-1 1a · la tienda ───────────────────────────────────────────────
     get inventario() { return b.inventario.map((f) => ({ ...f })) },
+    // ANU-1 · las filas de `eventos` que escribió el cliente
+    get eventos() { return b.eventos.map((e) => ({ ...e, datos: { ...e.datos } })) },
     /** Lo que el dueño de la tabla inserta a mano (y los mandos `?tie=`): las
      *  filas `{ tipo, articulo, tono, en_uso }`, sin cobrar. */
     sembrarInventario(filas) {
