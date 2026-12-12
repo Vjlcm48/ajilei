@@ -11,6 +11,7 @@ import {
 } from './textos.js'
 import { TEXTOS_ES } from './textos.es.js'
 import { TEXTOS_PVP_ES } from './textos.pvp.es.js'
+import { TEXTOS_ANUNCIO_ES } from './textos.anuncio.es.js'
 import { TEXTOS_TUT_ES } from './textos.tut.es.js'
 import { TEXTOS_TIE_ES, TEXTOS_CORONA_ES } from './textos.tie.es.js'
 import { clavesRecibo } from '../hooks/tiendaCore.js'
@@ -463,6 +464,17 @@ describe('MES-PvP 3 · los textos que viajan con la partida (INV-84)', () => {
 
   it('el sorteo ya no vive en el diccionario: sus textos son los de `TEXTOS_SORTEO` (L-M tanda 2)', () => {
     expect(Object.keys(TEXTOS_PVP_ES).filter((c) => c.startsWith('pvp.sorteo.'))).toEqual([])
+  })
+
+  it('ANU-1 (D-8) · los cuatro del anuncio son de las dos mesas: mismos nombres, mismo texto y fuera de la entrada', () => {
+    expect(TEXTOS_ANUNCIO_ES).toEqual({
+      'pvp.anuncio.publicidad': 'Publicidad',
+      'pvp.anuncio.frase': 'La publicidad ayuda a mantener el juego, gracias por tu comprensión',
+      'pvp.anuncio.quitar': 'Quitar publicidad',
+      'pvp.anuncio.premium': 'Premium · Pronto',
+    })
+    expect(TEXTOS_PVP_ES).toMatchObject(TEXTOS_ANUNCIO_ES)
+    for (const clave of Object.keys(TEXTOS_ANUNCIO_ES)) expect(TEXTOS_ES[clave], clave).toBeUndefined()
   })
 })
 

@@ -3,6 +3,8 @@
 // suma al diccionario al cargarse (`textos.sumarTextos`). Mismas reglas que `textos.es.js`:
 // prefijo `pvp.`, claves en minúscula, ninguna vacía y ningún texto repetido con el otro
 // diccionario (`textos.test.js`).
+import { TEXTOS_ANUNCIO_ES } from './textos.anuncio.es.js'
+
 export const TEXTOS_PVP_ES = {
   // ── MES-PvP 2 · El rótulo de cada asiento (`lib/vistaAMesa.estadoDeAsiento`) ──
   'pvp.asiento.abandono':   'Abandonó',
@@ -57,10 +59,10 @@ export const TEXTOS_PVP_ES = {
   'pvp.asiento.entra':           'Entras en la próxima mano',
   // La mesa de 2 mientras el rival decide: en la caja de las acciones (propuesta de la lámina).
   'pvp.recarga.espera':          'Esperando a {nombre}…',
-  'pvp.anuncio.publicidad':      'Publicidad',
-  'pvp.anuncio.frase':           'La publicidad ayuda a mantener el juego, gracias por tu comprensión',
-  'pvp.anuncio.quitar':          'Quitar publicidad',
-  'pvp.anuncio.premium':         'Premium · Pronto',
+  // ANU-1 (D-8) · las cuatro que comparte con la pausa contra las IAS viven en
+  // `textos.anuncio.es.js`; aquí se reexpanden con los mismos nombres:
+  // `pvp.anuncio.publicidad`, `.frase`, `.quitar` y `.premium`.
+  ...TEXTOS_ANUNCIO_ES,
   'pvp.anuncio.uno':             '{nombre} sigue en el anuncio',
   'pvp.anuncio.varios':          '{n} jugadores siguen en el anuncio',
   // TIE-1b 1b-iii · la pausa vista por el Premium (texto a, STOP-L), con el reloj real.
