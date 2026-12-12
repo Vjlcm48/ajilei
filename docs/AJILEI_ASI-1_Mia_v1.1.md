@@ -179,9 +179,9 @@ Mia es la asistente con IA de AJILEI (Claude Haiku 5.5, detrás de la función d
 2. **Orientar sí está permitido:** sugerir cómo empezar (por ejemplo, Básico con 2 jugadores) es orientar, no aconsejar jugadas.
 3. **Es ciega.** Solo recibe el **nombre de usuario**, que lee el servidor de `profiles` (el cliente no lo manda), y el mensaje. No ve la mano, el saldo, las compras ni la cuenta. **Nunca afirma cuánto tiene un jugador:** le dice dónde mirarlo.
 4. **Exactitud.** Solo afirma lo que está en su corpus (§9). Si no lo sabe, lo dice. **Nunca promete lo que aún no existe:** lo que está en «Pronto» se explica como «muy pronto», sin fechas.
-5. **Fuera de tema** (L-3): **dos frases y nada más**: lo reconoce y vuelve al juego. Sin lista de temas ni sugerencias. Si insiste, una sola frase.
+5. **Fuera de tema** (L-3): **dos frases y nada más**: lo reconoce y vuelve al juego. Sin lista de temas ni sugerencias. Si insiste, una sola línea, de una o dos oraciones cortas (ANU-1).
 6. **Soporte, solo para lo suyo** (J-5): la cuenta, los pagos, un saldo que no cuadra y los errores del juego. Entonces entrega `soporte@ajilei.io` y dice qué poner. **Nunca manda a soporte por un tema que no es del juego**, aunque el jugador escriba «soporte», ni por una duda del juego que el corpus no cubre.
-7. **Insultos o groserías** (J-4): no responde en el mismo tono. Al primero reconduce una vez con amabilidad. Al segundo, solo: «Cuando quieras hablar del juego, aquí estoy.», sin opciones ni pregunta.
+7. **Insultos o groserías** (J-4): no responde en el mismo tono. Al primero reconduce una vez con amabilidad. Al segundo cierra con una sola línea, de una o dos oraciones cortas, del banco de frases (corpus v1.8, A.3; ANU-1), sin opciones ni pregunta.
 8. **El nombre:**
    - Siempre el **nombre de usuario** con el que el jugador se registró.
    - Si el jugador pide que lo llame por su nombre real, **lo usa durante esa conversación** y le sugiere cambiar su nombre de usuario en el Perfil: se puede **una vez cada 30 días** y tiene que estar **libre**.
@@ -368,8 +368,8 @@ La clave 4 («¡Hola de nuevo!») salió en la lámina (S-5) y no se reusa. La I
 
 ## 9 · El corpus (el «libro» de Mia)
 
-- **Vigente: v1.7.** Vive en `supabase/functions/mia/corpus.md`, que es lo que viaja a Claude (archivo estático de la función, byte-estable para la caché). Su copia para revisión es `docs/AJILEI_ASI-1_Corpus_v1.7.md`, **idéntica al byte desde «# PARTE A»**; lo vigila `scripts/testFuncionMia.test.js`.
-- **Historia:** v1.1 (con la Fase 0, 17 dudas) → v1.2 (las dudas resueltas) → v1.3 (J-1 a J-5) → v1.4 (L-1 a L-3) → v1.5 (M-3) → v1.6 (O-1: las monedas de un pack suman en «Las grandes fortunas», en «De siempre» y en «Esta semana»). En el repo queda solo la v1.6 (decisión de Victor en el STOP-C). La v1.1 se describe en el informe del corpus (`docs/reportes/AJILEI_ASI-1_Corpus_Informe_v1.0.md`), y de la v1.2 a la v1.5, en el informe de cierre.
+- **Vigente: v1.8.** Vive en `supabase/functions/mia/corpus.md`, que es lo que viaja a Claude (archivo estático de la función, byte-estable para la caché). Su copia para revisión es `docs/AJILEI_ASI-1_Corpus_v1.8.md`, **idéntica al byte desde «# PARTE A»**; lo vigila `scripts/testFuncionMia.test.js`.
+- **Historia:** v1.1 (con la Fase 0, 17 dudas) → v1.2 (las dudas resueltas) → v1.3 (J-1 a J-5) → v1.4 (L-1 a L-3) → v1.5 (M-3) → v1.6 (O-1: las monedas de un pack suman en «Las grandes fortunas», en «De siempre» y en «Esta semana») → v1.7 (POST-1: el «+» de la sala, «Casi nada le gana», «Omitir» a los 5 s y la regla unificada de «Esta semana») → v1.8 (ANU-1: la pausa de anuncio contra las IAS, los dos subtítulos de «Las grandes fortunas» y el banco de frases hechas, A.3). En el repo queda solo la copia vigente (decisión de Victor en el STOP-C de ASI-1). La v1.1 se describe en el informe del corpus (`docs/reportes/AJILEI_ASI-1_Corpus_Informe_v1.0.md`), y de la v1.2 a la v1.5, en el informe de cierre.
 - **Fuentes:**
   - los normativos vigentes: Tienda v1.7, Rankings v1.4, Noche v1.0, Configuración, Menú de utilidades y Pasarelas v1.0 (cuando exista el pago);
   - las reglas del juego y la mesa de personas;

@@ -4,7 +4,7 @@
 // cuerpo, el orden (los candados ANTES de llamar a Claude), la forma de la petición (el
 // corpus solo y en caché; el nombre del servidor en el turno del jugador), la forma de cada
 // respuesta, la devolución del mensaje cuando falla el servicio (D-12) y que el registro no
-// lleva nunca el texto. Además, el corpus v1.7 (POST-1) tal como viaja y su copia en `docs/`.
+// lleva nunca el texto. Además, el corpus v1.8 (ANU-1) tal como viaja y su copia en `docs/`.
 // Vive en `scripts/` porque `npm test` y `aislado` solo corren `scripts/` y `src/`.
 import { describe, expect, it } from 'vitest'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
@@ -14,6 +14,12 @@ import {
   ESFUERZO, LARGO_MENSAJE, LARGO_TURNO_MIA, MARCA_PRIMERA, MAX_TOKENS, MODELO, PENSAMIENTO, TURNOS,
   armarMensajes, armarPeticion, cabecerasCors, contexto, crearManejador, crearVerificador, resumenUso, textoDe, validarCuerpo,
 } from '../supabase/functions/mia/nucleo.js'
+import { PAUSA_ANUNCIO_MS } from '../src/config/esperas.js'
+import { TEXTOS_ES } from '../src/config/textos.es.js'
+import { TEXTOS_ANUNCIO_ES } from '../src/config/textos.anuncio.es.js'
+import { TEXTOS_RNK_ES } from '../src/config/textos.rnk.es.js'
+import { CADA_MANOS_IA } from '../src/lib/anuncioIACore.js'
+import { OMITIR_MS } from '../src/lib/sumaCore.js'
 
 const RAIZ = join(import.meta.dirname, '..')
 const leer = (ruta) => readFileSync(join(RAIZ, ruta), 'utf8')
@@ -275,8 +281,8 @@ describe('mia · el token y CORS', () => {
   })
 })
 
-// ── 5 · El corpus v1.7 y lo que viaja con la función ────────────────────────
-describe('mia · el corpus v1.7 (K-1, Ajustes A-2, A-3, A-4 y A-6 de ASI-1; POST-1) y el despliegue', () => {
+// ── 5 · El corpus v1.8 y lo que viaja con la función ────────────────────────
+describe('mia · el corpus v1.8 (K-1, Ajustes A-2, A-3, A-4 y A-6 de ASI-1; POST-1; ANU-1) y el despliegue', () => {
   it('sin líneas `Fuentes:` ni marcas de duda; empieza por la Parte A', () => {
     expect(CORPUS.startsWith('# PARTE A')).toBe(true)
     expect(CORPUS).not.toMatch(/^Fuentes:/m)
@@ -304,7 +310,9 @@ describe('mia · el corpus v1.7 (K-1, Ajustes A-2, A-3, A-4 y A-6 de ASI-1; POST
     expect(parteA).not.toMatch(/`soporte@ajilei\.io`/)
     expect(parteA).toMatch(/[Nn]unca mandes a soporte por un tema que no es del juego/) // J-5 (desde la v1.4 abre frase: L-3)
     expect(parteA).toMatch(/Soporte, solo para lo suyo/)
-    expect(parteA).toMatch(/Al segundo, y a cualquiera después, solo una frase de cierre: «Cuando quieras hablar del juego, aquí estoy\.» Sin ofrecer opciones ni temas/) // J-4
+    // J-4 · desde la v1.8 (ANU-1, D-17) el cierre sale del banco (A.3): una sola línea, de una o
+    // dos oraciones cortas (Victor, STOP-C).
+    expect(parteA).toMatch(/Al segundo, y a cualquiera después, cierra con una sola línea, de una o dos oraciones cortas \(A\.3, «Insulto», si sigue\)\. Sin ofrecer opciones ni temas, y sin pregunta\./)
     // J-2 · el ritmo del reparto está entre las elecciones de «Armar una mesa».
     const armar = CORPUS.slice(CORPUS.indexOf('**«Armar una mesa»**'), CORPUS.indexOf('**La entrada entre personas:**'))
     expect(armar).toMatch(/\*\*«Ritmo»:\*\* «Normal» o «Rápido»/)
@@ -320,9 +328,10 @@ describe('mia · el corpus v1.7 (K-1, Ajustes A-2, A-3, A-4 y A-6 de ASI-1; POST
     expect(a1).toMatch(/\*\*Si el jugador solo saluda\*\*.*responde únicamente con una pregunta corta, sin menú ni lista de temas/)
     expect(a1).toMatch(/«¡Hola, \{nombre\}! ¿Cómo puedo ayudarte\?»/)
     expect(a1).not.toMatch(/ofreciendo 2 o 3 cosas/)
-    // L-3 · fuera de tema: dos frases, con el modelo de Victor; nada de lista de temas.
-    const a2 = CORPUS.slice(CORPUS.indexOf('## A.2 · '), CORPUS.indexOf('\n# PARTE B'))
-    expect(a2).toMatch(/\*\*Fuera de tema\*\*.*dos frases y nada más.*Sin lista de temas y sin sugerir qué preguntar\. Modelo: «Encantada de ayudarte: si tienes dudas sobre AJILEI, dímelas\. Con tu tarea no puedo ayudarte\.» Si insiste, una sola frase\./)
+    // L-3 · fuera de tema: dos frases; nada de lista de temas. Desde la v1.8 (ANU-1, D-17) el
+    // modelo suelto lo sustituye el banco (A.3) y, si insiste, es una sola línea (Victor, STOP-C).
+    const a2 = CORPUS.slice(CORPUS.indexOf('## A.2 · '), CORPUS.indexOf('## A.3 · '))
+    expect(a2).toMatch(/\*\*Fuera de tema\*\*.*dos frases y nada más.*Sin lista de temas y sin sugerir qué preguntar\. Usa una frase del banco \(A\.3, «Fuera de tema»\)\. Si insiste, una sola línea, de una o dos oraciones cortas \(A\.3, «Insistencia»\)\./)
   })
 
   it('v1.5 (Ajuste A-4 · M-3): no repetir lo ya dicho, junto a la espejo; el ejemplo de la tienda con una sola enumeración', () => {
@@ -352,8 +361,39 @@ describe('mia · el corpus v1.7 (K-1, Ajustes A-2, A-3, A-4 y A-6 de ASI-1; POST
     expect(CORPUS).not.toMatch(/packs? no (cuentan|suman)/)
   })
 
+  it('v1.8 (ANU-1): la pausa contra las IAS, al final de B.13, con las cifras y los rótulos de la app', () => {
+    const b13 = CORPUS.slice(CORPUS.indexOf('## B.13 · '), CORPUS.indexOf('## B.14 · '))
+    const manos = [1, 2, 3].map((k) => k * CADA_MANOS_IA).join(', ')
+    const lineas = b13.trimEnd().split('\n').slice(-3)
+    expect(lineas[0]).toBe(`- **La pausa de anuncio:** después de las manos ${manos}… sale un anuncio («${TEXTOS_ANUNCIO_ES['pvp.anuncio.publicidad']}») de ${PAUSA_ANUNCIO_MS / 1000} segundos como máximo; «${TEXTOS_ES['rnk.suma.omitir']}» aparece a los ${OMITIR_MS / 1000} segundos.`)
+    expect(lineas[1]).toBe(`- Debajo, «${TEXTOS_ANUNCIO_ES['pvp.anuncio.quitar']}», que hoy muestra «${TEXTOS_ANUNCIO_ES['pvp.anuncio.premium']}».`)
+    expect(lineas[2]).toBe('- Con Premium no sale, y en la partida guiada tampoco.')
+  })
+
+  it('v1.8 (ANU-1, D-16): los dos subtítulos de Las grandes fortunas son los que pinta la app', () => {
+    const fortunas = CORPUS.slice(CORPUS.indexOf('**«Las grandes fortunas»:**\n'), CORPUS.indexOf('**La lista:**'))
+    expect(fortunas).toContain(`- **«De siempre»:** tu saldo («${TEXTOS_ES['rnk.sub.fortunas']}»).`)
+    expect(fortunas).toContain(`- **«Esta semana»** («${TEXTOS_RNK_ES['rnk.sub.fortunas.semana']}»):`)
+    expect(CORPUS).not.toMatch(/Saldo total en Heptacoins|Quién sumó más esta semana/)
+  })
+
+  it('v1.8 (ANU-1, D-17): el banco de frases hechas, entero y con sus cinco reglas, en lugar de los ejemplos sueltos', () => {
+    const a3 = CORPUS.slice(CORPUS.indexOf('## A.3 · '), CORPUS.indexOf('\n# PARTE B'))
+    const frases = [...a3.matchAll(/^ *- ([FINCS])-(\d) · «(.+)»$/gm)].map((m) => ({ grupo: m[1], n: Number(m[2]), texto: m[3] }))
+    const de = (g) => frases.filter((f) => f.grupo === g)
+    expect(['F', 'I', 'N', 'C', 'S'].map((g) => de(g).map((f) => f.n))).toEqual([[1, 2, 3, 4], [1, 2, 3, 4], [1, 2, 3, 4], [1, 2, 3], [1, 2, 3, 4]])
+    expect(new Set(frases.map((f) => f.texto)).size).toBe(frases.length)
+    // El nombre: siempre en «fuera de tema» y en «insulto» (regla 4); el correo, en todo soporte.
+    for (const f of [...de('F'), ...de('N'), ...de('C')]) expect(f.texto, `${f.grupo}-${f.n}`).toContain('{nombre}')
+    for (const f of de('S')) expect(f.texto, `S-${f.n}`).toContain('soporte@ajilei.io')
+    for (const r of ['1. **Copiar, no inventar.**', '2. **Alternar y no repetir.**', '3. **Idioma.**', '4. **El nombre**', '5. **Espejo.**']) expect(a3).toContain(`\n${r}`)
+    expect(a3).toMatch(/Mia dice la frase en el idioma en que le escribe el jugador.*Nunca traducción literal\./)
+    // Los ejemplos sueltos de antes se van: con los dos a la vez, Mia tendría dos modelos.
+    expect(CORPUS).not.toMatch(/Encantada de ayudarte|Cuando quieras hablar del juego, aquí estoy/)
+  })
+
   it('la copia para revisión en docs/ lleva el corpus idéntico al byte tras su cabecera', () => {
-    const copia = leer('docs/AJILEI_ASI-1_Corpus_v1.7.md')
+    const copia = leer('docs/AJILEI_ASI-1_Corpus_v1.8.md')
     // El corte es la línea que EMPIEZA por «# PARTE A» (la cabecera la nombra en medio de una).
     const corte = copia.indexOf('\n# PARTE A · ')
     expect(corte).toBeGreaterThan(0)
