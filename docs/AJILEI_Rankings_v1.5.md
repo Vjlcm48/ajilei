@@ -1,3 +1,5 @@
+> Sustituido por v1.6 — 2026-12-11
+
 # AJILEI · Rankings · Normativo v1.5
 
 **Estado:** v1.5, escrita en la tanda de POST-1 el 2026-12-10 sobre la decisión que Victor selló ese día (v1.4: 2026-12-01; v1.3: 2026-11-28; v1.2: 2026-10-28; v1.1: 2026-10-26; v1.0: 2026-10-24) · **Decisor:** Victor · **Rector:** Claude (chat) · **Ejecutor:** Claude Code

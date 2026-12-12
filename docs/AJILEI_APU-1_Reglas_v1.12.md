@@ -1,3 +1,5 @@
+> Sustituido por v1.13 — 2026-12-12
+
 # AJILEI · APU-1 · Reglas del dinero y de las IAS · v1.12
 
 **Campaña:** APU-1 — Apuestas, pilas y agresividad de las IAS

@@ -1,3 +1,5 @@
+> Sustituido por v1.9 — 2026-12-12
+
 # AJILEI · Tienda virtual y economía de Heptacoins — v1.8
 
 **Estado:** SELLADO por Victor. v1.0 el 2026-10-02; v1.1 el 2026-10-10; v1.2 el 2026-10-31 (TIE-1 1a); v1.3 el 2026-11-03 (VIS-1); v1.4 el 2026-11-05 (MES-PvP); v1.5 el 2026-11-14 (MES-PvP 8); v1.6 el 2026-12-04 (TIE-1b); v1.7 el 2026-12-05 (TIE-2, el escaparate sellado en sus láminas; el código, con el visto bueno de Victor en el STOP-A el 2026-12-05: pruebas A y B al 100 %); v1.8 el 2026-12-10 (POST-1, arreglos cortos).
