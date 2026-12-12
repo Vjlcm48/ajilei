@@ -576,7 +576,8 @@ export const TEXTOS_ES = {
   'rnk.pestana.maestros':  'Los grandes maestros',
   'rnk.pestana.fortunas':  'Las grandes fortunas',
   'rnk.sub.maestros':      'Se gana jugando. No se compra.',
-  'rnk.sub.fortunas':      'Saldo total en Heptacoins.',
+  // ANU-1 · D-16 · sellado por Victor el 2026-12-11 (antes: «Saldo total en Heptacoins.»).
+  'rnk.sub.fortunas':      'Lo que tienes hoy en Heptacoins.',
   'rnk.col.puesto':        'Puesto',
   'rnk.col.jugador':       'Jugador',
   'rnk.col.puntos':        'Puntos',

@@ -301,7 +301,9 @@ export default function Rankings({
         <span className="rnk-cierra" data-accion="rnk-cierra">{cierra ? t(cierra.clave, cierra.vars) : ' '}</span>
       </FilaChips>
 
-      <p className="rnk-sub">{t(claveSub(pestana, ventana))}</p>
+      {/* ANU-1 · la caja la reserva el subtítulo más largo, en las dos pestañas y las dos
+          ventanas: cambiar de una a otra no mueve la lista (O1, `rankings.css`). */}
+      <p className="rnk-sub" data-reserva={t('rnk.sub.fortunas.semana')}>{t(claveSub(pestana, ventana))}</p>
 
       <div className="rnk-lista sal-desplaza" data-accion="rnk-lista">
         <div className="rnk-cab-lista" aria-hidden="true">

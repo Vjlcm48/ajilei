@@ -13,8 +13,10 @@ export const TEXTOS_RNK_ES = /* @__PURE__ */ Object.freeze({
   'rnk.ventana.semana':          'Esta semana',
 
   // Los subtítulos de la semana. «De siempre» conserva los de `textos.es.js`.
+  // El de Fortunas (ANU-1, D-16) es el más largo de los cuatro: él reserva la caja de todos
+  // (`.rnk-sub`, `rankings.css`).
   'rnk.sub.maestros.semana':     'Manos ganadas esta semana',
-  'rnk.sub.fortunas.semana':     'Quién sumó más esta semana',
+  'rnk.sub.fortunas.semana':     'Todo lo que sumaste esta semana: videos, bonos, premios, compras y ganancias en la mesa. Lo que pierdes no resta.',
 
   // «Cierra en…» (V1 C): más de 24 h, días hacia arriba (mínimo 2); de 1 a 24 h,
   // horas hacia arriba; menos de 1 h, la última.

@@ -474,7 +474,8 @@ button.rnk-vacio:focus-visible { outline: 2px solid var(--gold-brand-hi); outlin
    fila de chips va en la columna izquierda, justo bajo las pestañas (el mismo
    orden que en vertical), y la lista sigue de arriba abajo a la derecha. Gana a
    §7 y §8 por el atributo. El hueco libre de la columna izquierda queda en
-   ≥ 82 px (832×384, informe 1-L §2). */
+   ≥ 82 px (832×384, informe 1-L §2); desde ANU-1, con el subtítulo en tres
+   líneas, en 54. */
 @media (orientation: landscape) and (min-width: 900px) and (max-height: 830px),
   (orientation: landscape) and (min-width: 760px) and (max-height: 520px) {
   .sal.es-anclada.sal--lista-interna[data-rnk-ventana] .sal-cuerpo.es-rnk {
@@ -496,4 +497,33 @@ button.rnk-vacio:focus-visible { outline: 2px solid var(--gold-brand-hi); outlin
   content: '';
   flex: none;
   height: 78px;
+}
+
+/* ══ ANU-1 · LA CABECERA DE LA LISTA, OPACA ════════════════════════════════
+   Rector: AJILEI_ANU-1_Tanda_v1.1.md §2-R. La cabecera fija (§4) llevaba su verde al 0,92 y
+   su vino al 0,94, y al desplazar dejaba ver la fila que pasa por debajo. El mismo color,
+   opaco; ni caja ni capa cambian. La mide `rnk-cabecera` (`diagDSK rnk`). */
+.sal .rnk-lista > .rnk-cab-lista { background: rgb(var(--green-abyss-rgb)); }
+.sal[data-ranking="fortunas"] .rnk-lista > .rnk-cab-lista { background: rgb(var(--vino-abyss-rgb)); }
+
+/* ══ ANU-1 · EL SUBTÍTULO ENTERO, CON LA CAJA RESERVADA ════════════════════
+   Rector: STOP-A de ANU-1, decisión 1 (Victor, 2026-12-11). El de «Esta semana» de Fortunas
+   no cabe en una línea: se parte en dos (tres con el teléfono acostado) y la lista cede hasta
+   una línea. La caja es la misma en las dos pestañas y las dos ventanas (O1): la reserva el
+   propio texto más largo, invisible (`data-reserva`), puesto sobre el que se lee. Sin contar
+   líneas a mano: la letra es la del teléfono y cada una parte por su sitio.
+   La mide `rnk-subtitulo` (`diagDSK rnk`). */
+.sal .sal-cuerpo.es-rnk > .rnk-sub {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: normal;
+}
+.sal .sal-cuerpo.es-rnk > .rnk-sub::after {
+  content: attr(data-reserva);
+  flex: none;
+  width: 100%;
+  margin-left: -100%;
+  visibility: hidden;
 }

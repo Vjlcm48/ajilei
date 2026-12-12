@@ -4,6 +4,7 @@ import { describe, it, expect } from 'vitest'
 import { VENTANA_INICIAL, textoCierra, desfaseDe, claveSub, estadoConVentana as estadoDe, textoBandaConVentana as textoBanda } from './rankingsVentanaCore'
 import { VENTANAS } from '../lib/rankingVentanaApi'
 import { TEXTOS_RNK_ES } from '../config/textos.rnk.es'
+import { TEXTOS_ES } from '../config/textos.es'
 
 const ok = (filas) => ({ ok: true, filas })
 const mioOk = (mio) => ({ ok: true, mio })
@@ -21,7 +22,14 @@ describe('RNK-2 · ventana', () => {
     expect(claveSub('fortunas', 'siempre')).toBe('rnk.sub.fortunas')
     expect(claveSub('maestros', 'semana')).toBe('rnk.sub.maestros.semana')
     expect(claveSub('fortunas', 'semana')).toBe('rnk.sub.fortunas.semana')
-    expect(TEXTOS_RNK_ES['rnk.sub.fortunas.semana']).toBe('Quién sumó más esta semana')
+    // ANU-1 · D-16 · los dos de Fortunas, sellados el 2026-12-11. El de la semana es el más
+    // largo de los cuatro: es el que reserva la caja (`.rnk-sub`, `rankings.css`).
+    expect(TEXTOS_ES['rnk.sub.fortunas']).toBe('Lo que tienes hoy en Heptacoins.')
+    const semana = TEXTOS_RNK_ES['rnk.sub.fortunas.semana']
+    expect(semana).toBe('Todo lo que sumaste esta semana: videos, bonos, premios, compras y ganancias en la mesa. Lo que pierdes no resta.')
+    for (const otro of [TEXTOS_ES['rnk.sub.maestros'], TEXTOS_ES['rnk.sub.fortunas'], TEXTOS_RNK_ES['rnk.sub.maestros.semana']]) {
+      expect(otro.length).toBeLessThan(semana.length)
+    }
   })
 
   it('en la semana, también Fortunas puede estar vacía; de siempre no', () => {
