@@ -52,7 +52,7 @@ import { TOPE_RED_MS } from './lib/red'
 import { saldoRecordado } from './lib/saldoRecordado'
 import CuentaSinRed from './components/CuentaSinRed'
 import { entradaSembradaAPU, videoSembradoAPU } from './dev/siembraAPU'
-import { avisoDeVuelta, TIEMPOS_AVISO, encolarAviso, sacarAviso, sustituirFila } from './hooks/avisoSaldoCore'
+import { avisoDeVuelta, TIEMPOS_AVISO, encolarAviso, nuevoIdAviso, sacarAviso, sustituirFila } from './hooks/avisoSaldoCore'
 // ECO-1d · la constancia: la API de `marcar_ingreso`, cuándo preguntar y la
 // ficha del lobby (lámina `laminas/eco1d`, ubicación A).
 import { constanciaApi } from './lib/constanciaApi'
@@ -65,6 +65,11 @@ import { crearControlVideo } from './lib/controlVideo'
 import { reproductor } from './lib/reproductor'
 import MarcoVideo from './components/MarcoVideo'
 import MiaRanura from './components/MiaRanura'
+// LLE-1 · La llegada y el recordatorio: la ranura y el cargador; lo demás, en su trozo.
+import LlegadaRanura from './components/LlegadaRanura'
+import { borrarLlegada, confirmaRegalo, hayLlegada } from './lib/llegada'
+import { BONO_BIENVENIDA } from './config/salas'
+import { escenaLle } from './dev/llegadaDev'
 import { antesDeJugar } from './lib/miaJugar'
 import { AJILEI_CONFIG } from './config/ajileiConfig'
 // `AUTH_BYPASS` sale del import con LOB-1: su único consumidor aquí era
@@ -108,7 +113,7 @@ const Ruta = delTutorial('Ruta')
 // ECO-1d · aplica `f` a la ficha de la constancia guardada como `{ uid, ficha }`.
 const conFicha = (f) => (c) => (c ? { ...c, ficha: f(c.ficha) } : c)
 // SAL-A la recogía; SAL-B1 la CONSUME (rector SAL-B1 §5.2), y el Ajuste A1 fija
-// CUÁNDO: una vez por sesión, en el arranque, y ANTES de intentar nada (§4.1).
+// CUÁNDO: una vez por sesión y sin esperar al resultado (§4.1); desde LLE-1, al pedir la unión.
 import {
   recogerDeLaUrl,
   leer as leerSalaPendiente,
@@ -238,7 +243,7 @@ function App() {
   // Se MIRA en el inicializador perezoso —`leer()`, que no gasta— y no se
   // consume aqui: un inicializador de `useState` puede invocarse dos veces en
   // desarrollo (StrictMode), y un consumo dentro dejaria la segunda lectura sin
-  // nada. El consumo vive en el efecto de arranque, mas abajo, tras la guardia.
+  // nada. El consumo vive mas abajo, en el efecto que pide la union.
   //
   // ── A1 · `recogerDeLaUrl()` SE LLAMA AQUI, NO EN UN EFECTO ────────────────
   // SAL-A la llamaba en un `useEffect`, que corre DESPUES de este inicializador:
@@ -468,6 +473,46 @@ function App() {
   // pinta nada, y lo leen el arranque y la vuelta a primer plano.
   const marca = useRef({ ultimoDia: null, enVuelo: false, ultimaLlamada: null })
 
+  // ── LLE-1 · LA LLEGADA Y EL RECORDATORIO ──────────────────────────────────
+  // Rector: AJILEI_LLE-1_Tanda_v1.0.md §1 y §3. La llegada la enciende la marca que el
+  // Bautizo dejó en el aparato para ESTA cuenta (`lib/llegada`), y se sabe en el primer
+  // pintado, sin red: así Mia no nace y se quita. `?lle=` hace de marca en 5173 (`lle` es
+  // `null` en un build).
+  //   · `fase`: 'espera' (pendiente o sin tocar: la píldora enseña 0), 'regalo' (las monedas
+  //     llegaron y cuenta el aviso de saldo), 'sin-regalo' (el saldo no es el bono: se borra la
+  //     marca y Mia queda suelta en el acto) o `null`. Mientras está abierta, Mia no nace y la
+  //     unión a la sala espera, porque unirse cobra la entrada (INV-100).
+  //   · `hubo`: sigue en sí hasta salir del lobby, para que la tarjeta de la guiada no salga
+  //     en esta visita sino en la siguiente (D-4).
+  const [lle] = useState(escenaLle)
+  const nacerLlegada = (u) => {
+    const toca = u !== null && (lle?.llegada === true || hayLlegada(u))
+    return { uid: u, fase: toca ? 'espera' : null, hubo: toca }
+  }
+  const [llegada, setLlegada] = useState(() => nacerLlegada(uidCompleto))
+  const llegadaAbierta = llegada.fase === 'espera' || llegada.fase === 'regalo'
+  if (llegada.uid !== uidCompleto) setLlegada(nacerLlegada(uidCompleto))
+  else if (llegada.fase === 'espera' && confirmaRegalo(billetera.saldo) === false) setLlegada({ ...llegada, fase: 'sin-regalo', hubo: false })
+  else if (llegada.hubo && !llegadaAbierta && screen !== 'lobby') setLlegada({ ...llegada, hubo: false })
+  useEffect(() => { if (llegada.fase === 'sin-regalo') borrarLlegada() }, [llegada.fase])
+  const [recordatorio, setRecordatorio] = useState(null)   // { uid, dia, fecha } | null
+  const finRecordatorio = useCallback(() => setRecordatorio(null), [])
+  // Se rinde sin haberla enseñado (sin red): la marca se queda para la próxima vez.
+  const soltarLlegada = useCallback(() => setLlegada((l) => ({ ...l, fase: null })), [])
+  // Salió por un botón: la marca se borra, y hoy no hay recordatorio (La llegada ya lo dijo).
+  // `callada` es ese día, para la respuesta de `marcar_ingreso` que aún no ha llegado: mañana,
+  // con la app abierta, ya no calla nada.
+  const cerrarLlegada = useCallback(() => {
+    borrarLlegada()
+    soltarLlegada()
+    setRecordatorio(null)
+    marca.current.callada = diaChicago()
+  }, [soltarLlegada])
+  const darRegalo = useCallback(() => {
+    setLlegada((l) => ({ ...l, fase: 'regalo' }))
+    encolarAvisoSaldo({ id: nuevoIdAviso(), clave: 'aviso.saldo.bienvenida', monto: BONO_BIENVENIDA, desde: 0, hasta: BONO_BIENVENIDA })
+  }, [encolarAvisoSaldo])
+
   // ── ECO-1g · EL VIDEO DE RECOMPENSA ───────────────────────────────────────
   // Rector ECO-1 1g §2.2. El canal del video (`lib/controlVideo`) se crea UNA
   // vez, como las APIs de arriba, y vive AQUÍ por las mismas razones que el de
@@ -510,7 +555,7 @@ function App() {
   // llegada no se veía hasta el siguiente arranque. Sigue ocurriendo antes de
   // las tres guardas de sesión —el inicializador corre en el primer render, sea
   // cual sea el estado de `auth`— y sigue siendo sólo RECORDAR: el consumo está
-  // en el efecto de arranque de aquí abajo.
+  // aquí abajo, al pedir la unión.
 
   // ── A2 §2.3 · LA GUARDA DEL ULTIMO METRO ──────────────────────────────────
   // TODO camino al stub pasa por aqui —el arranque, el codigo, la tarjeta, armar
@@ -553,6 +598,9 @@ function App() {
   // en el mismo gesto; a partir de ahi el unico sitio donde el codigo existe es
   // el estado `invitacion` de este componente, que muere al salir de
   // `SalaOpciones` (`olvidarInvitacion`) y con el cualquier reintento.
+  // LLE-1 (P-2) · y se consume AL PEDIR LA UNION, sin esperar su respuesta, no al
+  // arrancar: con La llegada delante la union espera a «Ir a tu mesa», y recargar
+  // ahi perdia la invitacion.
   //
   // ── LA GUARDA DEL `ref`, Y POR QUE ESTE EFECTO NO LLEVA `vivo` ───────────
   // El efecto depende de `cuenta.id`, que pasa de `null` a un uuid cuando el
@@ -603,8 +651,10 @@ function App() {
         encolarAvisoSaldo(aviso)
       }
       setConstancia((c) => ({ uid, ficha: fichaTrasMarcar(c?.uid === uid ? c.ficha : null, r, aviso?.id ?? null) }))
+      // LLE-1 (D-5) · `ok` es la primera entrada del día de la cuenta. El día del cobro, no.
+      if (r.codigo === 'ok' && !aviso && m.callada !== r.dia) setRecordatorio({ uid, dia: r.dia, fecha: lle?.fecha })
     })
-  }, [apiConstancia, tomarSaldo, encolarAvisoSaldo])
+  }, [apiConstancia, tomarSaldo, encolarAvisoSaldo, lle])
 
   // ECO-1g · lo que `App` le presta al canal del video, y de quién es. Otra
   // cuenta en la misma carga de página no hereda ni el contador ni un video a
@@ -681,19 +731,15 @@ function App() {
     arranqueSalas.current = decision.arrancado
     if (!decision.arrancar) return
 
-    // Se consume AHORA, antes de saber nada: pase lo que pase con la red, el
-    // almacenamiento ya no lo tiene. Se consume aqui —al llegar el jugador al
-    // otro lado de la puerta— y no en el primer render: el trayecto puede
-    // cruzar de pestaña (el codigo de seis digitos llega por correo), y
-    // gastarla antes de la puerta dejaria sin invitacion a quien vuelva por
-    // otra via.
-    const pendiente = consumirSalaPendiente()
+    // Solo se MIRA. Se gasta en el efecto de abajo, al pedir la union (LLE-1, P-2).
+    const pendiente = leerSalaPendiente()
 
     api.miSala().then(({ data }) => {
       // La traza temporal de A2 (que devolvio `mi_sala()` y si habia invitacion)
       // se retiro en la ficha de commits; sus lecturas estan en los informes.
       if (esMesa(data)) {
         // (1) · ya sentado. El codigo pendiente, si lo habia, se descarta.
+        borrarSalaPendiente()
         setInvitacion(null)
         // MED-1a T2 · con la partida viva, recargo o reabrio a media partida:
         // `pvp_reconexion` (`lib/eventos`). El paso normal desde `SalaEspera`
@@ -707,10 +753,15 @@ function App() {
     })
   }, [simulacion, uid, api, entrarSala])
 
+  // LLE-1 (P-2) · la union se pide en este mismo pintado (`SalaOpciones`, con `intentar`): el
+  // codigo se gasta ya, conteste lo que conteste la red. Con La llegada delante aun no.
+  const pedirUnion = intentarInvitacion && !llegadaAbierta
+  useEffect(() => { if (pedirUnion && !simulacion) consumirSalaPendiente() }, [pedirUnion, simulacion])
+
   // A1 §4.2/§4.3 · la invitacion vive UNA visita a `SalaOpciones`. Al salir de
   // la pantalla por cualquiera de sus tres puertas se olvida, y la siguiente
   // entrada —por navegacion normal— nace con el campo vacio y sin intento.
-  const olvidarInvitacion = () => { setInvitacion(null); setIntentarInvitacion(false) }
+  const olvidarInvitacion = () => { borrarSalaPendiente(); setInvitacion(null); setIntentarInvitacion(false) }
 
   // ── PUE-1.2 · La mesa precarga sus efectos al ENCAMINARSE a la mesa ────────
   // Desde esta campaña los `Howl` nacen perezosos: en la puerta no baja un solo
@@ -1037,14 +1088,31 @@ function App() {
   // propia: todo capítulo empieza en la rama `capitulo`, que ya resolvió el `lazy` (`1.8b`).
   const finCapitulo = () => { setCapitulo(null); setScreen('como-se-juega') }
   const conVideo = (pantalla) => (
-    <MarcoVideo control={video} avisoEnCurso={filaAvisos.length > 0} onMonedas={() => abrirTienda('monedas')}>
+    <MarcoVideo control={video} avisoEnCurso={filaAvisos.length > 0} onMonedas={() => abrirTienda('monedas')} cifraFija={llegada.fase === 'espera' && confirmaRegalo(billetera.saldo ?? billetera.recordado) ? 0 : null}>
       {pantalla}
       {capitulo && <Capitulo key="capitulo" n={capitulo} enApp onPantalla={setScreen} onCerrar={finCapitulo} />}
       {/* ASI-1 · Mia, en TODAS las pantallas con barra (D-3) y en ninguna más: este marco
           no envuelve la mesa, la partida PvP, la guiada ni la Portada. Encima de un
           capítulo no se pinta. La `key` la mantiene viva al pasar de una pantalla a otra:
           A-5 · N-4, la burbuja vive UNA vez aquí y la pantalla solo le dice dónde está. */}
-      <MiaRanura key="mia" pantalla={screen} nombre={auth.perfil?.username ?? ''} oculta={capitulo !== null} />
+      <MiaRanura key="mia" pantalla={screen} nombre={auth.perfil?.username ?? ''} oculta={capitulo !== null || llegadaAbierta} />
+      {/* LLE-1 · aquí y no en el lobby: con un enlace a una mesa se entra por las salas (D-4).
+          Al irse sin barra delante, el aviso del bono se vacía: si no, lo contaría otra vez la
+          siguiente píldora. Con «Ir al lobby» termina en la suya. */}
+      <LlegadaRanura
+        key="llegada"
+        abierta={llegadaAbierta}
+        lista={llegada.fase === 'regalo' || confirmaRegalo(billetera.saldo) === true}
+        nombre={auth.perfil?.username ?? ''}
+        conSala={invitacion !== null}
+        onSoltar={soltarLlegada}
+        onRegalo={darRegalo}
+        onAprende={() => { vaciarAvisos(); cerrarLlegada(); antesDeJugar(() => setScreen('ruta')) }}
+        onSalir={() => { if (invitacion !== null) vaciarAvisos(); cerrarLlegada() }}
+        recordatorio={screen === 'lobby' && capitulo === null && filaAvisos.length === 0 && recordatorio?.uid === uidCompleto ? recordatorio : null}
+        ficha={constancia?.uid === uidCompleto ? constancia.ficha : null}
+        onRecordado={finRecordatorio}
+      />
     </MarcoVideo>
   )
   // PES-1 §3-B · la misma forma, con la espera de su trozo. La `key` es la pantalla:
@@ -1073,7 +1141,10 @@ function App() {
         // El intento automatico ocurre solo cuando el codigo vino de un enlace
         // Y el arranque ya comprobo que no hay mesa en espera (A1 §2.5). Un
         // codigo tecleado a mano lo dispara el jugador con «Entrar».
-        intentar={intentarInvitacion}
+        // LLE-1 (D-4) · y con La llegada encima espera: unirse cobra la entrada.
+        intentar={pedirUnion}
+        aviso={llegadaAbierta ? avisoSaldo : null}
+        onAvisoFin={finAviso}
         onArmarMesa={() => { olvidarInvitacion(); setScreen('armar-mesa') }}
         onEntrarSala={(nueva) => { olvidarInvitacion(); entrarSala(nueva) }}
         onLobby={() => { olvidarInvitacion(); setScreen('lobby') }}
@@ -1351,7 +1422,8 @@ function App() {
       // TUT-1 T3 · la puerta de la guiada: el reintento del premio y la oferta del primer
       // login (que no sale si se llegó con una invitación pendiente). El premio lo pide
       // cada trozo con su API (`lib/guiadaApi`); la entrada no la lleva.
-      guiada={{ salaPendiente: !!invitacion, onSaldo: billetera.tomar }}
+      // LLE-1 (D-4) · ni en la visita de La llegada; las escenas del recordatorio tampoco la llevan.
+      guiada={{ salaPendiente: !!invitacion || llegada.hubo || (lle !== null && !lle.llegada), onSaldo: billetera.tomar }}
       // ASI-1 A-5 · N-5 · la guiada es jugar: antes, la burbuja de Mia colapsa.
       onGuiada={() => antesDeJugar(() => setScreen('ruta'))}
       onCerrarSesion={cerrarSesion}

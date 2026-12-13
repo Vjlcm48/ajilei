@@ -39,6 +39,7 @@
 // que el arnés mide así es la pantalla Y la traducción, no un doble de las dos.
 import { crearSalasApi } from '../lib/salasApi'
 import { LLENA_SEG } from '../config/salas'
+import { escenaLle } from './llegadaDev'
 
 export const PARAM_SAL = 'sal'
 
@@ -91,6 +92,8 @@ export function simulacionSalas() {
   if (!import.meta.env.DEV) return null
   if (!import.meta.env.VITE_AUTH_BYPASS) return null
   if (typeof window === 'undefined') return null
+  const lle = escenaLle()
+  if (lle?.sala) return simulacionLle(lle.cuenta.usuario)
 
   let estado
   try {
@@ -118,6 +121,17 @@ export function simulacionSalas() {
     // RPC. En `espera-fantasma` es la fila de nulos: `App` tiene que rechazarla.
     sala: datos.sala,
   }
+}
+
+// LLE-1 · `?lle=sala`: llega por un enlace y la unión SALE BIEN (en `?sal=` el único estado
+// con código, `opciones-codigo-lleno`, falla a propósito). La mesa es la del invitado, con el
+// nombre de la escena. No es un estado de `ESTADOS_SAL`: el arnés de salas no lo recorre.
+function simulacionLle(usuario) {
+  const datos = datosDe('espera-invitado')
+  datos.asientos[1] = { ...datos.asientos[1], username: usuario }
+  const cliente = clienteDe('opciones-3', datos)
+  const rpc = (nombre, args) => (nombre === 'unirse_sala' ? Promise.resolve({ data: datos.sala, error: null }) : cliente.rpc(nombre, args))
+  return { estado: 'lle-sala', pantalla: 'sala-opciones', api: crearSalasApi({ ...cliente, rpc }), config: null, codigo: 'AJ-7K2M', sala: null }
 }
 
 /**

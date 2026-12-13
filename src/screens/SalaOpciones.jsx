@@ -54,13 +54,15 @@ import {
 export default function SalaOpciones({
   api,
   cuenta,
-  // §5.2 · el código que llegó por enlace y sobrevivió al registro. Viene ya
-  // consumido por `App.jsx`: aquí sólo se pinta y, cuando `intentar` se
-  // enciende, se prueba UNA vez.
+  // §5.2 · el código que llegó por enlace y sobrevivió al registro. Lo consume
+  // `App.jsx` al encender `intentar`: aquí sólo se pinta y se prueba UNA vez.
   codigoInicial = null,
   intentar = false,
   // ECO-1b · la cifra única de `useBilletera` (App).
   billetera = null,
+  // LLE-1 · el aviso de saldo, solo con La llegada encima (D-4): la píldora cuenta el bono.
+  aviso = null,
+  onAvisoFin,
   onArmarMesa,
   onEntrarSala,
   onLobby,
@@ -147,8 +149,8 @@ export default function SalaOpciones({
 
   // ── §5.2 · El intento automático, UNA sola vez ────────────────────────────
   // `intentar` lo enciende `App` cuando el arranque de la sesión ya comprobó que
-  // no hay mesa en espera (A1 §2.5) y ya consumió el código del almacenamiento
-  // (A1 §4.1). Puede llegar encendido en el montaje o encenderse un instante
+  // no hay mesa en espera (A1 §2.5), y a la vez consume el código del almacenamiento
+  // (A1 §4.1; LLE-1, P-2). Puede llegar encendido en el montaje o encenderse un instante
   // después —la respuesta de `mi_sala()` tarda lo que tarda la red— y el efecto
   // sirve a los dos casos: corre cuando cambia y la guardia decide.
   //
@@ -227,6 +229,8 @@ export default function SalaOpciones({
       estadoSaldo={billetera?.estado}
       recordado={billetera?.recordado ?? null}
       cobrando={billetera?.pendiente === true}
+      aviso={aviso}
+      onAvisoFin={onAvisoFin}
       // La flecha vuelve al lobby, que es de donde se llega: aquí coincide con
       // la casa y aun así están las dos (la lámina de SAL1 las selló).
       onVolver={onLobby}

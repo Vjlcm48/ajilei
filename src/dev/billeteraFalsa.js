@@ -57,6 +57,7 @@ import { sembradosRanking, PUNTOS_DEL_BYPASS, SEMANA_DEL_BYPASS } from './sembra
 import { siembraAPU, entradaSembradaAPU, videoSembradoAPU } from './siembraAPU'
 import { AJILEI_CONFIG } from '../config/ajileiConfig'
 import { ESTADOS_NOC } from './nocheImitada'
+import { escenaLle } from './llegadaDev'
 
 // La huella que busca la guardia sobre `dist/`. Si algún día aparece en el
 // bundle de producción, la puerta se ha roto.
@@ -75,7 +76,24 @@ function cuentaConHistoria() {
   let mando = null
   try { mando = new URLSearchParams(window.location.search).get(LOBBY_PARAM) } catch { /* sin URL, sin mando */ }
   if (mando !== 'cuenta') return {}
-  return { constancia: { racha: 3, ultimo_dia: sumarDias(diaChicagoSQL(Date.now()), -1) }, pais: 'VE', saldo: 20900, usuario: 'Maximilianoruiz' }
+  const hoy = diaChicagoSQL(Date.now())
+  const constancia = marcadoPorElArnes() ? { racha: 4, ultimo_dia: hoy } : { racha: 3, ultimo_dia: sumarDias(hoy, -1) }
+  return { constancia, pais: 'VE', saldo: 20900, usuario: 'Maximilianoruiz' }
+}
+
+// LLE-1 (D-7) · el arnés apaga el recordatorio de la primera entrada del día con esta bandera
+// (`SIN_RECORDATORIO`, `scripts/arnes/comun.mjs`): la cuenta nace con hoy ya marcado, y la
+// ficha es la misma. Solo se lee en desarrollo con el bypass (la llama `bancoDelBypass`).
+const marcadoPorElArnes = () => typeof window !== 'undefined' && window.__arnesSinRecordatorio === true
+const hoyMarcadoDelArnes = () => (marcadoPorElArnes() ? { constancia: { racha: 1, ultimo_dia: diaChicagoSQL(Date.now()) } } : {})
+
+// LLE-1 · `?lle=<escena>`: el saldo y el nombre, o la racha, que la escena necesita
+// (`dev/llegadaDev.js`). Con `haceDias: 1` y racha n, entrar hoy da n + 1; con 2, se rompió.
+function cuentaLle() {
+  const c = escenaLle()?.cuenta
+  if (!c) return {}
+  if (!c.racha) return c
+  return { constancia: { racha: c.racha, ultimo_dia: sumarDias(diaChicagoSQL(Date.now()), -c.haceDias) } }
 }
 
 /** El banco imitado del bypass, uno por carga de página, o `null` fuera de él. */
@@ -98,7 +116,9 @@ export function bancoDelBypass() {
       // jugadores sembrados la pantalla sale llena, como en la lámina.
       usuario: 'DevLocal',
       sembrados: sembradosRanking(),
+      ...hoyMarcadoDelArnes(),
       ...cuentaConHistoria(),
+      ...cuentaLle(),
     })
     // …y con sus puntos queda en el puesto 7 de Maestros (banda y «· tú» a la vez).
     banco.sumarPuntos('DevLocal', PUNTOS_DEL_BYPASS)

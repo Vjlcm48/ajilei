@@ -35,7 +35,10 @@ import { trozos } from '../lib/trozos'
 const ESPEJO = AJILEI_CONFIG.economy
 const CapasVideo = lazy(trozos.capasVideo.fabrica)
 
-export default function MarcoVideo({ control, avisoEnCurso = false, onMonedas, children }) {
+// LLE-1 · `cifraFija`: lo que la píldora enseña mientras La llegada espera el toque (0, con el
+// bono ya en la billetera). Por el mismo sitio que la cifra de la celebración, así que vale en
+// el lobby y en las salas; el aviso de saldo, que es quien cuenta, sigue mandando por delante.
+export default function MarcoVideo({ control, avisoEnCurso = false, onMonedas, cifraFija = null, children }) {
   const { t } = useIdioma()
   const foto = useSyncExternalStore(control.suscribir, control.leer)
   const sesion = useSyncExternalStore(control.reproductor.suscribir, control.reproductor.leer)
@@ -69,7 +72,7 @@ export default function MarcoVideo({ control, avisoEnCurso = false, onMonedas, c
 
   const ocupado = foto.fase !== null || foto.cel !== null
   const cel = foto.cel
-  const cifra = cel ? (pintura?.id === cel.id ? pintura.cifra : cel.desde) : null
+  const cifra = cel ? (pintura?.id === cel.id ? pintura.cifra : cel.desde) : cifraFija
   const brilla = cel !== null && pintura?.id === cel.id && pintura.brilla === true
 
   const valor = useMemo(() => ({

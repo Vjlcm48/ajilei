@@ -58,6 +58,10 @@ const FUERA_DE_LA_ENTRADA = [
   // ANU-1 · la pausa contra las IAS: viaja con la mesa y con la pantalla entre personas.
   'src/components/PausaAnuncioIA.jsx', 'src/components/AnuncioCuadro.jsx', 'src/lib/anuncioIACore.js',
   'src/lib/anuncioIAMedir.js', 'src/config/textos.anuncio.es.js', 'src/styles/anuncio.css',
+  // LLE-1 · La llegada y el recordatorio: de la entrada solo viajan la ranura, el cargador y
+  // la marca (`lib/llegada.js`).
+  'src/components/Llegada.jsx', 'src/components/RecordatorioConstancia.jsx', 'src/lib/llegadaCore.js', 'src/lib/llegadaMedir.js',
+  'src/config/textos.lle.es.js', 'src/styles/llegada.css',
 ]
 
 const MUERTO_EN_LA_BUILD = new Set(['src/dev/repartoGanador.js'])

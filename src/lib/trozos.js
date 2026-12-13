@@ -47,6 +47,9 @@ export const trozos = Object.freeze({
   // ASI-1 código K-8 · el interruptor (`ajilei.mia`), solo: la ranura lo lee antes de pedir
   // `mia`. Así la clave tampoco viaja en la entrada (INV-84; ≈ 0,3 KB).
   miaVisible: trozo(() => import('./miaVisible')),
+  // LLE-1 · La llegada y el recordatorio de la constancia: las dos piezas, su hoja y sus
+  // textos. Lo pide `LlegadaRanura` cuando hay algo que enseñar; casi nadie lo baja.
+  llegada: trozo(() => import('../components/Llegada')),
 })
 
 // §3-B · lo que se abre desde el lobby, en el mismo momento que la mesa. Las

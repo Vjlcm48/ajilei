@@ -104,6 +104,10 @@ const PROHIBIDAS = [
   // anuncio ni cambia su cadencia.
   '__arnesSinPausaIA',
   'cada:(',
+  // LLE-1 · el mando `?lle=` (`src/dev/llegadaDev.js`), por el nombre de una escena, y la
+  // sala que imita (`salasFixtures.simulacionLle`): en producción nadie fuerza La llegada.
+  'dia2hoy',
+  'lle-sala',
 ]
 
 // TUT-1 tanda 1 · las otras seis marcas que la lámina buscó en `dist/`: las de la capa, la
