@@ -45,6 +45,8 @@ export function debeMarcar(estado, ahora) {
 /**
  * La ficha del lobby tras una respuesta de `marcar_ingreso`.
  *   lleno    cuántas monedas del ciclo están llenas (1, 2 o 3).
+ *   racha    los días seguidos (LLE-1): el día 1 de un ciclo es racha 1 si empieza o se
+ *            rompió, y 4, 7, 10… si viene de cobrar.
  *   posa     un contador: sube con cada ingreso NUEVO (`ok`) y la moneda del
  *            día se posa con un salto cuando cambia. `ya_marcado` no lo mueve:
  *            abrir otra vez el mismo día no salta.
@@ -55,12 +57,38 @@ export function debeMarcar(estado, ahora) {
 export function fichaTrasMarcar(previa, r, avisoId = null) {
   if (!r || !(r.diaDelCiclo >= 1 && r.diaDelCiclo <= CICLO_CONSTANCIA)) return previa ?? null
   if (r.codigo === 'ok') {
-    return { lleno: r.diaDelCiclo, posa: (previa?.posa ?? 0) + 1, avisoId: r.cobrado > 0 ? avisoId : null }
+    return { lleno: r.diaDelCiclo, racha: r.racha, posa: (previa?.posa ?? 0) + 1, avisoId: r.cobrado > 0 ? avisoId : null }
   }
   if (r.codigo === 'ya_marcado') {
-    return { lleno: r.diaDelCiclo, posa: previa?.posa ?? 0, avisoId: previa?.avisoId ?? null }
+    return { lleno: r.diaDelCiclo, racha: r.racha, posa: previa?.posa ?? 0, avisoId: previa?.avisoId ?? null }
   }
   return previa ?? null
+}
+
+// ── LLE-1 · El recordatorio de la primera entrada del día ───────────────────
+// Rector: AJILEI_LLE-1_Tanda_v1.0.md §1 (D-2 y D-5). Los textos y la cápsula viajan en el
+// trozo `llegada`; aquí, cuál toca.
+
+/** La fecha del teléfono, 'AAAA-MM-DD', en su propia hora (la que el jugador ve). */
+export function fechaDelTelefono(ms) {
+  const d = new Date(ms)
+  const dos = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`
+}
+
+/**
+ * La clave del recordatorio, o `null` si no toca (el día 3 es el del cobro).
+ *   · racha 1: empieza o se rompió, «Racha nueva»; 4, 7, 10…: «Día 1 de 3».
+ *   · `.hoy`: la fecha del teléfono va por delante del día del servidor (la madrugada de
+ *     Venezuela, que en Chicago aún es ayer). Ahí «mañana» haría perder la racha.
+ * @param {{lleno:number, racha:number}|null} ficha
+ * @param {string|null} dia   el del servidor, en la respuesta de `marcar_ingreso`
+ * @param {string} fecha      la del teléfono
+ */
+export function claveRecordatorio(ficha, dia, fecha) {
+  const base = ficha?.lleno === 2 ? 'dia2' : ficha?.lleno === 1 ? (ficha.racha === 1 ? 'nueva' : 'dia1') : null
+  if (base === null) return null
+  return `lob.constancia.${base}${dia && fecha > dia ? '.hoy' : ''}`
 }
 
 /**

@@ -5,6 +5,7 @@ import { TOPE_ESPERA_MS, conTope } from '../lib/red'
 import { ESPERAS_RED_MS } from '../lib/esperasRed'
 import { perfilApi, traducirPerfilPropio, fechaDelServidor, fechaDelFreno } from '../lib/perfilApi'
 import { origenParaPerfil, olvidarOrigen } from '../lib/origen'
+import { marcarLlegada } from '../lib/llegada'
 
 // ── SUP-2b · La puerta: fuente única del estado de sesión ────────────────────
 // Documento rector: docs/AJILEI_SUP-2b_Puerta_v1.0.md §1.1 y §1.2, con la
@@ -377,7 +378,11 @@ export function useAuth({ api = perfilApi } = {}) {
     // (23505, «ya está tomado»): ante un fallo de red o un 23505 se relee el
     // perfil, y si ya es suyo, está hecho.
     const trabajo = (async () => {
-      const { data, error } = await insertarPerfil(api, uid, username, origenParaPerfil())
+      const medicion = origenParaPerfil()
+      // LLE-1 (D-3) · ANTES de insertar: si la respuesta se pierde y la app se recarga, La
+      // llegada sale igual. Si el nombre se rechaza, la marca espera al intento bueno.
+      marcarLlegada(uid, medicion.origen)
+      const { data, error } = await insertarPerfil(api, uid, username, medicion)
       if (!error) {
         olvidarOrigen()
         setCargaPerfil({ uid, perfil: traducirPerfilPropio(data) })

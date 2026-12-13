@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import {
-  CICLO_CONSTANCIA, ESPERA_MARCAR_MS, diaChicago, debeMarcar, fichaTrasMarcar, monedaPosada, soltarAvisoDeFicha,
+  CICLO_CONSTANCIA, ESPERA_MARCAR_MS, claveRecordatorio, diaChicago, debeMarcar, fechaDelTelefono, fichaTrasMarcar,
+  monedaPosada, soltarAvisoDeFicha,
 } from './constanciaCore'
+import { TEXTOS_LLE_ES } from '../config/textos.lle.es'
 import {
   encolarAviso, sacarAviso, sustituirFila, desdeAlSustituir, HUECO_FILA_MS, nuevoIdAviso, avisoDeVuelta,
 } from './avisoSaldoCore'
@@ -43,16 +45,18 @@ describe('ECO-1d · cuándo se pregunta al volver a primer plano', () => {
 })
 
 describe('ECO-1d · la ficha del lobby (ubicación A)', () => {
-  const ok = (dia, cobrado = 0) => ({ codigo: 'ok', diaDelCiclo: dia, cobrado })
+  // LLE-1 · la respuesta siempre trajo `racha`; ahora la ficha la guarda.
+  const ok = (dia, cobrado = 0, racha = dia) => ({ codigo: 'ok', racha, diaDelCiclo: dia, cobrado })
   it('un ingreso nuevo posa la moneda del día; ya_marcado no la hace saltar otra vez', () => {
     const f1 = fichaTrasMarcar(null, ok(1))
-    expect(f1).toEqual({ lleno: 1, posa: 1, avisoId: null })
-    expect(fichaTrasMarcar(f1, { codigo: 'ya_marcado', diaDelCiclo: 1, cobrado: 0 })).toEqual(f1)
-    expect(fichaTrasMarcar(f1, ok(2))).toEqual({ lleno: 2, posa: 2, avisoId: null })
+    expect(f1).toEqual({ lleno: 1, racha: 1, posa: 1, avisoId: null })
+    expect(fichaTrasMarcar(f1, { codigo: 'ya_marcado', racha: 1, diaDelCiclo: 1, cobrado: 0 })).toEqual(f1)
+    expect(fichaTrasMarcar(f1, ok(2))).toEqual({ lleno: 2, racha: 2, posa: 2, avisoId: null })
+    expect(fichaTrasMarcar(null, ok(1, 0, 4))).toEqual({ lleno: 1, racha: 4, posa: 1, avisoId: null })
   })
   it('el día del cobro la moneda espera a su aviso', () => {
     const f = fichaTrasMarcar(null, ok(3, 500), 'aviso-9')
-    expect(f).toEqual({ lleno: 3, posa: 1, avisoId: 'aviso-9' })
+    expect(f).toEqual({ lleno: 3, racha: 3, posa: 1, avisoId: 'aviso-9' })
     expect(monedaPosada(f, null, false)).toBe(false)
     expect(monedaPosada(f, { id: 'aviso-1' }, true)).toBe(false)       // la recogida va delante
     expect(monedaPosada(f, { id: 'aviso-9' }, false)).toBe(false)      // su aviso, antes de contar
@@ -67,6 +71,44 @@ describe('ECO-1d · la ficha del lobby (ubicación A)', () => {
   })
   it('el ciclo es de 3', () => {
     expect(CICLO_CONSTANCIA).toBe(3)
+  })
+})
+
+describe('LLE-1 · qué dice el recordatorio (D-2 y D-5)', () => {
+  const dia = '2026-12-12'
+  const clave = (racha, lleno, fecha = dia) => claveRecordatorio({ racha, lleno }, dia, fecha)
+
+  it('racha 1 es «Racha nueva»; 4, 7 y 10, «Día 1 de 3»; el 2, «mañana cobras»', () => {
+    expect(clave(1, 1)).toBe('lob.constancia.nueva')
+    for (const r of [4, 7, 10]) expect(clave(r, 1)).toBe('lob.constancia.dia1')
+    for (const r of [2, 5]) expect(clave(r, 2)).toBe('lob.constancia.dia2')
+  })
+  it('el día 3 (el del cobro) y sin ficha no dice nada', () => {
+    expect(clave(3, 3)).toBeNull()
+    expect(clave(0, 0)).toBeNull()
+    expect(claveRecordatorio(null, dia, dia)).toBeNull()
+  })
+  it('con el teléfono por delante del servidor, «más tarde»; por detrás o sin día, «mañana»', () => {
+    expect(clave(2, 2, '2026-12-13')).toBe('lob.constancia.dia2.hoy')
+    expect(clave(1, 1, '2027-01-01')).toBe('lob.constancia.nueva.hoy')
+    expect(clave(2, 2, '2026-12-11')).toBe('lob.constancia.dia2')
+    expect(claveRecordatorio({ racha: 2, lleno: 2 }, null, dia)).toBe('lob.constancia.dia2')
+  })
+  it('la madrugada de Venezuela: a las 0:30 de Caracas en Chicago aún es ayer', () => {
+    const ms = Date.UTC(2026, 11, 13, 4, 30)   // 0:30 del 13 en Caracas (UTC−4), 22:30 del 12 en Chicago
+    expect(diaChicago(ms)).toBe('2026-12-12')
+    expect(claveRecordatorio({ racha: 2, lleno: 2 }, diaChicago(ms), '2026-12-13')).toBe('lob.constancia.dia2.hoy')
+  })
+  it('los textos sellados, y ninguno de madrugada dice «mañana»', () => {
+    expect([[4, 1], [1, 1], [2, 2]].map(([r, d]) => TEXTOS_LLE_ES[clave(r, d)])).toEqual([
+      'Día 1 de 3 · vuelve mañana', 'Racha nueva: día 1 de 3 · vuelve mañana', 'Día 2 de 3 · mañana cobras',
+    ])
+    expect([[4, 1], [1, 1], [2, 2]].map(([r, d]) => TEXTOS_LLE_ES[clave(r, d, '2099-01-01')])).toEqual([
+      'Día 1 de 3 · vuelve más tarde', 'Racha nueva: día 1 de 3 · vuelve más tarde', 'Día 2 de 3 · vuelve más tarde y cobras',
+    ])
+  })
+  it('la fecha del teléfono es la local, con ceros', () => {
+    expect(fechaDelTelefono(new Date(2026, 0, 5, 0, 30).getTime())).toBe('2026-01-05')
   })
 })
 

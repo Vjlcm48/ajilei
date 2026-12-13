@@ -14,6 +14,7 @@ import { TEXTOS_PVP_ES } from './textos.pvp.es.js'
 import { TEXTOS_ANUNCIO_ES } from './textos.anuncio.es.js'
 import { TEXTOS_TUT_ES } from './textos.tut.es.js'
 import { TEXTOS_TIE_ES, TEXTOS_CORONA_ES } from './textos.tie.es.js'
+import { TEXTOS_LLE_ES } from './textos.lle.es.js'
 import { clavesRecibo } from '../hooks/tiendaCore.js'
 
 // ── IDI-0 · Contrato del diccionario ────────────────────────────────────────
@@ -576,6 +577,26 @@ describe('TIE-1b 1b-ii tramo A3 · vender el animado: la vitrina y el recibo', (
 
   it('ya no hay aviso «¡Listo! … es tu avatar» suelto: el avatar lo dice el recibo', () => {
     expect(TEXTOS_TIE_ES['tie.ava.listo']).toBeUndefined()
+  })
+})
+
+describe('LLE-1 · los textos de La llegada y del recordatorio viajan con su trozo (INV-84)', () => {
+  it('solo `lob.llegada.`, `lob.constancia.` y el aviso del bono; sin vacíos y fuera de la entrada', () => {
+    for (const [clave, valor] of Object.entries(TEXTOS_LLE_ES)) {
+      expect(clave, clave).toMatch(/^(lob\.(llegada|constancia)\.[a-z0-9.]+|aviso\.saldo\.bienvenida)$/)
+      expect(typeof valor === 'string' && valor.length > 0, clave).toBe(true)
+      expect(TEXTOS_ES[clave], clave).toBeUndefined()
+    }
+  })
+
+  it('un solo texto repetido, declarado: la llegada ofrece lo mismo que la tarjeta de la guiada', () => {
+    const vistos = new Map(Object.entries({ ...TEXTOS_ES, ...TEXTOS_TUT_ES }).map(([k, v]) => [v, k]))
+    const repetidos = []
+    for (const [clave, valor] of Object.entries(TEXTOS_LLE_ES)) {
+      if (vistos.has(valor)) repetidos.push(`${vistos.get(valor)} = ${clave}`)
+      else vistos.set(valor, clave)
+    }
+    expect(repetidos).toEqual(['tut.oferta.titulo = lob.llegada.aprende'])
   })
 })
 

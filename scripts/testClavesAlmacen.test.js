@@ -24,6 +24,8 @@
 // con el mismo molde: 25 claves, 19 accesores.
 // ASI-1 Ajuste L-2 (lámina, sin commit) añade `ajilei.mia` (local), el interruptor de Mia:
 // 26 claves, 20 accesores.
+// LLE-1 añade `ajilei.llegada` (local), la marca que el Bautizo deja para La llegada: 27
+// claves, 21 accesores.
 // Fuera de alcance: la sesión de Supabase (`sb-…-auth-token`), que la escribe
 // la biblioteca y no el código de `src/`.
 import { describe, it, expect } from 'vitest'
@@ -56,6 +58,7 @@ const CLAVES = [
   { clave: 'ajilei.origen', almacen: 'local', fuente: 'MED-1a T2 §2 · origen.js · de dónde vino, primer toque y 30 días; se borra tras el Bautizo (INV-87)' },
   { clave: 'ajilei.guia', almacen: 'local', fuente: 'TUT-1 T1 §1.4 y T3 §2.1 · Tutorial_v1.5 §1.2, §1.6 y §2.1 · guia.js · ofrecida, pendientePago, las señales y los capítulos vistos, en el aparato (la guiada hecha vive en el servidor)' },
   { clave: 'ajilei.mia', almacen: 'local', fuente: 'ASI-1 Fase1L Ajuste L-2 §3.3 · miaVisible.js · el interruptor Sí/No de Mia, en el aparato (la única verdad; se borra con «Eliminar cuenta»)' },
+  { clave: 'ajilei.llegada', almacen: 'local', fuente: 'LLE-1 Tanda §1 (D-3) · llegada.js · { uid, origen }: la escribe el Bautizo antes de crear el perfil y se borra al salir de La llegada (INV-99)' },
 ]
 
 // Los únicos módulos que tocan el almacenamiento del navegador.
@@ -79,6 +82,7 @@ const ACCESORES = [
   'src/lib/origen.js',             // ajilei.origen (MED-1a T2)
   'src/lib/guia.js',               // ajilei.guia (TUT-1 tanda 1)
   'src/lib/miaVisible.js',         // ajilei.mia (ASI-1 Ajuste L-2)
+  'src/lib/llegada.js',            // ajilei.llegada (LLE-1)
   'src/lib/limpiarAparato.js',     // CFG-1 1c: borra TODAS las ajilei.* y vacía sessionStorage al eliminar la cuenta (no escribe ninguna)
 ]
 
