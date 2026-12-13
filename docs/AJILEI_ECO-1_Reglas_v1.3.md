@@ -1,3 +1,5 @@
+> Sustituido por v1.4 — 2026-12-12
+
 # AJILEI · ECO-1 · Reglas del saldo · v1.3
 
 Normativo de la campaña ECO-1. Lo edita solo el rector. Fecha: 2026-10-13 (v1.2: 2026-10-09; v1.1: 2026-10-08; v1.0: 2026-10-06).

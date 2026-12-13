@@ -100,7 +100,8 @@ describe('ARN-3e · el registro se deja leer', () => {
 
   it('los ids son INV-nn y no se repiten', () => {
     const ids = invariantes.map((f) => f.celdas[0])
-    expect(ids.filter((id) => !/^INV-\d{2}$/.test(id))).toEqual([])
+    // Desde LLE-1 (D-8) el registro pasa de 99: dos cifras, o tres desde el 100 (nunca INV-007).
+    expect(ids.filter((id) => !/^INV-(\d{2}|[1-9]\d{2})$/.test(id))).toEqual([])
     expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([])
   })
 

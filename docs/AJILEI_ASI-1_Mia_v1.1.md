@@ -1,3 +1,5 @@
+> Sustituido por v1.2 — 2026-12-12
+
 # AJILEI · ASI-1 · Mia, la asistente · Normativo v1.1
 
 **Fecha:** 10 de diciembre de 2026 · **Estado:** cierre de ASI-1. Recoge la v1.0 (7-dic) con lo que cambiaron la lámina (1L y L-2), el corpus (v1.1 a v1.6) y la tanda de código (tramos S y A, ajustes A-2 a A-6), todo aprobado por Victor en sus STOP.
