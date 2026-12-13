@@ -1,6 +1,6 @@
-# AJILEI · Corpus de Mia v1.8 (copia para revisión)
+# AJILEI · Corpus de Mia v1.9 (copia para revisión)
 
-**Fecha:** 12-dic-2026 · **Sale de:** el corpus v1.7 con el cierre de ANU-1 («actualizar el corpus de Mia»): decisiones D-15, D-16 y D-17 de Victor en la ficha `AJILEI_ANU-1_Tanda_v1.1.md`. Es la **única copia del corpus que debe quedar en el repo** (decisión de Victor en el STOP-C de ASI-1): la v1.7 se retira al cerrar ANU-1. Las versiones anteriores no se versionaron. La v1.1, la verificada contra la app, se describe en `docs/reportes/AJILEI_ASI-1_Corpus_Informe_v1.0.md`; lo que cambió en las siguientes, hasta la v1.6, está en `docs/reportes/AJILEI_ASI-1_Cierre_v1.0.md`:
+**Fecha:** 12-dic-2026 · **Sale de:** el corpus v1.8 con el cierre de LLE-1 («actualizar el corpus de Mia»): decisión D-9 de Victor en la ficha `AJILEI_LLE-1_Tanda_v1.0.md`. Es la **única copia del corpus que debe quedar en el repo** (decisión de Victor en el STOP-C de ASI-1): la v1.8 se retira al cerrar LLE-1. Las versiones anteriores no se versionaron. La v1.1, la verificada contra la app, se describe en `docs/reportes/AJILEI_ASI-1_Corpus_Informe_v1.0.md`; lo que cambió en las siguientes, hasta la v1.6, está en `docs/reportes/AJILEI_ASI-1_Cierre_v1.0.md`:
 - **v1.2** (§1.1): la v1.1 sin líneas `Fuentes:` ni marcas de duda, con las 17 dudas resueltas;
 - **v1.3** (§3.1, J-1 a J-5): sin saludo; brevedad por tipo de pregunta; texto plano; el segundo insulto en una frase; soporte solo para lo suyo;
 - **v1.4** (§4.1, L-1 a L-3): la regla espejo; el saludo solo, sin menú; fuera de tema en dos frases;
@@ -9,6 +9,11 @@
 - **v1.7** (POST-1): el «+» de la sala, «Casi nada le gana», «Omitir» a los 5 s y la regla unificada de «Esta semana».
 **El que viaja:** `supabase/functions/mia/corpus.md`. Todo lo que hay en este archivo a partir de «# PARTE A» es **idéntico al byte** a ese archivo (lo vigila `scripts/testFuncionMia.test.js`). Quien cambie el corpus cambia los dos y vuelve a desplegar la función `mia`.
 **Mantenimiento:** se actualiza al cierre de cada campaña que cambie algo visible.
+
+**Qué cambió frente a la v1.8 (LLE-1; solo la Parte B, la Parte A no se toca):**
+- **La primera vez (B.5):** la moneda grande que se toca para recibir el regalo de bienvenida (ECO-1 v1.4 §12).
+- **La oferta de la guiada (B.3):** quien vio la bienvenida la encuentra en su siguiente visita al lobby (Tutorial v1.6 §1.2).
+- **La constancia (B.5):** con la primera entrada del día, la moneda dice en qué día vas (ECO-1 v1.4 §7). Y una corrección: al cobrar, lo que vuelve a empezar son las tres monedas; la racha sigue.
 
 **Qué cambió frente a la v1.7 (ANU-1):**
 - **El banco de frases hechas (A.3, nuevo; D-17):** las 19 frases y las cinco reglas de `AJILEI_Mia_Frases_v1.0.md`, aprobado por Victor, tal cual. Sustituye a los dos ejemplos sueltos de A.2 («Encantada de ayudarte…» y «Cuando quieras hablar del juego, aquí estoy.»); las reglas 5, 6 y 7 de A.2 remiten al banco.
@@ -145,7 +150,7 @@ Está en el lobby y en las pantallas con barra (Retar a las IAS, Jugar contra ju
   - **«Rankings»** (trofeo), a la izquierda (B.18);
   - **«Tienda»**, al centro (B.17);
   - **«Cómo se juega»** (libro abierto), a la derecha (B.4).
-- **La primera vez** que entras en un aparato, la app te ofrece la partida guiada: «Aprende en dos minutos», con «Jugar la guiada» o «Ahora no». Sale una sola vez. Después se llega a ella por «Cómo se juega».
+- **La primera vez** que entras en un aparato, la app te ofrece la partida guiada: «Aprende en dos minutos», con «Jugar la guiada» o «Ahora no». Sale una sola vez. Si ya viste la bienvenida, la oferta sale en tu siguiente visita al lobby. Después se llega a ella por «Cómo se juega».
 - En el lobby no hay un botón directo a la partida guiada ni a los videos.
 
 ## B.4 · «Cómo se juega» (libro abierto, abajo a la derecha del lobby)
@@ -168,6 +173,7 @@ Tres tarjetas:
 
 ## B.5 · Cómo conseguir HC gratis
 - **Bono de bienvenida:** **2.500 HC**, una sola vez, al crear tu perfil (cuando eliges tu nombre de usuario).
+  - La primera vez que entras, te espera una moneda grande: tócala y recibe tu regalo de bienvenida.
   - Es una vez por correo: si borras la cuenta y vuelves con el mismo correo, empiezas de cero y sin bono.
 - **Videos:** Tienda → estante **«Monedas»** → la tarjeta con la cinta **«GRATIS»**.
   - Cada video da **+500 HC**, hasta **8 al día**. Se reinician a la medianoche, hora de Chicago.
@@ -178,9 +184,10 @@ Tres tarjetas:
 - **Constancia:** entra **3 días seguidos** y recibes **500 HC** automáticamente.
   - Las tres monedas de arriba en el lobby marcan «1/3», «2/3» y «3/3».
   - Entrar dos veces el mismo día no cuenta doble. Si te saltas un día, vuelve a «1/3».
-  - Al completar los tres días cobras y la cuenta vuelve a empezar.
+  - Al completar los tres días cobras. Al día siguiente las tres monedas vuelven a empezar en «1/3», pero tu racha sigue.
   - Los días cuentan por el calendario de Chicago.
   - El día que cobras sale el aviso «+500 HC por tu constancia.».
+  - La primera vez que entras cada día, la moneda te dice en qué día vas.
 - **Partida guiada:** 2.000 o 1.000 HC, una sola vez (B.4).
 - **Jugando:** ganando manos contra las IAS o contra personas.
 

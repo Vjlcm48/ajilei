@@ -113,7 +113,7 @@ Está en el lobby y en las pantallas con barra (Retar a las IAS, Jugar contra ju
   - **«Rankings»** (trofeo), a la izquierda (B.18);
   - **«Tienda»**, al centro (B.17);
   - **«Cómo se juega»** (libro abierto), a la derecha (B.4).
-- **La primera vez** que entras en un aparato, la app te ofrece la partida guiada: «Aprende en dos minutos», con «Jugar la guiada» o «Ahora no». Sale una sola vez. Después se llega a ella por «Cómo se juega».
+- **La primera vez** que entras en un aparato, la app te ofrece la partida guiada: «Aprende en dos minutos», con «Jugar la guiada» o «Ahora no». Sale una sola vez. Si ya viste la bienvenida, la oferta sale en tu siguiente visita al lobby. Después se llega a ella por «Cómo se juega».
 - En el lobby no hay un botón directo a la partida guiada ni a los videos.
 
 ## B.4 · «Cómo se juega» (libro abierto, abajo a la derecha del lobby)
@@ -136,6 +136,7 @@ Tres tarjetas:
 
 ## B.5 · Cómo conseguir HC gratis
 - **Bono de bienvenida:** **2.500 HC**, una sola vez, al crear tu perfil (cuando eliges tu nombre de usuario).
+  - La primera vez que entras, te espera una moneda grande: tócala y recibe tu regalo de bienvenida.
   - Es una vez por correo: si borras la cuenta y vuelves con el mismo correo, empiezas de cero y sin bono.
 - **Videos:** Tienda → estante **«Monedas»** → la tarjeta con la cinta **«GRATIS»**.
   - Cada video da **+500 HC**, hasta **8 al día**. Se reinician a la medianoche, hora de Chicago.
@@ -146,9 +147,10 @@ Tres tarjetas:
 - **Constancia:** entra **3 días seguidos** y recibes **500 HC** automáticamente.
   - Las tres monedas de arriba en el lobby marcan «1/3», «2/3» y «3/3».
   - Entrar dos veces el mismo día no cuenta doble. Si te saltas un día, vuelve a «1/3».
-  - Al completar los tres días cobras y la cuenta vuelve a empezar.
+  - Al completar los tres días cobras. Al día siguiente las tres monedas vuelven a empezar en «1/3», pero tu racha sigue.
   - Los días cuentan por el calendario de Chicago.
   - El día que cobras sale el aviso «+500 HC por tu constancia.».
+  - La primera vez que entras cada día, la moneda te dice en qué día vas.
 - **Partida guiada:** 2.000 o 1.000 HC, una sola vez (B.4).
 - **Jugando:** ganando manos contra las IAS o contra personas.
 

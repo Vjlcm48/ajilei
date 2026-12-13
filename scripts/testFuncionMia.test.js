@@ -4,7 +4,7 @@
 // cuerpo, el orden (los candados ANTES de llamar a Claude), la forma de la petición (el
 // corpus solo y en caché; el nombre del servidor en el turno del jugador), la forma de cada
 // respuesta, la devolución del mensaje cuando falla el servicio (D-12) y que el registro no
-// lleva nunca el texto. Además, el corpus v1.8 (ANU-1) tal como viaja y su copia en `docs/`.
+// lleva nunca el texto. Además, el corpus v1.9 (LLE-1) tal como viaja y su copia en `docs/`.
 // Vive en `scripts/` porque `npm test` y `aislado` solo corren `scripts/` y `src/`.
 import { describe, expect, it } from 'vitest'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
@@ -281,8 +281,8 @@ describe('mia · el token y CORS', () => {
   })
 })
 
-// ── 5 · El corpus v1.8 y lo que viaja con la función ────────────────────────
-describe('mia · el corpus v1.8 (K-1, Ajustes A-2, A-3, A-4 y A-6 de ASI-1; POST-1; ANU-1) y el despliegue', () => {
+// ── 5 · El corpus v1.9 y lo que viaja con la función ────────────────────────
+describe('mia · el corpus v1.9 (K-1, Ajustes A-2, A-3, A-4 y A-6 de ASI-1; POST-1; ANU-1; LLE-1) y el despliegue', () => {
   it('sin líneas `Fuentes:` ni marcas de duda; empieza por la Parte A', () => {
     expect(CORPUS.startsWith('# PARTE A')).toBe(true)
     expect(CORPUS).not.toMatch(/^Fuentes:/m)
@@ -392,8 +392,19 @@ describe('mia · el corpus v1.8 (K-1, Ajustes A-2, A-3, A-4 y A-6 de ASI-1; POST
     expect(CORPUS).not.toMatch(/Encantada de ayudarte|Cuando quieras hablar del juego, aquí estoy/)
   })
 
+  it('v1.9 (LLE-1): la moneda grande de la primera vez, el día de la constancia y cuándo sale la oferta de la guiada', () => {
+    const b5 = CORPUS.slice(CORPUS.indexOf('## B.5 · '), CORPUS.indexOf('## B.6 · '))
+    expect(b5).toMatch(/\*\*Bono de bienvenida:\*\*.*\n {2}- La primera vez que entras, te espera una moneda grande: tócala y recibe tu regalo de bienvenida\.\n/)
+    expect(b5).toContain('La primera vez que entras cada día, la moneda te dice en qué día vas.')
+    // Al cobrar vuelve a empezar la ficha, no la racha (ECO-1 §7).
+    expect(b5).toContain('Al día siguiente las tres monedas vuelven a empezar en «1/3», pero tu racha sigue.')
+    expect(CORPUS).not.toMatch(/cobras y la cuenta vuelve a empezar/)
+    const b3 = CORPUS.slice(CORPUS.indexOf('## B.3 · '), CORPUS.indexOf('## B.4 · '))
+    expect(b3).toContain('Si ya viste la bienvenida, la oferta sale en tu siguiente visita al lobby.')
+  })
+
   it('la copia para revisión en docs/ lleva el corpus idéntico al byte tras su cabecera', () => {
-    const copia = leer('docs/AJILEI_ASI-1_Corpus_v1.8.md')
+    const copia = leer('docs/AJILEI_ASI-1_Corpus_v1.9.md')
     // El corte es la línea que EMPIEZA por «# PARTE A» (la cabecera la nombra en medio de una).
     const corte = copia.indexOf('\n# PARTE A · ')
     expect(corte).toBeGreaterThan(0)
