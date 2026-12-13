@@ -27,7 +27,7 @@ import {
   NAVEGADOR_SELLADO, ORDEN_INSTALAR, CODIGO, ErrorInstrumento,
   canalPedido, comprobarVersion, faltaNavegador, leerOpciones, pidQueEscucha, decidirBuild,
   esLocal, clasificarPeticion, respuestaSupabase, corteDelArnes, veredictoAislamiento,
-  crearBanco, SALDO_ARNES,
+  crearBanco, hoyYaMarcado, SALDO_ARNES,
 } from './nucleo.mjs'
 
 export { CODIGO, ErrorInstrumento, ETIQUETA_NAVEGADOR, NAVEGADOR_SELLADO, codigoDeSalida, veredictosDSK, MODOS_DSK } from './nucleo.mjs'
@@ -328,7 +328,7 @@ export async function aislarContexto(ctx) {
       RED.supabase++
       const u = new URL(r.url())
       // ECO-1c · un banco imitado por contexto, por si una mesa se sienta aquí.
-      ctx.__banco ??= crearBanco({ saldo: SALDO_ARNES })
+      ctx.__banco ??= hoyYaMarcado(ctx, crearBanco({ saldo: SALDO_ARNES }))
       let params = null
       try { params = r.postDataJSON() } catch { params = null }
       return route.fulfill({ status: 200, contentType: 'application/json',
@@ -426,6 +426,17 @@ let pausaDelArnes = 'apagada'
 /** `diagDSK anu` (y solo él) ve la pausa de anuncio de las mesas contra la IA. */
 export function pausaReal(real = true) { pausaDelArnes = real ? 'real' : 'apagada' }
 
+// LLE-1 (D-7) · la primera entrada del día enseña tres segundos una cápsula bajo la ficha de
+// la constancia. Los demás modos miden el lobby, no la cápsula: en todo contexto la cuenta
+// nace con «hoy ya marcado» (racha 1), que pinta la misma ficha «1/3» de siempre. Contra
+// `vite preview` lo siembra quien crea el banco (`nucleo.hoyYaMarcado`, según
+// `ctx.__recordatorio`); en 5173, el banco del bypass, que lee esta bandera. Una racha que la
+// vara siembre a propósito no se toca. `diagDSK constancia` y `diagDSK lle` piden el real.
+export const SIN_RECORDATORIO = () => { window.__arnesSinRecordatorio = true }
+let recordatorioDelArnes = 'apagado'
+/** `diagDSK constancia` y `diagDSK lle` (y solo ellos) ven la primera entrada del día. */
+export function recordatorioReal(real = true) { recordatorioDelArnes = real ? 'real' : 'apagado' }
+
 /**
  * Engancha el aislamiento en TODO contexto que abra este navegador. Se aplica
  * solo en `navegadorArnes()`; un navegador lanzado aparte (el WebKit de
@@ -441,6 +452,8 @@ export function aislarNavegador(browser) {
     else ctx.__escala = 'real'
     if (guiaDelArnes === 'vista') await ctx.addInitScript(GUIA_VISTA)
     if (pausaDelArnes === 'apagada') await ctx.addInitScript(SIN_PAUSA_IA)
+    ctx.__recordatorio = recordatorioDelArnes
+    if (recordatorioDelArnes === 'apagado') await ctx.addInitScript(SIN_RECORDATORIO)
     return ctx
   }
   browser.__aislado = true

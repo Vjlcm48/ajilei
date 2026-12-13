@@ -8,9 +8,42 @@ import {
   codigoDeSalida, canalPedido, comprobarVersion, faltaNavegador, leerOpciones, esBanderaComun,
   pidQueEscucha, veredictosDSK, VEREDICTO_DSK, MODOS_DSK,
   esLocal, clasificarPeticion, respuestaSupabase, corteDelArnes, veredictoAislamiento, PERFIL_ARNES, decidirBuild,
-  respuestaRpc, SALDO_ARNES,
+  respuestaRpc, SALDO_ARNES, crearBanco, hoyYaMarcado,
 } from './nucleo.mjs'
 import { readFileSync } from 'node:fs'
+import { sumarDias } from '../../src/dev/bancoImitado.js'
+
+describe('LLE-1 · D-7 · el recordatorio de la constancia nace apagado', () => {
+  const codigo = async (b) => (await b.rpc('marcar_ingreso')).data.codigo
+  it('por defecto la cuenta ya marcó hoy, con la ficha del día 1', async () => {
+    for (const ctx of [undefined, {}, { __recordatorio: 'apagado' }]) {
+      const b = hoyYaMarcado(ctx, crearBanco())
+      expect(b.constancia).toEqual({ racha: 1, ultimo_dia: b.hoy() })
+      expect(await codigo(b)).toBe('ya_marcado')
+    }
+  })
+  it('`recordatorioReal()` deja el banco como nace: la primera entrada dice `ok`', async () => {
+    const b = hoyYaMarcado({ __recordatorio: 'real' }, crearBanco())
+    expect(b.constancia).toBeNull()
+    expect(await codigo(b)).toBe('ok')
+  })
+  it('una racha sembrada por la vara no se toca', () => {
+    const b = crearBanco()
+    b.constanciaAdmin(2, sumarDias(b.hoy(), -1))
+    const antes = b.constancia
+    expect(hoyYaMarcado({}, b).constancia).toEqual(antes)
+  })
+  it('el terreno común apaga TODO contexto, y solo `constancia` y `lle` lo piden real', () => {
+    const comun = readFileSync(new URL('./comun.mjs', import.meta.url), 'utf8')
+    expect(comun).toContain("let recordatorioDelArnes = 'apagado'")
+    expect(comun).toMatch(/ctx\.__recordatorio = recordatorioDelArnes\s+if \(recordatorioDelArnes === 'apagado'\) await ctx\.addInitScript\(SIN_RECORDATORIO\)/)
+    for (const f of ['../eco/constancia.mjs', '../lle/lle.mjs']) {
+      const t = readFileSync(new URL(f, import.meta.url), 'utf8')
+      expect(t, f).toMatch(/recordatorioReal\(\)/)
+      expect(t, f).toMatch(/finally \{[^}]*recordatorioReal\(false\)/)
+    }
+  })
+})
 
 describe('D1/D2 · el navegador sellado', () => {
   it('es el Chromium que trae la versión FIJADA de playwright-core', () => {

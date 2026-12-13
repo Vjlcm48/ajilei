@@ -32,6 +32,7 @@
 import { contextoCap } from '../cap/capMesa.mjs'
 import { recorrerRuta, esperarMesa } from '../rutaMesa.mjs'
 import { jugarMano, nuevoJuego } from '../arnes/autojuego.mjs'
+import { recordatorioReal } from '../arnes/comun.mjs'
 import { crearBanco } from '../arnes/nucleo.mjs'
 import { sumarDias } from '../../src/dev/bancoImitado.js'
 import { montoTexto } from '../../src/config/tapetes.js'
@@ -132,7 +133,14 @@ async function tocarRetar(page) {
   await page.click('[data-accion="cta"]')
 }
 
-export async function runConstancia(browser, { base, out = 'capturas-constancia' }) {
+// LLE-1 (D-7) · esta vara mide la primera entrada del día: pide la cuenta sin marcar, que el
+// arnés apaga en todos los demás modos (`arnes/comun.mjs`).
+export async function runConstancia(browser, opciones) {
+  recordatorioReal()
+  try { return await recorrer(browser, opciones) } finally { recordatorioReal(false) }
+}
+
+async function recorrer(browser, { base, out = 'capturas-constancia' }) {
   const puntos = {}
   const errores = []
   const sinCobertura = []

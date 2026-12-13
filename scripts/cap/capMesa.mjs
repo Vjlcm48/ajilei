@@ -27,7 +27,7 @@
 import { readFileSync, existsSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { recorrerRuta } from '../rutaMesa.mjs'
-import { respuestaRpc, crearBanco, SALDO_ARNES } from '../arnes/nucleo.mjs'
+import { respuestaRpc, crearBanco, hoyYaMarcado, SALDO_ARNES } from '../arnes/nucleo.mjs'
 import { sembrarAzar } from '../arnes/siembra.mjs'
 
 // ── Constantes selladas ─────────────────────────────────────────────────────
@@ -187,7 +187,8 @@ export async function contextoCap(browser, vista, base, { semilla = SEMILLA_CAP,
   // su registro (`ctx.__aislamiento`), además de los que sí disparen el evento.
   const red = { supabase: [], fuera: [], sockets: ctx.__aislamiento ? ctx.__aislamiento.sockets : [] }
   // ECO-1c · el servidor imitado de ESTE contexto, con el saldo que se pida.
-  const banco = billetera?.banco ?? crearBanco({ saldo: billetera?.saldo ?? SALDO_ARNES })
+  // LLE-1 · con «hoy ya marcado», salvo la racha que la vara siembre o `recordatorioReal()`.
+  const banco = hoyYaMarcado(ctx, billetera?.banco ?? crearBanco({ saldo: billetera?.saldo ?? SALDO_ARNES }))
   if (billetera) { billetera.banco = banco; billetera.__saldoVisto = billetera.saldo }
   const origen = new URL(base).host
   // UNA ruta para todo: lo local pasa, Supabase se contesta aquí, lo demás se

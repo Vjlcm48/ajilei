@@ -60,6 +60,10 @@
 //            producción; con `?anu=cada:2`, «Omitir», el tope, la pieza, Δ = 0 de la mesa, el
 //            Premium, la guiada, la pestaña oculta, los eventos y la bandera.
 //            `ANU_CONTROL=omitir-ya|sin-guarda-premium|frase-larga`. Ver `scripts/anu/anu.mjs`.
+//   lle    → LLE-1: La llegada (INV-99, INV-100) y el recordatorio de la constancia (INV-101).
+//            El Bautizo entero, el regalo, los botones, Mia, la tarjeta de la guiada, la sala,
+//            quien no la ve, el recordatorio y O1 en los cinco tamaños.
+//            `LLE_CONTROL=mia-antes|se-repite`. Ver `scripts/lle/lle.mjs`.
 //   lec    → LEC-1 1-c: la vara `lec.mapa`. Los pisos de la letra que LEC-1 subió (LEC_PISOS),
 //            lo que no subió con su cifra (LEC_EXCEPCIONES) y nada bajo 9 px fuera de ellas,
 //            en 360×640, 390×844, 640×360 y la mesa en 1920×1080. Ver `scripts/lec/lec.mjs`.
@@ -394,6 +398,7 @@ import { runLec } from './lec/lec.mjs'
 import { runAva } from './tie/ava.mjs'
 import { runAnu } from './anu/anu.mjs'
 import { runNoc } from './noc/noc.mjs'
+import { runLle } from './lle/lle.mjs'
 import { runTut } from './tut/tut.mjs'
 import { runTutGuiada } from './tut/guiada.mjs'
 import { runTutPuerta } from './tut/puerta.mjs'
@@ -512,7 +517,8 @@ const VC_SIN_RESERVA = (() => {
 // CFG-1 1a · y `cfg`: la hoja del ⚙, el ojito y los tocables de 44 fuera de la mesa.
 // TIE-1 1a · y `tienda`: la tienda, la vitrina y la ventana de compra.
 // NOC-1 T1 · y `noc`: la franja contra el bundle real; la mesa, en su 5173 auxiliar.
-const MODOS_PREVIEW = ['lob', 'msg', 'saldo', 'mesaia', 'constancia', 'video', 'tam', 'webkit', 'tab', 'rnk', 'suma', 'cfg', 'tienda', 'noc']
+// LLE-1 · y `lle`: el Bautizo entero y La llegada, contra el bundle real.
+const MODOS_PREVIEW = ['lob', 'msg', 'saldo', 'mesaia', 'constancia', 'video', 'tam', 'webkit', 'tab', 'rnk', 'suma', 'cfg', 'tienda', 'noc', 'lle']
 const BASE_PROD = MODOS_PREVIEW.includes(process.argv[2])
   ? (EXTERNO ? (process.env.AJILEI_BASE || 'http://localhost:4173') : `http://localhost:${OPC.puerto || 4173}`)
   : (EXTERNO ? (process.env.AJILEI_BASE_PROD || 'http://localhost:4173') : `http://localhost:${OPC.puertoAux || 4173}`)
@@ -15602,7 +15608,7 @@ try {
   // ECO-1g · `video` también: sus tres mandos (`?apu=video:`) sólo existen en
   // desarrollo con bypass, y los comprueba su punto auxiliar.
   // CFG-1 1e · y `cfg`: el caso «contra humanos» de cfg.menu (`?cfg=mesa-humanos`).
-  if (!EXTERNO && (MODE === 'saldo' || MODE === 'mesaia' || MODE === 'video' || MODE === 'cfg' || MODE === 'noc')) {
+  if (!EXTERNO && (MODE === 'saldo' || MODE === 'mesaia' || MODE === 'video' || MODE === 'cfg' || MODE === 'noc' || MODE === 'lle')) {
     await servidorArnes({ tipo: 'dev', puerto: OPC.puertoAux || 5173, bypass: true })
   }
   if (!EXTERNO && (MODE === 'luz' || MODE === 'rev')) {
@@ -15758,6 +15764,12 @@ try {
   // NOC-1 T1 · `noc`: la franja en el bundle real (4173) y la mesa y la victoria en 5173.
   if (MODE === 'noc') {
     report.noc = await runNoc(browser, { base: BASE_PROD, baseDev: BASE_SALDO_DEV })
+  }
+  // LLE-1 · `lle`: La llegada y el recordatorio de la constancia. El Bautizo entero y casi todo
+  // en el bundle real (4173); Mia, la unión que sale bien y los textos de `?lle=`, en 5173.
+  // Ver `scripts/lle/lle.mjs`.
+  if (MODE === 'lle') {
+    report.lle = await runLle(browser, { base: BASE_PROD, baseDev: BASE_SALDO_DEV })
   }
   // TIE-1b 1b-ii · `ava`: los nueve huecos del avatar (INV-95): Δ = 0 con avatar y con la
   // inicial, el archivo según el DPR, el pendiente derivado y la mesa sin avatar. Contra 5173

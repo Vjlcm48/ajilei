@@ -27,7 +27,7 @@
 // Las dos series llevan la hora de la página (`performance.now`), y el arnés
 // mete sus propias marcas (`window.__bieMarca`) para repartirlas por gesto.
 import { hostSupabase, PERFIL_CAP } from '../cap/capMesa.mjs'
-import { respuestaRpc, crearBanco, SALDO_ARNES } from '../arnes/nucleo.mjs'
+import { respuestaRpc, crearBanco, hoyYaMarcado, SALDO_ARNES } from '../arnes/nucleo.mjs'
 
 // Duraciones decodificadas en Edge (Fase 0 §A1): rasgueo 3,657 s, clic 0,528 s.
 // El desbloqueo de Howler es un búfer de 1 muestra a 22 050 Hz (≈ 0,000045 s).
@@ -121,7 +121,7 @@ export async function contextoBie(browser, vista, base, { perfilMs = 0, verifyMs
   const red = { supabase: [], fuera: [] }
   const origen = new URL(base).host
   // ECO-1c · el servidor imitado de las mesas, uno por contexto.
-  const banco = crearBanco({ saldo: SALDO_ARNES })
+  const banco = hoyYaMarcado(ctx, crearBanco({ saldo: SALDO_ARNES }))   // LLE-1 · «hoy ya marcado»
   await ctx.route('**/*', async (route) => {
     const r = route.request()
     const u = new URL(r.url())

@@ -217,6 +217,7 @@ export const VEREDICTO_DSK = Object.freeze({
   lec: ARRIBA('verde'),         // LEC-1 1-c · los pisos de la letra (`lec.mapa`)
   ava: ARRIBA('verde'),         // TIE-1b 1b-ii · los nueve huecos del avatar (INV-95)
   anu: ARRIBA('verde'),         // ANU-1 · la pausa de anuncio contra las IAS
+  lle: ARRIBA('verde'),         // LLE-1 · La llegada y el recordatorio de la constancia (INV-99–101)
   tut: ARRIBA('verde'),         // TUT-1 tanda 1 · la capa de señalización nunca mueve una caja (INV-89)
   noc: ARRIBA('verde'),         // NOC-1 T1 · la franja, su temporizador, la pastilla y la victoria de la Noche (INV-92)
   // `matrixOk`
@@ -233,7 +234,7 @@ export const VEREDICTO_DSK = Object.freeze({
 export const MODOS_DSK = Object.freeze([
   'humo', 'd1d2', 'd3', 'bug', 'shots', 'gate', 'lob', 'retar', 'apu', 'b1', 'tactil', 'p1', 'p2',
   'r1', 'r2', 'o1', 'h1', 'm1', 'a1', 'f1', 'z1', 'o2', 'a2', 'u1', 'menu-movil', 'u2', 'u3',
-  'vc', 'msg', 'tapetes', 'vuelo', 'luz', 'rev', 'rec', 'congelado', 'saldo', 'mesaia', 'revive', 'constancia', 'video', 'tam', 'webkit', 'tab', 'rnk', 'suma', 'cfg', 'tienda', 'pvp', 'lec', 'tut', 'noc', 'ava', 'anu',
+  'vc', 'msg', 'tapetes', 'vuelo', 'luz', 'rev', 'rec', 'congelado', 'saldo', 'mesaia', 'revive', 'constancia', 'video', 'tam', 'webkit', 'tab', 'rnk', 'suma', 'cfg', 'tienda', 'pvp', 'lec', 'tut', 'noc', 'ava', 'anu', 'lle',
 ])
 const CLAVES_META = new Set(['mode', 'ts', 'commit', 'arnes', 'error', 'veredicto', 'codigo'])
 
@@ -301,6 +302,17 @@ export const PERFIL_ARNES = Object.freeze({ id: '0ca90000-0000-4000-8000-0000000
 // la cifra con la que nacieron las varas, para que ninguna se mueva. El modo
 // `saldo` de diagDSK sirve otra (3.700) para que una constante no pueda pasar.
 export const SALDO_ARNES = 5000
+
+/**
+ * LLE-1 (D-7) · la cuenta del arnés ya marcó hoy (racha 1): la ficha «1/3» de siempre, sin el
+ * recordatorio de la primera entrada del día. Lo pasa quien crea el banco de un contexto
+ * (`comun.mjs`, `contextoCap`, `contextoBie`). No toca la racha que la vara sembró, ni nada en
+ * un contexto que lo pidió real (`recordatorioReal()`). Devuelve el mismo banco.
+ */
+export function hoyYaMarcado(ctx, banco) {
+  if (ctx?.__recordatorio !== 'real' && banco.constancia === null) banco.constanciaAdmin(1, banco.hoy())
+  return banco
+}
 
 /**
  * Lo que contesta el arnés a una RPC. `mi_billetera` → el saldo; el resto →
