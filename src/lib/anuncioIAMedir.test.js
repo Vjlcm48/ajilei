@@ -50,7 +50,9 @@ describe('ANU-1 · el espejo: cliente, banco imitado y SQL admiten lo mismo', ()
 
   it('la lista blanca: los cinco de antes, letra por letra, y los tres nuevos detrás', () => {
     const lista = cuerpo.match(/p_tipo not in \(([^)]+)\)/)[1]
-    expect([...lista.matchAll(/'([a-z_]+)'/g)].map((m) => m[1])).toEqual(Object.keys(EVENTOS_CLIENTE_SQL))
+    // LLE-1 · su migración pone los cuatro `llegada_*` delante y no toca los de esta: lo mira
+    // `llegadaMedir.test.js` contra la suya.
+    expect([...lista.matchAll(/'([a-z_]+)'/g)].map((m) => m[1])).toEqual(Object.keys(EVENTOS_CLIENTE_SQL).filter((t) => !t.startsWith('llegada_')))
     expect(lista.startsWith("'pvp_reconexion', 'mia_abrir', 'mia_idea', 'mia_ocultar', 'mia_mostrar', ")).toBe(true)
     expect(Object.keys(EVENTOS_CLIENTE_SQL).slice(-3)).toEqual([...TIPOS_ANUNCIO_IA])
   })

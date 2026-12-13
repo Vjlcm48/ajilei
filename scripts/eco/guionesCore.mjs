@@ -53,6 +53,8 @@ export const GUIONES_VIGENTES = Object.freeze([
   // ANU-1: el de Victor (no escribe nada: prueba el cuerpo desplegado de registrar_evento sobre
   // tablas temporales, molde de POST-1).
   Object.freeze({ archivo: 'anu1_verificacion.sql', filas: 7, migracion: '20261211180000_anu1_eventos.sql' }),
+  // LLE-1: el de Victor, con el mismo molde (no escribe nada).
+  Object.freeze({ archivo: 'lle1_verificacion.sql', filas: 7, migracion: '20261212200000_lle1_eventos.sql' }),
 ])
 
 /**

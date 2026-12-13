@@ -19,6 +19,8 @@ Las abre Victor en el SQL Editor de Supabase. Son texto de solo lectura: no crea
 | MED · 13 · Vigilancia de la medición | `med_13_vigilancia.sql` | `medicion_invalida`, filas por tipo, última fila y tamaños |
 | MED · 14 · Generador: nuevos por cada 100 activos | `med_14_generador.sql` | Por mes: cuentas nuevas, activos y nuevos por cada 100 activos |
 | MED · 15 · La pausa de anuncio contra las IAS | `med_15_pausa_ias.sql` | Por semana, reto y mano: pausas, omisiones y su segundo, vistas enteras y sin cierre |
+| MED · 16 · La llegada | `med_16_llegada.sql` | Por semana de registro: cuántas la vieron, tocaron la moneda, por dónde salieron, si cobraron la guiada y si volvieron al día siguiente |
+| MED · 17 · La constancia día a día | `med_17_constancia.sql` | Por semana y día del ciclo (1, 2 o 3 de 3): ingresos y qué parte volvió al día siguiente |
 
 ## La Noche (NOC-1)
 
@@ -46,6 +48,8 @@ Un avatar animado se produce una vez, bajo pedido y en 72 h, y queda para todos 
 - **Reconexión:** las dos vías cuentan y van separadas por `via`. El bloqueo de pantalla con la mesa abierta es una reconexión por `canal`.
 - **Pausa de anuncio:** cada asiento sale por una de cuatro puertas: omitió, lo devolvió el tope, lo devolvió la mesa, o no volvió (un `anuncio_inicio` sin cierre).
 - **Pausa contra las IAS** (ANU-1): cada `anuncio_ia_inicio` sale por una de tres: omitió, la vio entera (venció el tope de 30 s) o quedó sin cierre (cerró o recargó la página). Los segundos cuentan solo con la página a la vista.
+- **La llegada** (LLE-1): se cuenta por cuenta y en la semana de su registro. `via` dice si entró por el lobby o por el enlace de una sala. «Sin salida» la vio y no pulsó ningún botón de salida.
+- **Día del ciclo** (LLE-1): sale de la racha de cada `ingreso`: 1, 2, 3 y otra vez 1. El recordatorio del lobby no tiene evento: su efecto se mira en la 17, antes y después del 12 de diciembre de 2026.
 - **Código verificado:** `auth.users.email_confirmed_at`. `created_at` es cuándo se pidió el código.
 - **País:** el elegido (`profiles.pais`) y el derivado de la zona horaria. Un `origen` nulo es «previo».
 - **Purga:** ninguna hasta junio de 2027. La 13 avisa si la base pasa de 300 MB.

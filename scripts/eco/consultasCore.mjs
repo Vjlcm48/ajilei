@@ -29,6 +29,9 @@ export const CONSULTAS_MED = Object.freeze([
   consulta('14', 'generador', 'Generador: nuevos por cada 100 activos'),
   // ANU-1 · los tres `anuncio_ia_*` del cliente (D-11). La 11 sigue siendo la de personas.
   consulta('15', 'pausa_ias', 'La pausa de anuncio contra las IAS'),
+  // LLE-1 · los cuatro `llegada_*` (D-6) y la constancia, que sólo lee `ingreso`.
+  consulta('16', 'llegada', 'La llegada'),
+  consulta('17', 'constancia', 'La constancia día a día'),
 ])
 
 // NOC-1 · T1 §D · las consultas de la Noche. Misma carpeta, misma cabecera y la misma
@@ -200,6 +203,59 @@ export const PRUEBAS_CON_DATOS = Object.freeze([
       ]
     },
   }),
+  // LLE-1 · tres cuentas de hace 3 días: una toca y sale por «Aprende» y vuelve al día
+  // siguiente; otra la ve y no pulsa nada; la tercera no la ve. Las cuentas previas del banco
+  // son de hoy: solo mueven `cuentas_nuevas`, y por eso se suma lo demás.
+  Object.freeze({
+    archivo: 'med_16_llegada.sql',
+    siembra: `${cuentasLle(3)}
+      insert into public.eventos (jugador_id, tipo, creado_en, datos) values
+      ${[
+    ...['llegada_mostrada', 'llegada_regalo', 'llegada_aprende'].map((t) => eventoLle(1, t, 3, { via: 'lobby' })),
+    eventoLle(1, 'ingreso', 2, { racha: 2 }),
+    eventoLle(2, 'llegada_mostrada', 3, { via: 'sala' }),
+  ].join(',\n      ')}`,
+    comprobar(filas) {
+      const suma = (k) => filas.reduce((s, f) => s + num(f[k]), 0)
+      const f = filas.find((x) => num(x.la_vieron) > 0)
+      if (!f) return ['ninguna semana con La llegada vista']
+      return [
+        ...distinto('cuentas_nuevas, al menos las tres', suma('cuentas_nuevas') >= 3, true),
+        ...distinto('la_vieron', suma('la_vieron'), 2),
+        ...distinto('tocaron', suma('tocaron'), 1),
+        ...distinto('pct_tocaron', num(f.pct_tocaron), 50),
+        ...distinto('aprende', suma('aprende'), 1),
+        ...distinto('pct_aprende', num(f.pct_aprende), 50),
+        ...distinto('al_lobby', suma('al_lobby'), 0),
+        ...distinto('sin_salida', suma('sin_salida'), 1),
+        ...distinto('cobraron_guiada', suma('cobraron_guiada'), 0),
+        ...distinto('volvieron_d1', suma('volvieron_d1'), 1),
+      ]
+    },
+  }),
+  // LLE-1 · una cuenta con cuatro días seguidos (hace 5, 4, 3 y 2) y ninguno más: el día 1 del
+  // ciclo sale dos veces (rachas 1 y 4) y solo la primera volvió. El ingreso de ayer de otra
+  // cuenta no cuenta: su día siguiente es hoy. Puede partirse en dos semanas: se suma por día.
+  Object.freeze({
+    archivo: 'med_17_constancia.sql',
+    siembra: `${cuentasLle(6)}
+      insert into public.eventos (jugador_id, tipo, creado_en, datos) values
+      ${[
+    ...[1, 2, 3, 4].map((racha) => eventoLle(1, 'ingreso', 6 - racha, { racha })),
+    eventoLle(2, 'ingreso', 1, { racha: 2 }),
+  ].join(',\n      ')}`,
+    comprobar(filas) {
+      const dia = (n, k) => filas.filter((f) => num(f.dia_del_ciclo) === n).reduce((s, f) => s + num(f[k]), 0)
+      return [
+        ...distinto('día 1 · ingresos', dia(1, 'ingresos'), 2),
+        ...distinto('día 1 · volvieron', dia(1, 'volvieron_al_dia_siguiente'), 1),
+        ...distinto('día 2 · ingresos', dia(2, 'ingresos'), 1),
+        ...distinto('día 2 · volvieron', dia(2, 'volvieron_al_dia_siguiente'), 1),
+        ...distinto('día 3 · ingresos', dia(3, 'ingresos'), 1),
+        ...distinto('día 3 · volvieron', dia(3, 'volvieron_al_dia_siguiente'), 1),
+      ]
+    },
+  }),
   // NOC-1 · la auditoría, con la Noche de ejemplo (sáb 12-dic-2026, 22:00Z–02:00Z más 2 h).
   // La pareja A–B juega dos partidas (cuatro manos a 10 s y dos a 30 s) y A, B y C una
   // de 3 (dos manos a 60 s). Fuera: una mano sin Noche, una antes y otra después de la
@@ -256,6 +312,22 @@ export const PRUEBAS_CON_DATOS = Object.freeze([
     },
   }),
 ])
+
+// LLE-1 · tres cuentas fabricadas (1, 2 y 3), registradas hace `dias`, y un evento suyo.
+function uidLle(n) { return `e1a3a000-0000-4000-8000-00000000d00${n}` }
+function eventoLle(n, tipo, dias, datos) {
+  return `('${uidLle(n)}', '${tipo}', now() - interval '${dias} days', '${JSON.stringify(datos)}'::jsonb)`
+}
+function cuentasLle(dias) {
+  return `
+      insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
+                              created_at, updated_at, raw_app_meta_data, raw_user_meta_data)
+      select u.id::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+             'lle01.' || u.n || '@example.invalid', '', now(), now(), '{}', '{}'
+        from (values ${[1, 2, 3].map((n) => `('${uidLle(n)}', '${n}')`).join(', ')}) as u(id, n);
+      insert into public.profiles (id, username, created_at)
+      values ${[1, 2, 3].map((n) => `('${uidLle(n)}', 'llecta_${n}', now() - interval '${dias} days')`).join(', ')};`
+}
 
 function siembraNoc() {
   const uid = (x) => `e1a3a000-0000-4000-8000-00000000a00${x}`

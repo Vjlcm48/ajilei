@@ -15,9 +15,10 @@ const sqlDe = (archivo) => readFileSync(join(CARPETA, archivo), 'utf8')
 const enCarpeta = readdirSync(CARPETA).filter((f) => f.endsWith('.sql'))
 
 describe('MED-1a T3 · la lista de consultas es el contrato', () => {
-  // ANU-1 (D-11) · eran catorce; la 15 es la pausa contra las IAS.
-  it('son quince, numeradas de 01 a 15, y están todas en la carpeta', () => {
-    expect(CONSULTAS_MED.map((c) => c.nn)).toEqual(Array.from({ length: 15 }, (_, i) => String(i + 1).padStart(2, '0')))
+  // ANU-1 (D-11) · eran catorce; la 15 es la pausa contra las IAS. LLE-1 (D-6) · la 16, La
+  // llegada, y la 17, la constancia día a día.
+  it('son diecisiete, numeradas de 01 a 17, y están todas en la carpeta', () => {
+    expect(CONSULTAS_MED.map((c) => c.nn)).toEqual(Array.from({ length: 17 }, (_, i) => String(i + 1).padStart(2, '0')))
     const c = clasificarConsultas(enCarpeta)
     expect(c.sinDeclarar).toEqual([])
     expect(c.faltan).toEqual([])
@@ -105,8 +106,8 @@ describe('MED-1a T3 · fallosDeColumnas', () => {
 describe('MED-1a T3 · las pruebas con filas fabricadas', () => {
   const de = (archivo) => PRUEBAS_CON_DATOS.find((p) => p.archivo === archivo)
 
-  it('son la 11, la 13, la 15, la auditoría de la Noche y los pedidos de TIE-1b, y cada una apunta a una consulta declarada', () => {
-    expect(PRUEBAS_CON_DATOS.map((p) => p.archivo)).toEqual(['med_11_pausa_anuncio.sql', 'med_13_vigilancia.sql', 'med_15_pausa_ias.sql', 'noc_01_auditoria.sql', 'tie_01_pedidos.sql'])
+  it('son la 11, la 13, la 15, la 16, la 17, la auditoría de la Noche y los pedidos de TIE-1b, y cada una apunta a una consulta declarada', () => {
+    expect(PRUEBAS_CON_DATOS.map((p) => p.archivo)).toEqual(['med_11_pausa_anuncio.sql', 'med_13_vigilancia.sql', 'med_15_pausa_ias.sql', 'med_16_llegada.sql', 'med_17_constancia.sql', 'noc_01_auditoria.sql', 'tie_01_pedidos.sql'])
     for (const p of PRUEBAS_CON_DATOS) expect(CONSULTAS.some((c) => c.archivo === p.archivo)).toBe(true)
   })
 
@@ -147,6 +148,22 @@ describe('MED-1a T3 · las pruebas con filas fabricadas', () => {
     expect(p.comprobar([basico, avanzado])).toEqual([])
     expect(p.comprobar([{ ...basico, sin_cierre: '0' }, avanzado]).join(' ')).toContain('sin_cierre')
     expect(p.comprobar([basico])).toHaveLength(1)
+  })
+
+  it('LLE-1 · la 16 suma las semanas, y señala una salida mal contada y una semana sin llegadas', () => {
+    const p = de('med_16_llegada.sql')
+    const previas = { cuentas_nuevas: '4', la_vieron: '0', tocaron: '0', pct_tocaron: null, aprende: '0', pct_aprende: null, al_lobby: '0', sin_salida: '0', cobraron_guiada: '0', volvieron_d1: '0' }
+    const bien = { ...previas, cuentas_nuevas: '3', la_vieron: '2', tocaron: '1', pct_tocaron: '50.0', aprende: '1', pct_aprende: '50.0', sin_salida: '1', volvieron_d1: '1' }
+    expect(p.comprobar([previas, bien])).toEqual([])
+    expect(p.comprobar([{ ...bien, sin_salida: '0' }]).join(' ')).toContain('sin_salida')
+    expect(p.comprobar([previas])).toHaveLength(1)
+  })
+
+  it('LLE-1 · la 17 suma por día del ciclo, aunque caiga en dos semanas, y señala una vuelta de más', () => {
+    const p = de('med_17_constancia.sql')
+    const fila = (dia_del_ciclo, ingresos, volvieron) => ({ dia_del_ciclo, ingresos: String(ingresos), volvieron_al_dia_siguiente: String(volvieron) })
+    expect(p.comprobar([fila(1, 1, 0), fila(1, 1, 1), fila(2, 1, 1), fila(3, 1, 1)])).toEqual([])
+    expect(p.comprobar([fila(1, 2, 2), fila(2, 1, 1), fila(3, 1, 1)]).join(' ')).toContain('día 1 · volvieron')
   })
 
   it('la 13 exige la fila DEFECTO y su detalle', () => {

@@ -45,7 +45,10 @@ export const MARCA_BANCO_IMITADO = 'ajilei:banco-imitado'
 // ANU-1 · la lista blanca de `registrar_evento` con las claves EXACTAS de cada tipo, en orden
 // alfabético (`null`: las que traiga), y los retos que admite. Espejo en
 // `src/lib/anuncioIAMedir.test.js`.
+// LLE-1 (D-6) · los cuatro de La llegada van DELANTE, como en el SQL; su espejo, en
+// `src/lib/llegadaMedir.test.js`.
 export const EVENTOS_CLIENTE_SQL = /* @__PURE__ */ Object.freeze({
+  llegada_mostrada: ['via'], llegada_regalo: ['via'], llegada_aprende: ['via'], llegada_lobby: ['via'],
   pvp_reconexion: null,
   mia_abrir: ['pantalla'], mia_idea: ['clave'], mia_ocultar: ['via'], mia_mostrar: ['via'],
   anuncio_ia_inicio: ['mano', 'reto'], anuncio_ia_omitido: ['mano', 'ms', 'reto'], anuncio_ia_vuelto: ['mano', 'ms', 'reto'],
@@ -1175,7 +1178,7 @@ export function crearBanco({
     return [{ activa: f.activa === true, desde: t(f.desde), hasta: t(f.hasta), proxima_desde: t(f.proxima_desde), ahora: t(f.ahora) }]
   }
 
-  // ── ANU-1 · `registrar_evento` (med1a, asi1_mia_eventos y anu1_eventos) ────
+  // ── ANU-1 · `registrar_evento` (med1a, asi1, anu1 y lle1_eventos) ──────────
   // La misma lista blanca y la misma validación del valor, en el mismo orden: lo que no
   // cumple devuelve `false` y no escribe. El tope de 2 KB se mide aquí sobre el JSON (el
   // SQL, con `pg_column_size`): en los tipos de hoy no hay diferencia que medir.
@@ -1187,6 +1190,7 @@ export function crearBanco({
     if (typeof datos !== 'object' || Array.isArray(datos) || JSON.stringify(datos).length > 2048) return false
     const claves = EVENTOS_CLIENTE_SQL[p_tipo]
     if (claves && Object.keys(datos).sort().join() !== claves.join()) return false
+    if (p_tipo.startsWith('llegada_') && !['lobby', 'sala'].includes(datos.via)) return false
     if (p_tipo.startsWith('mia_') && !esIdCorto(datos[claves[0]])) return false
     if (p_tipo.startsWith('anuncio_ia_')) {
       if (!enteroEntre(datos.mano, 1, 999) || !RETOS_EVENTO_SQL.includes(datos.reto)) return false
