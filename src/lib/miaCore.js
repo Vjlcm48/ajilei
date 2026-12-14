@@ -117,11 +117,13 @@ export const TURNOS = 10
  * ASI-1 código §4.1 · la conversación como la recibe la función `mia`: solo lo que se dijo.
  * Los textos fijos (tope, rechazo, fallo) y los saludos los pinta la app (D-10): no viajan,
  * y la IA no los ve como dichos por ella. `primera`: Mia todavía no respondió de verdad.
+ * SOP-1 · el turno de Mia que fue de soporte lleva `soporte: true`: el servidor le repone la
+ * marca antes de llamar al modelo. Ni la pantalla ni el estado del bloque viajan.
  */
 export function historialDe(mensajes = []) {
   const historial = mensajes
     .filter((m) => !m.fijo && (m.de === 'yo' || m.de === 'mia') && typeof m.texto === 'string' && m.texto)
-    .map((m) => ({ de: m.de, texto: m.texto }))
+    .map((m) => ({ de: m.de, texto: m.texto, ...(m.de === 'mia' && m.soporte ? { soporte: true } : {}) }))
     .slice(-TURNOS)
   return { historial, primera: !mensajes.some((m) => m.de === 'mia' && !m.fijo) }
 }

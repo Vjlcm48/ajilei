@@ -7,7 +7,7 @@ import { RAIZ } from '../../scripts/arnes/fuente.mjs'
 // se usa aquí (molde de `cuentaApi.test.js`).
 vi.mock('./supabase', () => ({ supabase: { functions: { invoke: () => {} }, rpc: () => Promise.resolve({}) } }))
 
-const { traducirMia, crearResponderMia, TOPE_MIA_MS, MOTIVOS_TOPE } = await import('./miaApi.js')
+const { traducirMia, crearResponderMia, crearEnviarTicket, TOPE_MIA_MS, TOPE_TICKET_MS, MOTIVOS_TOPE } = await import('./miaApi.js')
 const { CABECERA_TOPE, TOPE_RED_MS } = await import('./red.js')
 const { historialDe, TURNOS } = await import('./miaCore.js')
 const { datosMia, medirMia, CLAVE_DE } = await import('./miaMedir.js')
@@ -23,6 +23,14 @@ const red = { name: 'FunctionsFetchError', context: new TypeError('Failed to fet
 describe('ASI-1 código §4.1 · traducirMia: tres caminos y nunca lanza', () => {
   it('200 { ok: true, texto } → el texto', async () => {
     expect(await traducirMia({ data: { ok: true, texto: ' Hola. ', ahora: 1 }, error: null })).toEqual({ texto: 'Hola.' })
+    expect(await traducirMia({ data: { ok: true, texto: 'Hola.', soporte: false, ahora: 1 }, error: null })).toEqual({ texto: 'Hola.' })
+  })
+  it('SOP-1 · con `soporte` y su id → los dos; sin id o con otra cosa, solo el texto (sin botón)', async () => {
+    const data = { ok: true, texto: ' Escribe a soporte. ', soporte: true, respuesta: 'mj2k-abc123' }
+    expect(await traducirMia({ data, error: null })).toEqual({ texto: 'Escribe a soporte.', soporte: true, respuesta: 'mj2k-abc123' })
+    for (const raro of [{ respuesta: undefined }, { respuesta: '' }, { respuesta: 7 }, { soporte: 'true' }, { soporte: 1 }, { soporte: false }]) {
+      expect(await traducirMia({ data: { ...data, ...raro }, error: null }), JSON.stringify(raro)).toEqual({ texto: 'Escribe a soporte.' })
+    }
   })
   it('200 { ok: false, motivo: rechazo } → rechazo', async () => {
     expect(await traducirMia({ data: { ok: false, motivo: 'rechazo' }, error: null })).toEqual({ motivo: 'rechazo' })
@@ -90,6 +98,112 @@ describe('ASI-1 código §4.1 · crearResponderMia', () => {
   })
 })
 
+describe('SOP-1 · crearEnviarTicket', () => {
+  const TICKET = { respuesta: 'mj2k-abc123', pantalla: 'tienda', mensaje: 'No me llegaron las monedas', version: '1.0.0 · 2a717bc' }
+  it('una llamada a `mia` con `accion: ticket`, los cuatro datos y nada más: ni historial, ni nombre, ni correo', async () => {
+    const invoke = vi.fn(async () => ({ data: { ok: true, id: 7 }, error: null }))
+    const enviar = crearEnviarTicket({ functions: { invoke } })
+    expect(await enviar({ ...TICKET, historial: [{ de: 'yo', texto: 'x' }], usuario: 'otro' })).toBe(true)
+    expect(invoke).toHaveBeenCalledTimes(1)
+    const [nombre, op] = invoke.mock.calls[0]
+    expect(nombre).toBe('mia')
+    expect(op.method).toBe('POST')
+    expect(op.headers).toEqual({ [CABECERA_TOPE]: String(TOPE_TICKET_MS) })
+    expect(op.body).toEqual({ accion: 'ticket', ...TICKET })
+  })
+  it('el cuerpo y la versión pasan la validación del servidor', async () => {
+    const { validarTicket } = await import('../../supabase/functions/mia/nucleo.js')
+    const { VERSION, COMMIT } = await import('../config/version.js')
+    const version = `${VERSION} · ${COMMIT}`
+    let cuerpo
+    await crearEnviarTicket({ functions: { invoke: async (_, op) => { cuerpo = op.body; return { data: { ok: true }, error: null } } } })({ ...TICKET, version })
+    expect(validarTicket(cuerpo)).toEqual({ ok: true, ...TICKET, version })
+  })
+  it('espera más que el servidor: 3 s del correo de la cuenta y 5 s del aviso', () => {
+    expect(TOPE_TICKET_MS).toBeGreaterThan(8000 + 3000)
+    expect(TOPE_TICKET_MS).toBeGreaterThan(TOPE_RED_MS)
+  })
+  it('repetido → cierto; rechazo, estado de error o red → falso; nunca lanza, y el aviso no lleva el mensaje', async () => {
+    const aviso = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const con = (r) => crearEnviarTicket({ functions: { invoke: async () => { if (r instanceof Error) throw r; return r } } })(TICKET)
+    expect(await con({ data: { ok: true, id: 7, repetido: true }, error: null })).toBe(true)
+    expect(aviso).not.toHaveBeenCalled()
+    for (const r of [
+      { data: { ok: false, motivo: 'tope_dia' }, error: null }, { data: null, error: http(500, { motivo: 'servidor' }) },
+      { data: { ok: true }, error: http(500, {}) }, { data: null, error: red }, { data: null, error: null }, undefined, new Error('x'),
+    ]) expect(await con(r)).toBe(false)
+    expect(JSON.stringify(aviso.mock.calls)).not.toContain(TICKET.mensaje)
+    expect(JSON.stringify(aviso.mock.calls)).toContain('tope_dia')
+    aviso.mockRestore()
+  })
+})
+
+describe('SOP-1 · el ticket en el canal', () => {
+  const preguntar = async (canal, texto, pantalla) => {
+    canal.enviar(texto, pantalla)
+    await vi.waitFor(() => expect(canal.leer().escribiendo).toBe(false))
+    return canal.leer().mensajes.length - 1
+  }
+  it('una sola petición con la pregunta que la provocó y su pantalla; repetido el toque, nada; sobrevive a cerrar', async () => {
+    const canal = await import('./miaCanal.js')
+    const { VERSION, COMMIT } = await import('../config/version.js')
+    const vistos = []
+    canal.ponerResponder(async (texto, opciones) => { vistos.push(opciones); return /monedas/.test(texto) ? { texto: 'Soporte.', soporte: true, respuesta: 'resp-0001' } : { texto: 'Normal.' } })
+    let soltar
+    const mandar = vi.fn(() => new Promise((ok) => { soltar = ok }))
+    canal.ponerSoporte(mandar)
+    const i = await preguntar(canal, 'No me llegaron las monedas', 'tienda')
+    expect(canal.leer().mensajes[i]).toMatchObject({ soporte: 'boton', respuesta: 'resp-0001' })
+    const j = await preguntar(canal, 'Otra cosa', 'lobby')
+    expect(canal.leer().mensajes[j]).not.toHaveProperty('soporte')
+    // El historial lleva `soporte: true` en ese turno y nada más: ni la pantalla ni el id.
+    expect(vistos[1].historial.slice(-2)).toEqual([{ de: 'yo', texto: 'No me llegaron las monedas' }, { de: 'mia', texto: 'Soporte.', soporte: true }])
+    canal.enviarSoporte(j)
+    expect(mandar).not.toHaveBeenCalled()
+    canal.enviarSoporte(i)
+    canal.enviarSoporte(i)
+    expect(canal.leer().mensajes[i].soporte).toBe('enviando')
+    await vi.waitFor(() => expect(mandar).toHaveBeenCalledTimes(1))
+    expect(mandar).toHaveBeenCalledWith({ respuesta: 'resp-0001', pantalla: 'tienda', mensaje: 'No me llegaron las monedas', version: `${VERSION} · ${COMMIT}` })
+    canal.abrir('lobby')
+    canal.cerrar()
+    soltar(true)
+    await vi.waitFor(() => expect(canal.leer().mensajes[i].soporte).toBe('listo'))
+    canal.enviarSoporte(i)
+    expect(mandar).toHaveBeenCalledTimes(1)
+    expect(canal.leer().mensajes[i].soporte).toBe('listo')
+  })
+  it('si no se envía, el error se queda y el botón no vuelve', async () => {
+    const canal = await import('./miaCanal.js')
+    canal.ponerResponder(async () => ({ texto: 'Soporte.', soporte: true, respuesta: 'resp-0002' }))
+    for (const mandar of [vi.fn(async () => false), vi.fn(async () => { throw new Error('x') })]) {
+      canal.ponerSoporte(mandar)
+      const i = await preguntar(canal, 'Se me cerró el juego', 'lobby')
+      canal.enviarSoporte(i)
+      await vi.waitFor(() => expect(canal.leer().mensajes[i].soporte).toBe('error'))
+      canal.enviarSoporte(i)
+      expect(canal.leer().mensajes[i].soporte).toBe('error')
+      expect(mandar).toHaveBeenCalledTimes(1)
+    }
+    canal.ponerSoporte(null)
+    canal.ponerResponder(null)
+  })
+  it('con la conversación empezada, va la pregunta de ESA respuesta; y una idea tocada también lleva su pantalla', async () => {
+    const canal = await import('./miaCanal.js')
+    canal.ponerResponder(async () => ({ texto: 'Soporte.', soporte: true, respuesta: 'resp-0003' }))
+    const mandar = vi.fn(async () => true)
+    canal.ponerSoporte(mandar)
+    await preguntar(canal, 'La de antes', 'lobby')
+    canal.enviarIdea('lobby.hc', 'La de ahora', 'rankings')
+    await vi.waitFor(() => expect(canal.leer().escribiendo).toBe(false))
+    canal.enviarSoporte(canal.leer().mensajes.length - 1)
+    await vi.waitFor(() => expect(mandar).toHaveBeenCalledTimes(1))
+    expect(mandar.mock.calls[0][0]).toMatchObject({ mensaje: 'La de ahora', pantalla: 'rankings' })
+    canal.ponerSoporte(null)
+    canal.ponerResponder(null)
+  })
+})
+
 describe('Ajuste A-2 · J-6 en el canal: cada motivo pinta su texto fijo', () => {
   it('ritmo → fijo ritmo; tope → fijo tope; rechazo → fijo rechazo; otro → fallo', async () => {
     const canal = await import('./miaCanal.js')
@@ -112,6 +226,12 @@ describe('ASI-1 código §4.1 · historialDe: solo lo que se dijo', () => {
     ]
     expect(historialDe(m)).toEqual({ historial: [{ de: 'yo', texto: 'a' }, { de: 'yo', texto: 'b' }, { de: 'mia', texto: 'B' }], primera: false })
     expect(historialDe(m.slice(0, 2)).primera).toBe(true)
+  })
+  it('SOP-1 · el turno de soporte de Mia lleva `soporte: true` en cualquier estado del bloque; los demás, nada', () => {
+    for (const soporte of ['boton', 'enviando', 'listo', 'error']) {
+      const m = [{ de: 'yo', texto: 'a', pantalla: 'lobby' }, { de: 'mia', texto: 'A', soporte, respuesta: 'r' }, { de: 'mia', texto: 'B' }]
+      expect(historialDe(m).historial, soporte).toEqual([{ de: 'yo', texto: 'a' }, { de: 'mia', texto: 'A', soporte: true }, { de: 'mia', texto: 'B' }])
+    }
   })
   it('los últimos 10 turnos (K-3)', () => {
     const m = Array.from({ length: 25 }, (_, i) => ({ de: i % 2 ? 'mia' : 'yo', texto: `t${i}` }))

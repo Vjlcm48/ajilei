@@ -25,16 +25,21 @@
 //
 // K-7 · LA MEDICIÓN: abrir la ventana, tocar una idea, esconderla y volver a mostrarla dejan
 // un evento sin texto (`lib/miaMedir`). Abrir y mostrar solo cuentan si cambian algo.
+import { COMMIT, VERSION } from '../config/version'
 import { claveSaludo, historialDe, LARGO_MAX } from './miaCore'
 import { miaVisible } from './miaVisible'
-import { medirMia } from './miaMedir'
+import { medirMia as medirEnServidor } from './miaMedir'
+
+// SOP-1 · con el mando `?sop=` puesto nada sale a la red: tampoco los eventos.
+let conMando = false
+const medirMia = (tipo, valor) => { if (!conMando) medirEnServidor(tipo, valor) }
 
 const INICIAL = {
   abierta: false,
   ideasAbiertas: false,
   ideas: [],            // los ids de las tres ideas a la vista
   bancoIdeas: null,     // la clave del banco del que salieron (cambia ⇒ se sacan otras)
-  mensajes: [],         // { de: 'yo' | 'mia', texto, fijo?: 'ritmo'|'tope'|'rechazo'|'fallo', saludo?: clave }
+  mensajes: [],         // { de: 'yo' | 'mia', texto, pantalla?: la de cuando preguntó, fijo?: 'ritmo'|'tope'|'rechazo'|'fallo', saludo?: clave, respuesta?: id, soporte?: 'boton'|'enviando'|'listo'|'error' }
   escribiendo: false,   // los tres puntitos
   etiquetaVista: false, // «¿Te ayudo?», una vez por sesión
   tamano: 'completa',   // la ventana en el teléfono vertical: 'completa' | 'media'
@@ -108,7 +113,7 @@ export function alternarIdeas(clave, sacar) {
 const FIJOS = ['ritmo', 'tope', 'rechazo']
 
 let responder = null
-/** `fn(texto, { historial, primera }) → Promise<{ texto } | { motivo: 'ritmo'|'tope'|'rechazo'|'fallo' }>`. */
+/** `fn(texto, { historial, primera }) → Promise<{ texto, soporte?, respuesta? } | { motivo: 'ritmo'|'tope'|'rechazo'|'fallo' }>`. */
 export const ponerResponder = (fn) => { responder = fn }
 
 /**
@@ -116,13 +121,15 @@ export const ponerResponder = (fn) => { responder = fn }
  * usuario; el servidor no lo recibe del cliente (K-5).
  * Una idea tocada se envía igual que lo escrito, y la lista se cierra; la siguiente vez
  * que se abra salen otras tres (§8.2).
+ * SOP-1 · `pantalla`: el `screen` de `App` al preguntar. Se queda en el mensaje, por si la
+ * respuesta acaba en un ticket; con la pregunta no viaja.
  */
-export function enviar(texto) {
+export function enviar(texto, pantalla) {
   const limpio = String(texto ?? '').trim().slice(0, LARGO_MAX)
   if (!limpio || foto.escribiendo) return
   const antes = historialDe(foto.mensajes)
   poner({
-    mensajes: [...foto.mensajes, { de: 'yo', texto: limpio }],
+    mensajes: [...foto.mensajes, { de: 'yo', texto: limpio, pantalla }],
     escribiendo: true,
     ideasAbiertas: false,
     ideas: [],
@@ -131,15 +138,74 @@ export function enviar(texto) {
   pedir.catch(() => ({ motivo: 'fallo' })).then((r) => {
     const yaRespondio = foto.mensajes.some((m) => m.de === 'mia' && !m.fijo)
     const msj = r?.texto
-      ? { de: 'mia', texto: r.texto, saludo: yaRespondio ? null : claveSaludo() }
+      ? { de: 'mia', texto: r.texto, saludo: yaRespondio ? null : claveSaludo(), ...(r.soporte ? { soporte: 'boton', respuesta: r.respuesta } : {}) }
       : { de: 'mia', fijo: FIJOS.includes(r?.motivo) ? r.motivo : 'fallo' }
     poner({ mensajes: [...foto.mensajes, msj], escribiendo: false })
   })
 }
 
 /** K-7 · una idea tocada: el evento lleva su id (nunca su texto) y se envía como lo escrito. */
-export function enviarIdea(id, texto) {
+export function enviarIdea(id, texto, pantalla) {
   if (foto.escribiendo) return
   medirMia('mia_idea', id)
-  enviar(texto)
+  enviar(texto, pantalla)
+}
+
+// ── SOP-1 · el bloque de soporte ────────────────────────────────────────────
+// Rector: AJILEI_SOP-1_Lamina_v1.0.md §1 y AJILEI_SOP-1_Tanda_v1.0.md §3.1. El estado va en el
+// MENSAJE (`soporte`), no en el componente: cada respuesta tiene el suyo y sobrevive a cerrar la
+// ventana y a cambiar de pantalla. Un toque y listo: boton → enviando → listo | error, y ni
+// `listo` ni `error` devuelven el botón. Sin eventos desde aquí: los escribe el servidor (INV-87).
+let mandarSoporte = null
+/** `fn({ respuesta, pantalla, mensaje, version }) → Promise<boolean>`: cierto, soporte lo recibió. */
+export const ponerSoporte = (fn) => { mandarSoporte = fn }
+
+const marcarSoporte = (i, soporte) => poner({ mensajes: foto.mensajes.map((m, j) => (j === i ? { ...m, soporte } : m)) })
+
+/**
+ * El toque en «Enviar a soporte» de la respuesta `i` (los mensajes solo se añaden: `i` no cambia).
+ * Una sola petición, sin historial: el mensaje del jugador que provocó esa respuesta y la
+ * pantalla donde estaba al escribirlo.
+ */
+export function enviarSoporte(i) {
+  const m = foto.mensajes[i]
+  if (m?.soporte !== 'boton') return
+  const pregunta = foto.mensajes.slice(0, i).findLast((x) => x.de === 'yo')
+  const ticket = {
+    respuesta: m.respuesta, pantalla: pregunta?.pantalla, mensaje: pregunta?.texto, version: `${VERSION} · ${COMMIT}`,
+  }
+  marcarSoporte(i, 'enviando')
+  Promise.resolve().then(() => mandarSoporte?.(ticket)).catch(() => false)
+    .then((bien) => marcarSoporte(i, bien ? 'listo' : 'error'))
+}
+
+// SOP-1 · EL MANDO `?sop=` (§2 de la ficha): normal · boton · enviando · listo · error · dos.
+// Puerta doble, como `?lle=`: `DEV` y el bypass; en un build se queda en su primera línea.
+// Deja simulados el que responde y el envío (1,2 s y «Listo»). Devuelve la función que siembra
+// la conversación con la ventana abierta, o `null`. `Mia.jsx` la llama al montarse: si se entra
+// a una mesa y se vuelve, la escena nace otra vez.
+const SOP_ENVIO_MS = 1200
+export function mandoSop() {
+  if (!import.meta.env.DEV) return null
+  if (!import.meta.env.VITE_AUTH_BYPASS) return null
+  let id
+  try { id = new URLSearchParams(window.location.search).get('sop') } catch { return null }
+  const yo = (texto) => ({ de: 'yo', texto })
+  const normal = [yo('¿Cómo se juega?'), { de: 'mia', texto: 'Primero recibes dos cartas y llegan tres más. Descartas y gana la suma más alta del mismo palo.' }]
+  // S-2 y S-1 del banco de soporte (`corpus.md`, A.3), con el remate de la Fase 0.
+  const s2 = (soporte) => [yo('No me llegaron las monedas que compré'), { de: 'mia', soporte, texto: 'Para eso necesitas a soporte: soporte@ajilei.io. Diles tu nombre de usuario y qué viste; así lo revisan rápido, o toca Enviar a soporte.' }]
+  const s1 = (soporte) => [yo('Se me cerró el juego en plena mano'), { de: 'mia', soporte, texto: 'Eso lo tiene que ver el equipo de soporte, no yo. Escríbeles a soporte@ajilei.io con tu nombre de usuario y lo que pasó, o toca Enviar a soporte.' }]
+  const escenas = {
+    normal,
+    boton: s2('boton'),
+    enviando: s2('enviando'),
+    listo: s2('listo'),
+    error: s2('error'),
+    dos: [...normal, ...s2('listo'), ...s1('boton')],
+  }
+  if (!Object.hasOwn(escenas, id ?? '')) return null
+  conMando = true
+  ponerResponder(() => ({ motivo: 'fallo' }))
+  ponerSoporte(() => new Promise((ok) => { setTimeout(() => ok(true), SOP_ENVIO_MS) }))
+  return () => poner({ mensajes: escenas[id], abierta: true, tamano: 'completa' })
 }
