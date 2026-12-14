@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { RAIZ } from '../arnes/fuente.mjs'
 import {
-  CONSULTAS, CONSULTAS_MED, CONSULTAS_NOC, CONSULTAS_TIE, PRUEBAS_CON_DATOS,
+  CONSULTAS, CONSULTAS_MED, CONSULTAS_NOC, CONSULTAS_SOP, CONSULTAS_TIE, PRUEBAS_CON_DATOS,
   clasificarConsultas, leerCabecera, fallosDeCabecera, fallosDeColumnas,
 } from './consultasCore.mjs'
 
@@ -34,7 +34,7 @@ describe('MED-1a T3 · la lista de consultas es el contrato', () => {
     expect(CONSULTAS_NOC.map((c) => [c.archivo, c.nombre])).toEqual([
       ['noc_01_auditoria.sql', 'NOC · 01 · Auditoría de una Noche'],
     ])
-    expect(CONSULTAS).toEqual([...CONSULTAS_MED, ...CONSULTAS_NOC, ...CONSULTAS_TIE])
+    expect(CONSULTAS).toEqual([...CONSULTAS_MED, ...CONSULTAS_NOC, ...CONSULTAS_TIE, ...CONSULTAS_SOP])
     expect(clasificarConsultas(['noc_01_auditoria.sql']).vigentes).toEqual(CONSULTAS_NOC)
   })
 
@@ -43,6 +43,18 @@ describe('MED-1a T3 · la lista de consultas es el contrato', () => {
       ['tie_01_pedidos.sql', 'TIE · 01 · Avatares animados pendientes'],
     ])
     expect(clasificarConsultas(['tie_01_pedidos.sql']).vigentes).toEqual(CONSULTAS_TIE)
+  })
+
+  it('SOP-1 · los tickets de soporte van en la misma lista, con su prefijo', () => {
+    expect(CONSULTAS_SOP.map((c) => [c.archivo, c.nombre])).toEqual([['sop_01_tickets.sql', 'SOP · 01 · Tickets']])
+    expect(clasificarConsultas(['sop_01_tickets.sql']).vigentes).toEqual(CONSULTAS_SOP)
+    expect(leerCabecera(sqlDe('sop_01_tickets.sql')).nombre).toBe('SOP · 01 · Tickets')
+    // La sentencia para atender uno va comentada: la consulta es de solo lectura.
+    expect(sqlDe('sop_01_tickets.sql')).toMatch(/^-- {3}update public\.tickets_soporte set estado = 'atendido' where id = \d+;$/m)
+  })
+
+  it('SOP-1 · la 13 vigila los tres eventos del ticket', () => {
+    for (const tipo of ['soporte_ofrecido', 'soporte_enviado', 'soporte_fallo']) expect(sqlDe('med_13_vigilancia.sql')).toContain(`('${tipo}')`)
   })
 
   it.each(CONSULTAS.map((c) => [c.archivo, c]))('%s trae su cabecera completa y es un solo select', (archivo, c) => {
@@ -106,8 +118,8 @@ describe('MED-1a T3 · fallosDeColumnas', () => {
 describe('MED-1a T3 · las pruebas con filas fabricadas', () => {
   const de = (archivo) => PRUEBAS_CON_DATOS.find((p) => p.archivo === archivo)
 
-  it('son la 11, la 13, la 15, la 16, la 17, la auditoría de la Noche y los pedidos de TIE-1b, y cada una apunta a una consulta declarada', () => {
-    expect(PRUEBAS_CON_DATOS.map((p) => p.archivo)).toEqual(['med_11_pausa_anuncio.sql', 'med_13_vigilancia.sql', 'med_15_pausa_ias.sql', 'med_16_llegada.sql', 'med_17_constancia.sql', 'noc_01_auditoria.sql', 'tie_01_pedidos.sql'])
+  it('son la 11, la 13, la 15, la 16, la 17, la auditoría de la Noche, los pedidos de TIE-1b y los tickets de SOP-1, y cada una apunta a una consulta declarada', () => {
+    expect(PRUEBAS_CON_DATOS.map((p) => p.archivo)).toEqual(['med_11_pausa_anuncio.sql', 'med_13_vigilancia.sql', 'med_15_pausa_ias.sql', 'med_16_llegada.sql', 'med_17_constancia.sql', 'noc_01_auditoria.sql', 'tie_01_pedidos.sql', 'sop_01_tickets.sql'])
     for (const p of PRUEBAS_CON_DATOS) expect(CONSULTAS.some((c) => c.archivo === p.archivo)).toBe(true)
   })
 
@@ -170,6 +182,16 @@ describe('MED-1a T3 · las pruebas con filas fabricadas', () => {
     const p = de('med_13_vigilancia.sql')
     expect(p.comprobar([{ seccion: 'medicion_invalida', nombre: 'filas', valor: 0, estado: 'OK' }]).length).toBeGreaterThan(0)
     expect(p.comprobar([])).toEqual(['no trae la fila medicion_invalida · filas'])
+  })
+
+  it('SOP · 01 · los nuevos primero; señala un atendido arriba y un aviso cambiado. La fecha se lee en hora de Chicago', () => {
+    const p = de('sop_01_tickets.sql')
+    const fila = (mensaje, aviso) => ({ usuario: 'sop01_ticket', pantalla: 'tienda', mensaje, aviso })
+    const [nuevo, viejo, hecho] = [fila('el nuevo', true), fila('el viejo', false), fila('el hecho', true)]
+    expect(p.comprobar([nuevo, viejo, hecho])).toEqual([])
+    expect(p.comprobar([hecho, nuevo, viejo])).toHaveLength(1)
+    expect(p.comprobar([{ ...nuevo, aviso: false }, viejo, hecho]).join(' ')).toContain('aviso')
+    expect(sqlDe('sop_01_tickets.sql')).toMatch(/t\.creado_en at time zone 'America\/Chicago' as fecha/)
   })
 
   it('TIE · 01 (1b-ii A3) · un animado comprado pide los cuatro tonos: siete filas, la compra más vieja primero', () => {

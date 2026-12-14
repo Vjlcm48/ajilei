@@ -38,6 +38,14 @@ Un avatar animado se produce una vez, bajo pedido y en 72 h, y queda para todos 
 |---|---|---|
 | TIE · 01 · Avatares animados pendientes | `tie_01_pedidos.sql` | Por animado comprado sin hacer: quién, base, tono, cuándo se compró, cuándo vence (72 h) y horas esperando |
 
+## Los tickets de soporte (SOP-1)
+
+Lo que los jugadores envían con «Enviar a soporte», debajo de una respuesta de Mia. Cada ticket avisa por correo a `soporte@ajilei.io`; si el correo no salió, el ticket solo está aquí, con `aviso = false`. Es la única consulta de la carpeta que enseña texto escrito por un jugador. Lleva comentada la sentencia que marca uno atendido.
+
+| Nombre en el SQL Editor | Archivo | Qué devuelve |
+|---|---|---|
+| SOP · 01 · Tickets | `sop_01_tickets.sql` | Los nuevos primero: fecha de Chicago, usuario, pantalla, mensaje, estado y si salió el aviso |
+
 ## Las definiciones
 
 - **Día y semana:** los de Chicago, como la constancia (`public.dia_chicago`). La semana va de lunes a domingo.
@@ -52,12 +60,12 @@ Un avatar animado se produce una vez, bajo pedido y en 72 h, y queda para todos 
 - **Día del ciclo** (LLE-1): sale de la racha de cada `ingreso`: 1, 2, 3 y otra vez 1. El recordatorio del lobby no tiene evento: su efecto se mira en la 17, antes y después del 12 de diciembre de 2026.
 - **Código verificado:** `auth.users.email_confirmed_at`. `created_at` es cuándo se pidió el código.
 - **País:** el elegido (`profiles.pais`) y el derivado de la zona horaria. Un `origen` nulo es «previo».
-- **Purga:** ninguna hasta junio de 2027. La 13 avisa si la base pasa de 300 MB.
+- **Purga:** ninguna hasta junio de 2027. La 13 avisa si la base pasa de 300 MB. Ese día se decide también cuánto se guardan los tickets de soporte, que sí llevan texto del jugador.
 
 ## Cómo se añade una consulta
 
 1. Crea `med_nn_<slug>.sql` con un solo `select` y la cabecera de las demás: el nombre en la primera línea, y `Contesta`, `Definiciones`, `Lee`, `Ventana` y `Columnas`.
-2. Declárala en `CONSULTAS_MED` (o en `CONSULTAS_NOC` / `CONSULTAS_TIE`, con el prefijo `noc_` / `tie_` y el nombre `NOC · nn · …` / `TIE · nn · …`), en `scripts/eco/consultasCore.mjs`, con ese mismo nombre, y añádela a la tabla de arriba.
+2. Declárala en `CONSULTAS_MED` (o en `CONSULTAS_NOC` / `CONSULTAS_TIE` / `CONSULTAS_SOP`, con el prefijo `noc_` / `tie_` / `sop_` y el nombre `NOC · nn · …` / `TIE · nn · …` / `SOP · nn · …`), en `scripts/eco/consultasCore.mjs`, con ese mismo nombre, y añádela a la tabla de arriba.
 3. Corre `npm run guiones`: la pasada `med_consultas` la ejecuta de solo lectura y exige las columnas que promete.
 4. Guárdala en el SQL Editor con su nombre.
 

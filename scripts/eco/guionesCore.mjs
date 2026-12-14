@@ -55,6 +55,9 @@ export const GUIONES_VIGENTES = Object.freeze([
   Object.freeze({ archivo: 'anu1_verificacion.sql', filas: 7, migracion: '20261211180000_anu1_eventos.sql' }),
   // LLE-1: el de Victor, con el mismo molde (no escribe nada).
   Object.freeze({ archivo: 'lle1_verificacion.sql', filas: 7, migracion: '20261212200000_lle1_eventos.sql' }),
+  // SOP-1: el de Victor (no escribe nada) y el de datos (la oferta, el repetido, el tope de 5, cada fallo, la cascada), sólo aquí.
+  Object.freeze({ archivo: 'sop1_verificacion.sql', filas: 10, migracion: '20261214153000_sop1_tickets.sql' }),
+  Object.freeze({ archivo: 'sop1_datos_verificacion.sql', filas: 11, migracion: '20261214153000_sop1_tickets.sql' }),
 ])
 
 /**

@@ -47,8 +47,14 @@ export const CONSULTAS_TIE = Object.freeze([
   consulta('01', 'pedidos', 'Avatares animados pendientes', 'tie'),
 ])
 
+// SOP-1 · los tickets que llegan a soporte desde Mia. Lleva, comentada, la sentencia para
+// marcar uno atendido.
+export const CONSULTAS_SOP = Object.freeze([
+  consulta('01', 'tickets', 'Tickets', 'sop'),
+])
+
 /** Todas las que corre `med_consultas`. */
-export const CONSULTAS = Object.freeze([...CONSULTAS_MED, ...CONSULTAS_NOC, ...CONSULTAS_TIE])
+export const CONSULTAS = Object.freeze([...CONSULTAS_MED, ...CONSULTAS_NOC, ...CONSULTAS_TIE, ...CONSULTAS_SOP])
 
 /** Compara la carpeta con la lista. */
 export function clasificarConsultas(archivos) {
@@ -73,7 +79,7 @@ export function leerCabecera(sql) {
     if (!l.startsWith('--')) break
     comentarios.push(l)
   }
-  const out = { nombre: comentarios[0]?.match(/^-- ((?:MED|NOC|TIE) · \d\d · .+)$/)?.[1] ?? null }
+  const out = { nombre: comentarios[0]?.match(/^-- ((?:MED|NOC|TIE|SOP) · \d\d · .+)$/)?.[1] ?? null }
   let clave = null
   for (const l of comentarios.slice(1)) {
     const m = l.match(/^-- (Contesta|Definiciones|Lee|Ventana|Columnas): (.+)$/)
@@ -309,6 +315,32 @@ export const PRUEBAS_CON_DATOS = Object.freeze([
         ...distinto(`${f.base}:${f.tono} · horas`, num(f.horas), f.base === 'f01' ? 20 : 10),
         ...distinto(`${f.base}:${f.tono} · vence_en − comprado_en (h)`, (new Date(f.vence_en) - new Date(f.comprado_en)) / 3600000, 72),
       ])
+    },
+  }),
+  // SOP-1 · tres tickets de una cuenta: el atendido es el más reciente y aun así va el último;
+  // entre los nuevos, primero el más reciente.
+  Object.freeze({
+    archivo: 'sop_01_tickets.sql',
+    siembra: `
+      insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
+                              created_at, updated_at, raw_app_meta_data, raw_user_meta_data)
+      values ('e1a3a000-0000-4000-8000-00000000e001', '00000000-0000-0000-0000-000000000000', 'authenticated',
+              'authenticated', 'sop01@example.invalid', '', now(), now(), '{}', '{}');
+      insert into public.profiles (id, username) values ('e1a3a000-0000-4000-8000-00000000e001', 'sop01_ticket');
+      insert into public.tickets_soporte (jugador_id, respuesta_id, usuario, pantalla, mensaje, creado_en, estado, aviso_enviado)
+      values ('e1a3a000-0000-4000-8000-00000000e001', 'sop01-viejo', 'sop01_ticket', 'lobby', 'el viejo', '2026-12-13T18:30:00Z', 'nuevo', false),
+             ('e1a3a000-0000-4000-8000-00000000e001', 'sop01-nuevo', 'sop01_ticket', 'tienda', 'el nuevo', '2026-12-14T18:30:00Z', 'nuevo', true),
+             ('e1a3a000-0000-4000-8000-00000000e001', 'sop01-hecho', 'sop01_ticket', 'lobby', 'el hecho', '2026-12-14T19:30:00Z', 'atendido', true)`,
+    comprobar(filas) {
+      const orden = filas.map((f) => f.mensaje).join(', ')
+      if (orden !== 'el nuevo, el viejo, el hecho') return [`devolvió «${orden}» y se esperaba «el nuevo, el viejo, el hecho»`]
+      const [f] = filas
+      return [
+        ...distinto('usuario', f.usuario, 'sop01_ticket'),
+        ...distinto('pantalla', f.pantalla, 'tienda'),
+        ...distinto('aviso', f.aviso, true),
+        ...distinto('el viejo · aviso', filas[1].aviso, false),
+      ]
     },
   }),
 ])
