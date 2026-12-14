@@ -47,8 +47,8 @@
   --mia-entrada-dur: 0.45s;
   --mia-sobrepaso: 1.07;
   --mia-salida-dur: 0.45s;
-  --mia-burbuja-espera: 2s;
-  --mia-burbuja-dur: 0.95s;
+  --mia-burbuja-espera: 1.4s;
+  --mia-burbuja-dur: 0.65s;
   --mia-colapso-dur: 0.45s;
   --mia-tam: 58px;
   --mia-margen: 12px;
@@ -671,6 +671,39 @@
 @media (min-width: 600px) and (min-height: 600px) {
   .mia-msj { font-size: 16px; }
 }
+
+/* SOP-1 · el bloque de soporte, bajo la respuesta que lo merece: el botón (o su estado) y la
+   línea de privacidad. Los cuatro estados están siempre en la misma celda y solo se ve el que
+   toca: el alto es el del mayor y no cambia (O1). Sin animación. */
+.mia-sop { flex: none; align-self: stretch; display: grid; row-gap: 6px; }
+.mia-sop-estados { display: grid; align-items: center; justify-items: start; }
+.mia-sop-estados > * { grid-area: 1 / 1; visibility: hidden; }
+.mia-sop[data-mia-soporte="boton"] [data-estado="boton"],
+.mia-sop[data-mia-soporte="enviando"] [data-estado="enviando"],
+.mia-sop[data-mia-soporte="listo"] [data-estado="listo"],
+.mia-sop[data-mia-soporte="error"] [data-estado="error"] { visibility: visible; }
+.mia-sop-btn {
+  font: inherit;
+  padding: 0 18px;
+  line-height: 1.2;
+  min-height: 44px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(124, 29, 48, 0.55);
+  background: #fff;
+  color: var(--mia-vino);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mia-sop-btn:active { background: #f6ece6; }
+.mia-sop-btn:focus-visible { outline: 3px solid var(--gold-brand-hi, #f5dfae); outline-offset: 2px; }
+.mia-sop-txt { font-size: 16px; font-weight: 600; line-height: 1.3; color: var(--mia-tinta); overflow-wrap: anywhere; }
+.mia-sop-txt[data-estado="listo"] { color: #2c6339; }
+.mia-sop-txt[data-estado="error"] { color: var(--mia-vino); }
+.mia-sop-priv { margin: 0; font-size: 13px; line-height: 1.35; color: #5d675f; }
+/* Con el ticket ya enviado o fallido, la línea de privacidad se esconde y guarda su hueco. */
+.mia-sop[data-mia-soporte="listo"] .mia-sop-priv,
+.mia-sop[data-mia-soporte="error"] .mia-sop-priv { visibility: hidden; }
 
 /* Los tres puntitos mientras Mia «escribe». */
 .mia-puntitos { display: inline-flex; gap: 6px; padding: 14px 16px; }

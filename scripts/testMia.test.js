@@ -114,8 +114,8 @@ describe('Ajuste A-2 · J-9 · la salida de la ventana: el tiempo de Mia.jsx cub
 describe('Ajuste A-4 · M-1 (bis y ter) · la ventana nace desde la burbuja con rebote', () => {
   const css = readFileSync(join(RAIZ, 'src/styles/mia.css'), 'utf8')
   const fotogramas = (k) => css.match(new RegExp(`@keyframes ${k} \\{([\\s\\S]*?)\\n\\}`))?.[1] ?? ''
-  it('A-5 · N-1 y A-6 · O-2 · los tiempos, en un solo sitio: la burbuja a los 2 s en 0,95 s; la ventana entra en 0,45 s con un 7 % y sale en 0,45 s; colapso 0,45 s', () => {
-    expect(TIEMPOS).toEqual({ entrada: 0.45, sobrepaso: 1.07, salida: 0.45, espera: 2, burbuja: 0.95, colapso: 0.45 })
+  it('SOP-1 (b) y A-6 · O-2 · los tiempos, en un solo sitio: la burbuja a los 1,4 s en 0,65 s; la ventana entra en 0,45 s con un 7 % y sale en 0,45 s; colapso 0,45 s', () => {
+    expect(TIEMPOS).toEqual({ entrada: 0.45, sobrepaso: 1.07, salida: 0.45, espera: 1.4, burbuja: 0.65, colapso: 0.45 })
     // O-2 · los tres movimientos de Mia (entrada y salida de la ventana, colapso de la burbuja), iguales.
     expect(new Set([TIEMPOS.entrada, TIEMPOS.salida, TIEMPOS.colapso]).size).toBe(1)
     // Cada variable se define una sola vez, y ninguna animación de la ventana ni de la burbuja
@@ -198,7 +198,8 @@ describe('Ajuste A-4 · M-1 (bis y ter) · la ventana nace desde la burbuja con 
     const jsx = leer('src/components/Mia.jsx')
     expect(jsx).toMatch(/v\.style\.setProperty\('--mia-ox', /)
     expect(jsx).toMatch(/v\.style\.setProperty\('--mia-oy', /)
-    expect(jsx).toMatch(/\}, \[foto\.abierta, cerrando, pie, sitio\]\)/)
+    // SOP-1 · y al volver de un capítulo o del video (`enPie`): la ventana se montó de nuevo.
+    expect(jsx).toMatch(/\}, \[foto\.abierta, cerrando, pie, sitio, enPie\]\)/)
   })
   it('con movimiento reducido, solo un fundido corto', () => {
     const reducido = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'))
@@ -387,5 +388,40 @@ describe('ASI-1 §4.2 · fuera el mando de la lámina', () => {
   })
   it('`Mia.jsx` pone como respuesta la función `mia` del servidor', () => {
     expect(leer('src/components/Mia.jsx')).toMatch(/canal\.ponerResponder\(crearResponderMia\(supabase\)\)/)
+  })
+})
+
+describe('SOP-1 · el bloque de soporte y el video', () => {
+  const jsx = leer('src/components/Mia.jsx')
+  const css = readFileSync(join(RAIZ, 'src/styles/mia.css'), 'utf8')
+  it('el envío es el de verdad, puesto ANTES del mando (que en desarrollo lo sustituye)', () => {
+    const envio = jsx.indexOf('canal.ponerSoporte(crearEnviarTicket(supabase))')
+    expect(envio).toBeGreaterThan(-1)
+    expect(jsx.indexOf('canal.mandoSop()')).toBeGreaterThan(envio)
+  })
+  it('los cinco textos salen del diccionario y el bloque solo va bajo una respuesta con `soporte`', async () => {
+    const { TEXTOS_MIA_ES } = await import('../src/config/textos.mia.es.js')
+    const claves = Object.keys(TEXTOS_MIA_ES).filter((k) => k.startsWith('mia.sop.'))
+    expect(claves.sort()).toEqual(['mia.sop.boton', 'mia.sop.enviando', 'mia.sop.error', 'mia.sop.listo', 'mia.sop.privacidad'])
+    for (const k of claves) {
+      expect(jsx, k).toContain(`t('${k}'`)
+      expect(jsx, k).not.toContain(TEXTOS_MIA_ES[k])
+    }
+    expect(jsx).toMatch(/\{m\.soporte && \(\s*<div className="mia-sop"/)
+  })
+  it('O1 · todo estado que se esconde guarda su hueco: en el bloque nada sale del flujo ni se anima', () => {
+    const bloqueSop = css.slice(css.indexOf('.mia-sop {'), css.indexOf('/* Los tres puntitos'))
+    expect(bloqueSop).toMatch(/\.mia-sop\[data-mia-soporte="listo"\] \.mia-sop-priv,\n\.mia-sop\[data-mia-soporte="error"\] \.mia-sop-priv \{ visibility: hidden; \}/)
+    expect(bloqueSop).not.toMatch(/display: none|position: absolute|animation|transition/)
+  })
+  it('(a) Mia lee `ocupado` del video por su cuenta y lo suma a `oculta`; `App` no cambia', () => {
+    expect(jsx).toMatch(/const conVideoAbierto = useVideo\(\)\?\.ocupado \?\? false\s+const oculta = ocultaApp \|\| conVideoAbierto/)
+    // La ventana que estaba abierta vuelve como al abrirla: en pausa hasta que pintó, y al final.
+    expect(jsx).toMatch(/if \(enPie\) setPreparando\(foto\.abierta\)/)
+    expect(jsx).toMatch(/\[foto\.mensajes\.length, foto\.escribiendo, foto\.abierta, foto\.tamano, enPie\]/)
+    expect(APP).toContain('oculta={capitulo !== null || llegadaAbierta}')
+  })
+  it('la ventana media: el ancla no se suelta con el desplazamiento de la barrita', () => {
+    expect(jsx).toMatch(/const alDesplazar = \(\) => \{\s*if \(ventana\.current && 'miaSuave' in ventana\.current\.dataset\) return/)
   })
 })

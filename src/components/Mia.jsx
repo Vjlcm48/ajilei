@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import '../styles/mia.css'
 import { useIdioma } from '../hooks/useIdioma'
+import { useVideo } from '../hooks/useVideo'
 import { sumarTextos } from '../config/textos'
 import { TEXTOS_MIA_ES } from '../config/textos.mia.es'
 import { CORREO_SOPORTE } from '../config/soporte'
@@ -8,7 +9,7 @@ import { bancosDe, claveBanco, LARGO_MAX, sacarIdeas } from '../lib/miaCore'
 import * as canal from '../lib/miaCanal'
 import { miaVisible } from '../lib/miaVisible'
 import { supabase } from '../lib/supabase'
-import { crearResponderMia } from '../lib/miaApi'
+import { crearEnviarTicket, crearResponderMia } from '../lib/miaApi'
 import imgBurbuja from '../assets/mia/mia-burbuja.webp'
 import imgCabecera from '../assets/mia/mia-cabecera.webp'
 
@@ -43,19 +44,27 @@ import imgCabecera from '../assets/mia/mia-cabecera.webp'
 // AJUSTE A-5 (AJILEI_ASI-1_Fase1_Ajuste_A5_v1.0.md) · el ciclo de vida de la burbuja: nace
 // una vez y se queda al cambiar de pantalla (N-4: vive una vez en el marco), con un solo
 // nacimiento (N-2) y un colapso con anillo (N-6); solo se va sola al entrar a jugar (N-5).
-// Tiempos (N-1): nace a los 2 s de abrir la app, en 0,95 s; el colapso, 0,45 s. Ver «EL
-// CICLO DE LA BURBUJA» abajo.
+// Tiempos (N-1; los dos primeros, desde SOP-1): nace a los 1,4 s de abrir la app, en 0,65 s; el
+// colapso, 0,45 s. Ver «EL CICLO DE LA BURBUJA» abajo.
 //
 // AJUSTE A-6 (AJILEI_ASI-1_Fase1_Ajuste_A6_v1.0.md) · O-2: la ventana entra (7 %) y sale en
 // 0,45 s, lo mismo que el colapso. O-3: al cerrarse llega hasta la burbuja, a su caja exacta
 // (`--mia-fin-*`, medidas en cada cuadro mientras sale) y con sus esquinas; la burbuja aparece
 // debajo cuando llega (`data-mia-cerrando`).
 //
+// SOP-1 (AJILEI_SOP-1_Tanda_v1.0.md §3) · bajo una respuesta de soporte, el botón que manda el
+// ticket (el estado vive en el mensaje, `lib/miaCanal`). Y con el video de recompensa abierto
+// (`useVideo`, desde el toque hasta el fin de la celebración) Mia no está: se quita en el acto y
+// vuelve naciendo, como tras un capítulo.
+//
 // ES EL TROZO `mia` (`lib/trozos`): con su hoja, sus textos, su núcleo y sus dos imágenes.
 sumarTextos('es', TEXTOS_MIA_ES)
 
 // Tanda de código §4.1 · quien responde es la función `mia` del servidor (Haiku 5.5).
 canal.ponerResponder(crearResponderMia(supabase))
+canal.ponerSoporte(crearEnviarTicket(supabase))
+// SOP-1 · el mando `?sop=` (solo en desarrollo con el bypass): cambia las de arriba por simuladas.
+const sembrarSop = canal.mandoSop()
 
 // Ajuste A-4 · M-1 bis · la imagen de la cabecera se pide y se decodifica al cargar el trozo,
 // mucho antes de abrir: la ventana crece ya pintada, con Mia en su aro. Si falla, la entrada
@@ -166,8 +175,8 @@ const PASO_ASA = 48
 // (son los mismos valores que allí).
 const SALIDA_MARGEN_MS = 20
 const SALIDA_POR_DEFECTO_S = 0.45
-const ESPERA_POR_DEFECTO_S = 2
-const NACER_POR_DEFECTO_S = 0.95
+const ESPERA_POR_DEFECTO_S = 1.4
+const NACER_POR_DEFECTO_S = 0.65
 const COLAPSO_POR_DEFECTO_S = 0.45
 const segundosDe = (el, variable, porDefecto) => {
   const s = el ? parseFloat(getComputedStyle(el).getPropertyValue(variable)) : NaN
@@ -177,13 +186,14 @@ const segundosDe = (el, variable, porDefecto) => {
 // Un solo estado (`ciclo.fase`, en `data-mia-estado`): ausente → naciendo → presente →
 // colapsando → ausente. La lanzada va de presente a ausente con su salida de siempre.
 //   · N-2 · nace SIEMPRE por el mismo camino: al montarse con la burbuja a la vista (abrir la
-//     app, volver de una partida), al volver a Sí, al acabar un capítulo encima. La primera vez
-//     de la sesión (`primera`), tras `--mia-burbuja-espera`; las demás, en el acto.
+//     app, volver de una partida), al volver a Sí, al acabar un capítulo encima o el video de
+//     recompensa (SOP-1). La primera vez de la sesión (`primera`), tras
+//     `--mia-burbuja-espera`; las demás, en el acto.
 //   · N-3 · con la ventana abierta no nace: está (desde «Pregúntale a Mia», la ventana sale
 //     del sitio de la burbuja y, al cerrarla, la burbuja simplemente está).
 //   · N-6 · colapsa al esconderla con su X, con el ⚙ en No (si la ventana estaba abierta,
 //     primero sale ella: `trasVentana`) y al entrar a jugar (`lib/miaJugar`). Un capítulo de
-//     la Pista C encima la quita sin animación (no es ninguna de las tres).
+//     la Pista C encima, o el video, la quita sin animación (no es ninguna de las tres).
 // Las fases las cierran relojes leídos de `mia.css`, no el fin de la animación: con las
 // animaciones en pausa (el arnés) o la pestaña oculta, el ciclo no se queda a medias.
 // Lo que tarda el colapso en ms (con la ventana abierta, más su salida).
@@ -241,8 +251,11 @@ function medirHaciaBurbuja(v, c) {
   v.style.setProperty('--mia-fin-sy', (b.height / alto).toFixed(4))
 }
 
-export default function Mia({ pantalla, nombre = '', oculta = false, esperaInicial = false, registrarJugar = null }) {
+export default function Mia({ pantalla, nombre = '', oculta: ocultaApp = false, esperaInicial = false, registrarJugar = null }) {
   const { t } = useIdioma()
+  // SOP-1 · el video manda desde aquí, sin pasar por `App`: Mia vive dentro de `MarcoVideo`.
+  const conVideoAbierto = useVideo()?.ocupado ?? false
+  const oculta = ocultaApp || conVideoAbierto
   const foto = useSyncExternalStore(canal.suscribir, canal.leer)
   const visible = useSyncExternalStore(miaVisible.suscribir, miaVisible.leer)
   const hoja = useSyncExternalStore(suscribirHoja, leerHoja)
@@ -317,6 +330,8 @@ export default function Mia({ pantalla, nombre = '', oculta = false, esperaInici
     setEnPieVisto(enPie)
     setLanzada(false)
     if (enPie) setCiclo(foto.abierta ? PRESENTE : nacer(false))
+    // SOP-1 · si la ventana estaba abierta, se monta otra vez: entra como al abrirla (M-1 bis).
+    if (enPie) setPreparando(foto.abierta)
     // Colapsa solo la que estaba a la vista; la lanzada ya salió, y el capítulo la quita sin más.
     else if (oculta || lanzada || ciclo.fase !== 'presente') setCiclo(AUSENTE)
     else setCiclo({ fase: 'colapsando', trasVentana: foto.abierta || cerrando })
@@ -367,6 +382,8 @@ export default function Mia({ pantalla, nombre = '', oculta = false, esperaInici
 
   // Al irse (la mesa, la Portada), la ventana se cierra; la conversación sigue en el canal.
   useEffect(() => () => canal.cerrar(), [])
+  // SOP-1 · detrás de la limpieza de arriba: en desarrollo los efectos corren dos veces.
+  useEffect(() => { sembrarSop?.() }, [])
 
   // §2.2 · «¿Te ayudo?», una vez por sesión: sale a los 1,5 s y se va sola (4,2 s).
   // Escondida, no sale (L-2 §3.2). M-1 ter / A-5: tampoco antes de que la burbuja haya nacido;
@@ -504,9 +521,10 @@ export default function Mia({ pantalla, nombre = '', oculta = false, esperaInici
   // A-6 · O-3 · y el final de la salida: la caja exacta de la burbuja, como desplazamiento del
   // centro de la ventana al de la burbuja (`--mia-fin-x`/`--mia-fin-y`) y escala por eje
   // (`--mia-fin-sx`/`--mia-fin-sy`), que `mia-encoge` usa desde el centro de la ventana.
+  // `enPie`: tras un capítulo o el video la ventana es otra, sin medir, y crecería desde su esquina.
   useLayoutEffect(() => {
     if (ventana.current && capa.current) medirHaciaBurbuja(ventana.current, capa.current)
-  }, [foto.abierta, cerrando, pie, sitio])
+  }, [foto.abierta, cerrando, pie, sitio, enPie])
   // A-6 · O-3 · mientras sale, la caja de la burbuja se vuelve a medir en cada cuadro: al cerrar
   // con el teclado abierto, el teclado se va a la vez (el campo queda `inert`), la vista crece y
   // la ventana y la burbuja cambian de sitio a media salida. Los fotogramas leen las variables
@@ -526,11 +544,16 @@ export default function Mia({ pantalla, nombre = '', oculta = false, esperaInici
   // (el teclado entra o sale y la ventana cambia de alto de golpe), vuelve al final en el
   // mismo cuadro (el aviso de `ResizeObserver` llega antes de pintar). Si el jugador había
   // subido a leer, no se le mueve. La cabecera y las ideas no cambian con el teclado.
+  // SOP-1 · mientras la barrita anima el alto (`data-mia-suave`) el desplazamiento es nuestro, no
+  // del jugador, y llega con la lista ya más corta: no se lee, o el ancla se soltaba a medias.
   useEffect(() => {
     const c = charla.current
     if (!foto.abierta || !c || typeof ResizeObserver === 'undefined') return undefined
     let alFinal = true
-    const alDesplazar = () => { alFinal = c.scrollHeight - c.scrollTop - c.clientHeight < 8 }
+    const alDesplazar = () => {
+      if (ventana.current && 'miaSuave' in ventana.current.dataset) return
+      alFinal = c.scrollHeight - c.scrollTop - c.clientHeight < 8
+    }
     const o = new ResizeObserver(() => { if (alFinal) c.scrollTop = c.scrollHeight })
     c.addEventListener('scroll', alDesplazar, { passive: true })
     o.observe(c)
@@ -572,11 +595,13 @@ export default function Mia({ pantalla, nombre = '', oculta = false, esperaInici
     suave.current = setTimeout(() => { if (ventana.current) delete ventana.current.dataset.miaSuave }, SUAVE_MS)
   }
 
-  // La conversación baja sola al último mensaje.
+  // La conversación baja sola al último mensaje. SOP-1 · cuenta cuántos hay, no el estado de su
+  // bloque de soporte: tocar el de una respuesta de más arriba no mueve la conversación. Y
+  // `enPie`: tras un capítulo o el video, la lista se monta de nuevo y nacería arriba.
   useLayoutEffect(() => {
     const c = charla.current
     if (c) c.scrollTop = c.scrollHeight
-  }, [foto.mensajes, foto.escribiendo, foto.abierta, foto.tamano])
+  }, [foto.mensajes.length, foto.escribiendo, foto.abierta, foto.tamano, enPie])
 
   // ── §3.1–§3.2 · arrastrar, soltar, lanzar ──
   const alApretar = (e) => {
@@ -675,7 +700,7 @@ export default function Mia({ pantalla, nombre = '', oculta = false, esperaInici
   const enviar = (e) => {
     e?.preventDefault()
     if (!borrador.trim() || foto.escribiendo) return
-    canal.enviar(borrador)
+    canal.enviar(borrador, pantalla)
     setBorrador('')
   }
   const abrir = () => {
@@ -760,7 +785,7 @@ export default function Mia({ pantalla, nombre = '', oculta = false, esperaInici
               <ul id="mia-ideas" className="mia-ideas">
                 {foto.ideas.map((id) => (
                   <li key={id}>
-                    <button type="button" className="mia-idea" data-idea={id} onClick={() => canal.enviarIdea(id, t(`mia.idea.${id}`))}>
+                    <button type="button" className="mia-idea" data-idea={id} onClick={() => canal.enviarIdea(id, t(`mia.idea.${id}`), pantalla)}>
                       {t(`mia.idea.${id}`)}
                     </button>
                   </li>
@@ -770,7 +795,25 @@ export default function Mia({ pantalla, nombre = '', oculta = false, esperaInici
 
             <div ref={charla} className="mia-charla" role="log" aria-live="polite">
               {foto.mensajes.map((m, i) => (
-                <p key={i} className={`mia-msj mia-msj--${m.de}${m.fijo ? ' mia-msj--fijo' : ''}`} data-fijo={m.fijo}>{textoDe(m)}</p>
+                <Fragment key={i}>
+                  <p className={`mia-msj mia-msj--${m.de}${m.fijo ? ' mia-msj--fijo' : ''}`} data-fijo={m.fijo}>{textoDe(m)}</p>
+                  {/* SOP-1 · los cuatro estados comparten la celda y el que no toca queda en
+                      `visibility: hidden`: el alto no cambia (O1). */}
+                  {m.soporte && (
+                    <div className="mia-sop" data-mia-soporte={m.soporte}>
+                      <div className="mia-sop-estados">
+                        <button type="button" className="mia-sop-btn" data-estado="boton" data-accion="mia-soporte"
+                          onPointerDown={(e) => e.preventDefault()} onClick={() => canal.enviarSoporte(i)}>
+                          {t('mia.sop.boton')}
+                        </button>
+                        <span className="mia-sop-txt" data-estado="enviando">{t('mia.sop.enviando')}</span>
+                        <span className="mia-sop-txt" data-estado="listo">{t('mia.sop.listo')}</span>
+                        <span className="mia-sop-txt" data-estado="error">{t('mia.sop.error', { correo: CORREO_SOPORTE })}</span>
+                      </div>
+                      <p className="mia-sop-priv">{t('mia.sop.privacidad')}</p>
+                    </div>
+                  )}
+                </Fragment>
               ))}
               {foto.escribiendo && (
                 <p className="mia-msj mia-msj--mia mia-puntitos" role="status" aria-label={t('mia.escribiendo')}>
