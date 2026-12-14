@@ -4,15 +4,17 @@
 // cuerpo, el orden (los candados ANTES de llamar a Claude), la forma de la petición (el
 // corpus solo y en caché; el nombre del servidor en el turno del jugador), la forma de cada
 // respuesta, la devolución del mensaje cuando falla el servicio (D-12) y que el registro no
-// lleva nunca el texto. Además, el corpus v1.9 (LLE-1) tal como viaja y su copia en `docs/`.
+// lleva nunca el texto. Además, el corpus v1.10 (SOP-1) tal como viaja y su copia en `docs/`.
 // Vive en `scripts/` porque `npm test` y `aislado` solo corren `scripts/` y `src/`.
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { SignJWT, createLocalJWKSet, exportJWK, generateKeyPair, jwtVerify } from 'jose'
 import {
-  ESFUERZO, LARGO_MENSAJE, LARGO_TURNO_MIA, MARCA_PRIMERA, MAX_TOKENS, MODELO, PENSAMIENTO, TURNOS,
-  armarMensajes, armarPeticion, cabecerasCors, contexto, crearManejador, crearVerificador, resumenUso, textoDe, validarCuerpo,
+  ESFUERZO, LARGO_MENSAJE, LARGO_TICKET, LARGO_TURNO_MIA, MARCA_PRIMERA, MARCA_SOPORTE, MAX_TOKENS, MODELO, PENSAMIENTO,
+  TOPE_AVISOS, TOPE_CORREO_MS, TOPE_RESEND_MS, TURNOS, URL_RESEND,
+  armarAviso, armarMensajes, armarPeticion, cabecerasCors, contexto, crearAvisador, crearManejador, crearVerificador,
+  nuevaRespuesta, quitarMarca, resumenUso, textoDe, validarCuerpo, validarTicket,
 } from '../supabase/functions/mia/nucleo.js'
 import { PAUSA_ANUNCIO_MS } from '../src/config/esperas.js'
 import { TEXTOS_ES } from '../src/config/textos.es.js'
@@ -28,10 +30,16 @@ const CORPUS = leer('supabase/functions/mia/corpus.md')
 const UID = 'a5100000-0000-4000-8000-00000000000a'
 const SECRETO_JUGADOR = 'MI-MENSAJE-PRIVADO-7731'
 const SECRETO_MIA = 'RESPUESTA-PRIVADA-DE-MIA-4410'
+const CORREO_JUGADOR = 'correo-privado-9023@example.invalid'
 
 // ── El banco falso ──────────────────────────────────────────────────────────
-function montar({ uid = UID, nombre = 'test1976', candado = 'ok', respuesta, falla = null, clave = true, corpus = 'CORPUS' } = {}) {
-  const b = { orden: [], peticiones: [], devueltos: 0, registro: [] }
+function montar({
+  uid = UID, nombre = 'test1976', candado = 'ok', respuesta, falla = null, clave = true, corpus = 'CORPUS',
+  // SOP-1
+  oferta = true, guardado = { ok: true, id: 7, avisos_hoy: 0 }, correo = CORREO_JUGADOR, resend = null,
+} = {}) {
+  const b = { orden: [], peticiones: [], devueltos: 0, registro: [], ofertas: [], tickets: [], avisos: [], marcados: [] }
+  const o = (v) => { if (v instanceof Error) throw v; return v }
   const manejar = crearManejador({
     verificarToken: async (t) => { b.orden.push('token'); return t === 'bueno' ? uid : null },
     leerNombre: async () => { b.orden.push('nombre'); return nombre },
@@ -45,12 +53,18 @@ function montar({ uid = UID, nombre = 'test1976', candado = 'ok', respuesta, fal
     },
     corpus: () => corpus,
     hayClave: () => clave,
+    ofrecer: async (u, r) => { b.orden.push('ofrecer'); b.ofertas.push({ u, r }); return o(oferta) },
+    guardar: async (u, t) => { b.orden.push('guardar'); b.tickets.push({ u, t }); return o(guardado) },
+    leerCorreo: async () => { b.orden.push('correo'); return o(correo) },
+    avisar: async (m) => { b.orden.push('resend'); b.avisos.push(m); if (resend) throw resend },
+    marcarAviso: async (id) => { b.orden.push('marcar'); b.marcados.push(id) },
     registrar: (...a) => b.registro.push(a.join(' ')),
     anotar: (...a) => b.registro.push(a.join(' ')),
     ahora: () => 1234,
   })
   return { b, manejar }
 }
+const dice = (text) => ({ stop_reason: 'end_turn', content: [{ type: 'text', text }], usage: { output_tokens: 60 } })
 
 const pedir = (cuerpo, { token = 'bueno', metodo = 'POST', origen = 'https://ajilei.io' } = {}) => new Request('https://x/functions/v1/mia', {
   method: metodo,
@@ -255,6 +269,236 @@ describe('mia · el recorrido y sus respuestas', () => {
   })
 })
 
+// ── SOP-1 · La marca de soporte ─────────────────────────────────────────────
+describe('SOP-1 · la marca `[SOPORTE]`: el servidor la retira y el modelo la vuelve a ver', () => {
+  it('al principio, en medio, al final y repetida: texto limpio y soporte', () => {
+    const limpio = 'Escríbeles a soporte@ajilei.io. Así lo revisan.'
+    for (const t of [
+      `[SOPORTE] ${limpio}`, `[SOPORTE]${limpio}`, `[SOPORTE]\n${limpio}`, `${limpio} [SOPORTE]`, `${limpio}\n\n[SOPORTE]`,
+      `[SOPORTE] ${limpio} [SOPORTE]`, '[SOPORTE] Escríbeles a soporte@ajilei.io [SOPORTE]. Así lo revisan.',
+      'Escríbeles a soporte@ajilei.io. [SOPORTE] Así lo revisan.', `[soporte] ${limpio}`, `[ SOPORTE ] ${limpio}`,
+    ]) expect(quitarMarca(t), t).toEqual({ texto: limpio, soporte: true })
+    expect(quitarMarca('[SOPORTE] Uno.\n\n[SOPORTE]\n\nDos.')).toEqual({ texto: 'Uno.\n\nDos.', soporte: true })
+    expect(quitarMarca('[SOPORTE]')).toEqual({ texto: '', soporte: true })
+  })
+
+  it('sin marca: el texto sale idéntico, con sus espacios, y la palabra suelta no cuenta', () => {
+    for (const t of ['Hola  .  Con espacios\n\n\n raros', 'Escríbele a soporte.', 'El soporte [del juego]', '(SOPORTE)']) {
+      expect(quitarMarca(t)).toEqual({ texto: t, soporte: false })
+    }
+  })
+
+  it('con marca: 200 con soporte y el identificador que quedó ofrecido; el jugador no ve la marca', async () => {
+    const m = montar({ respuesta: dice(`[SOPORTE] ${SECRETO_MIA}`) })
+    const r = await llamar(m, { mensaje: 'no me llegaron las monedas' })
+    expect(r.status).toBe(200)
+    expect(r.cuerpo).toEqual({ ok: true, texto: SECRETO_MIA, soporte: true, respuesta: m.b.ofertas[0].r, ahora: 1234 })
+    expect(m.b.ofertas[0].u).toBe(UID)
+    expect(m.b.orden).toEqual(['token', 'nombre', 'contar', 'claude', 'ofrecer'])
+  })
+
+  it('el identificador pasa los candados de forma de la base y no se repite', () => {
+    const sql = leer('supabase/migrations/20261214153000_sop1_tickets.sql')
+    expect(sql).toContain("check (respuesta_id ~ '^[a-z0-9-]{8,40}$')")
+    const ids = Array.from({ length: 200 }, () => nuevaRespuesta(Date.now()))
+    for (const id of ids) expect(id).toMatch(/^[a-z0-9-]{8,40}$/)
+    expect(new Set(ids).size).toBe(200)
+  })
+
+  it('sin marca: soporte false, sin identificador y sin tocar la oferta', async () => {
+    const m = montar()
+    expect((await llamar(m, { mensaje: 'hola' })).cuerpo).toEqual({ ok: true, texto: SECRETO_MIA, soporte: false, ahora: 1234 })
+    expect(m.b.orden).not.toContain('ofrecer')
+  })
+
+  it('solo la marca, sin texto: el camino de «respuesta sin texto» (503, se devuelve y no se ofrece)', async () => {
+    const m = montar({ respuesta: dice(' [SOPORTE] ') })
+    expect(await llamar(m, { mensaje: 'hola' })).toMatchObject({ status: 503, cuerpo: { motivo: 'mia_no_disponible' } })
+    expect(m.b.devueltos).toBe(1)
+    expect(m.b.ofertas).toEqual([])
+  })
+
+  it('con 5 tickets hoy (la oferta dice que no) o con la base caída: la respuesta sale, limpia y sin botón', async () => {
+    for (const oferta of [false, new Error('base caída')]) {
+      const m = montar({ respuesta: dice(`[SOPORTE] ${SECRETO_MIA}`), oferta })
+      expect(await llamar(m, { mensaje: 'hola' })).toMatchObject({ status: 200, cuerpo: { ok: true, texto: SECRETO_MIA, soporte: false } })
+      expect((await llamar(m, { mensaje: 'hola' })).cuerpo).not.toHaveProperty('respuesta')
+      expect(m.b.devueltos).toBe(0)
+    }
+  })
+
+  it('el historial: la marca se repone en los turnos de Mia que fueron de soporte, y en ninguno más', async () => {
+    const m = montar()
+    await llamar(m, {
+      mensaje: 'otra cosa', primera: false,
+      historial: [
+        { de: 'yo', texto: 'a', soporte: true }, { de: 'mia', texto: 'B', soporte: true },
+        { de: 'yo', texto: 'c' }, { de: 'mia', texto: 'D' }, { de: 'yo', texto: 'e' }, { de: 'mia', texto: 'F', soporte: 'sí' },
+      ],
+    })
+    expect(m.b.peticiones[0].messages.slice(0, 6).map((t) => t.content)).toEqual(['a', '[SOPORTE] B', 'c', 'D', 'e', 'F'])
+    expect(MARCA_SOPORTE).toBe('[SOPORTE]')
+  })
+})
+
+// ── SOP-1 · La acción `ticket` ──────────────────────────────────────────────
+describe('SOP-1 · la acción `ticket`', () => {
+  const TICKET = { accion: 'ticket', respuesta: 'mj5x2k1a-0f3c9b12', pantalla: 'retar-ias', mensaje: SECRETO_JUGADOR, version: '0.9.0 · 2a717bc' }
+
+  it('bien: guarda, avisa, marca el aviso y contesta { ok, id }', async () => {
+    const m = montar()
+    const r = await llamar(m, TICKET)
+    expect(r.status).toBe(200)
+    expect(r.cuerpo).toEqual({ ok: true, id: 7, ahora: 1234 })
+    expect(m.b.orden).toEqual(['token', 'nombre', 'guardar', 'correo', 'resend', 'marcar'])
+    expect(m.b.tickets).toEqual([{ u: UID, t: { respuesta: TICKET.respuesta, pantalla: 'retar-ias', mensaje: SECRETO_JUGADOR } }])
+    expect(m.b.marcados).toEqual([7])
+  })
+
+  it('no gasta mensaje ni intento, y funciona sin Claude y sin corpus', async () => {
+    const m = montar({ clave: false, corpus: null, candado: 'tope_dia', falla: new Error('Claude caído') })
+    expect((await llamar(m, TICKET)).cuerpo).toMatchObject({ ok: true, id: 7 })
+    for (const paso of ['contar', 'devolver', 'claude', 'ofrecer']) expect(m.b.orden).not.toContain(paso)
+  })
+
+  it('usuario, uid y correo son los del servidor: lo que diga el cuerpo no llega a la base ni al aviso', async () => {
+    const m = montar()
+    await llamar(m, { ...TICKET, usuario: 'Impostor', jugador_id: 'otro-uid', correo: 'impostor@example.invalid', id: 99 })
+    expect(JSON.stringify([m.b.tickets, m.b.avisos])).not.toMatch(/mpostor|otro-uid|99/)
+    expect(m.b.avisos[0]).toMatchObject({ reply_to: CORREO_JUGADOR, subject: '[AJILEI soporte] test1976 · retar-ias' })
+  })
+
+  it('sin sesión 401, sin perfil 403, otra acción 400; nada llega a la base', async () => {
+    const m = montar()
+    expect((await llamar(m, TICKET, { token: null })).status).toBe(401)
+    for (const accion of ['borrar', '', null, 3]) expect((await llamar(m, { ...TICKET, accion })).status).toBe(400)
+    const sin = montar({ nombre: null })
+    expect(await llamar(sin, TICKET)).toMatchObject({ status: 403, cuerpo: { ok: false, motivo: 'sin_perfil' } })
+    expect([...m.b.tickets, ...sin.b.tickets]).toEqual([])
+  })
+
+  it('la forma: respuesta, pantalla y mensaje; 500 caracteres pasan y 501 son `largo`', () => {
+    expect(validarTicket(TICKET)).toEqual({ ok: true, respuesta: TICKET.respuesta, pantalla: 'retar-ias', mensaje: SECRETO_JUGADOR, version: '0.9.0 · 2a717bc' })
+    for (const malo of [
+      { respuesta: undefined }, { respuesta: 'corta' }, { respuesta: 'CON MAYÚSCULAS' }, { pantalla: 'Lobby con texto' }, { pantalla: null },
+      { pantalla: 'a'.repeat(41) }, { mensaje: '  \n ' }, { mensaje: 5 },
+    ]) expect(validarTicket({ ...TICKET, ...malo }), JSON.stringify(malo)).toEqual({ ok: false, motivo: 'cuerpo' })
+    expect(validarTicket({ ...TICKET, mensaje: 'a'.repeat(LARGO_TICKET) }).ok).toBe(true)
+    expect(validarTicket({ ...TICKET, mensaje: 'a'.repeat(LARGO_TICKET + 1) })).toEqual({ ok: false, motivo: 'largo' })
+  })
+
+  it('la versión: la forma de «Enviar sugerencia»; con otra, el ticket sale y el correo dice «sin versión»', async () => {
+    for (const v of ['0.9.0 · 2a717bc', '1.12.3 · local']) expect(validarTicket({ ...TICKET, version: v }).version).toBe(v)
+    for (const v of [undefined, 7, '0.9.0', '0.9.0 · 2a717bc\nBcc: x', 'texto libre']) expect(validarTicket({ ...TICKET, version: v })).toMatchObject({ ok: true, version: null })
+    const m = montar()
+    expect((await llamar(m, { ...TICKET, version: 'texto libre' })).cuerpo.ok).toBe(true)
+    expect(m.b.avisos[0].text).toContain('Versión: sin versión')
+    expect(m.b.avisos[0].text).not.toContain('texto libre')
+  })
+
+  it('repetido: { ok, id } y ningún correo más', async () => {
+    // Con `avisos_hoy` puesto (la base no lo manda aquí): lo que lo frena es `repetido`, no el tope.
+    const m = montar({ guardado: { ok: true, repetido: true, id: 7, avisos_hoy: 0 } })
+    expect((await llamar(m, TICKET)).cuerpo).toEqual({ ok: true, id: 7, ahora: 1234 })
+    expect(m.b.avisos).toEqual([])
+    expect(m.b.marcados).toEqual([])
+  })
+
+  it('rechazado por la base: { ok: false, motivo }, sin correo', async () => {
+    for (const motivo of ['sin_oferta', 'forma', 'tope_dia']) {
+      const m = montar({ guardado: { ok: false, motivo } })
+      expect(await llamar(m, TICKET)).toMatchObject({ status: 200, cuerpo: { ok: false, motivo } })
+      expect(m.b.avisos).toEqual([])
+    }
+  })
+
+  it('la base caída: 500, sin correo', async () => {
+    const m = montar({ guardado: new Error('base caída') })
+    expect(await llamar(m, TICKET)).toMatchObject({ status: 500, cuerpo: { ok: false, motivo: 'servidor' } })
+    expect(m.b.avisos).toEqual([])
+  })
+
+  it('Resend caído: el jugador ve «Listo» ({ ok, id }) y el aviso queda sin marcar', async () => {
+    const m = montar({ resend: new Error('Resend 500') })
+    expect((await llamar(m, TICKET)).cuerpo).toEqual({ ok: true, id: 7, ahora: 1234 })
+    expect(m.b.avisos).toHaveLength(1)
+    expect(m.b.marcados).toEqual([])
+    expect(m.b.registro.join('\n')).toContain('Resend 500')
+  })
+
+  it('sin el correo de la cuenta (Auth falla o no contesta), el aviso sale sin Reply-To', async () => {
+    const m = montar({ correo: new Error(`no encuentro a ${CORREO_JUGADOR}`) })
+    expect((await llamar(m, TICKET)).cuerpo.ok).toBe(true)
+    expect(m.b.avisos[0]).not.toHaveProperty('reply_to')
+    expect(m.b.marcados).toEqual([7])
+    vi.useFakeTimers()
+    try {
+      const lento = montar({ correo: new Promise(() => {}) })
+      const r = llamar(lento, TICKET)
+      await vi.advanceTimersByTimeAsync(TOPE_CORREO_MS)
+      expect((await r).cuerpo.ok).toBe(true)
+      expect(lento.b.marcados).toEqual([7])
+    } finally { vi.useRealTimers() }
+  })
+
+  it('el tope de 30 correos al día: con 29 sale, con 30 el ticket se guarda sin llamar a Resend', async () => {
+    expect(TOPE_AVISOS).toBe(30)
+    const ultimo = montar({ guardado: { ok: true, id: 7, avisos_hoy: 29 } })
+    await llamar(ultimo, TICKET)
+    expect(ultimo.b.avisos).toHaveLength(1)
+    for (const avisos_hoy of [30, 31, undefined]) {
+      const m = montar({ guardado: { ok: true, id: 7, avisos_hoy } })
+      expect((await llamar(m, TICKET)).cuerpo).toMatchObject({ ok: true, id: 7 })
+      expect(m.b.orden).not.toContain('resend')
+      expect(m.b.orden).not.toContain('correo')
+      expect(m.b.marcados).toEqual([])
+    }
+  })
+
+  it('el correo: de avisos@ a soporte@, en texto plano, con la fecha de Chicago, la versión y el id', () => {
+    const m = armarAviso({ id: 7, usuario: 'test1976', pantalla: 'tienda', mensaje: 'Hola\n¿qué hago?', version: '0.9.0 · 2a717bc', correo: CORREO_JUGADOR, ms: Date.UTC(2026, 11, 15, 5, 7) })
+    expect(m).toEqual({
+      from: 'avisos@ajilei.io', to: ['soporte@ajilei.io'], reply_to: CORREO_JUGADOR, subject: '[AJILEI soporte] test1976 · tienda',
+      text: 'Fecha: 2026-12-14 23:07 (Chicago)\nUsuario: test1976\nPantalla: tienda\nVersión: 0.9.0 · 2a717bc\nTicket: 7\n\nHola\n¿qué hago?',
+    })
+  })
+
+  it('el que manda: a la API de Resend con la clave y un tope de 5 s; falla si no la hay, si Resend dice que no o si no contesta', async () => {
+    expect(TOPE_RESEND_MS).toBe(5000)
+    const pedir = vi.fn(async () => ({ ok: true, status: 200 }))
+    await crearAvisador({ clave: () => ' clave-de-prueba\n', pedir })({ subject: 'x' })
+    const [url, op] = pedir.mock.calls[0]
+    expect(url).toBe(URL_RESEND)
+    expect(op).toMatchObject({ method: 'POST', headers: { Authorization: 'Bearer clave-de-prueba' }, body: '{"subject":"x"}' })
+    expect(op.signal).toBeInstanceOf(AbortSignal)
+    const nunca = vi.fn()
+    await expect(crearAvisador({ clave: () => null, pedir: nunca })({})).rejects.toThrow('falta RESEND_API_KEY')
+    expect(nunca).not.toHaveBeenCalled()
+    await expect(crearAvisador({ clave: () => 'k', pedir: async () => ({ ok: false, status: 422 }) })({})).rejects.toThrow(/^Resend 422$/)
+    // Un servidor que no contesta: corta en el tope.
+    const colgado = (_, { signal }) => new Promise((_ok, falla) => signal.addEventListener('abort', () => falla(signal.reason)))
+    await expect(crearAvisador({ clave: () => 'k', pedir: colgado, topeMs: 20 })({})).rejects.toThrow('Resend no contestó · TimeoutError')
+    // El mensaje del motor puede llevar la cabecera entera: no pasa.
+    const roto = async () => { throw new TypeError('"Bearer clave-de-prueba" is an invalid header value') }
+    await expect(crearAvisador({ clave: () => 'clave-de-prueba', pedir: roto })({})).rejects.toThrow(/^Resend no contestó · TypeError$/)
+  })
+
+  it('el registro del ticket lleva el prefijo del uid, nunca el mensaje, el correo ni el uid entero', async () => {
+    const registro = []
+    for (const op of [{}, { resend: new Error('Resend 500') }, { correo: new Error(`falló ${CORREO_JUGADOR}`) }, { guardado: { ok: false, motivo: 'tope_dia' } },
+      { guardado: { ok: true, repetido: true, id: 7 } }, { guardado: { ok: true, id: 7, avisos_hoy: 30 } }, { guardado: new Error('base caída') }]) {
+      const m = montar(op)
+      await llamar(m, TICKET)
+      expect(m.b.registro.length, JSON.stringify(op)).toBeGreaterThan(0)
+      registro.push(...m.b.registro)
+    }
+    const todo = registro.join('\n')
+    expect(todo).toContain('a5100000…')
+    expect(todo).toContain('tope_dia')
+    for (const privado of [SECRETO_JUGADOR, CORREO_JUGADOR, UID]) expect(todo).not.toContain(privado)
+  })
+})
+
 // ── 4 · El token y CORS ─────────────────────────────────────────────────────
 describe('mia · el token y CORS', () => {
   const firmar = (llave, claims = {}, exp = '1h') => new SignJWT({ role: 'authenticated', ...claims })
@@ -281,8 +525,8 @@ describe('mia · el token y CORS', () => {
   })
 })
 
-// ── 5 · El corpus v1.9 y lo que viaja con la función ────────────────────────
-describe('mia · el corpus v1.9 (K-1, Ajustes A-2, A-3, A-4 y A-6 de ASI-1; POST-1; ANU-1; LLE-1) y el despliegue', () => {
+// ── 5 · El corpus v1.10 y lo que viaja con la función ───────────────────────
+describe('mia · el corpus v1.10 (K-1, Ajustes A-2, A-3, A-4 y A-6 de ASI-1; POST-1; ANU-1; LLE-1; SOP-1) y el despliegue', () => {
   it('sin líneas `Fuentes:` ni marcas de duda; empieza por la Parte A', () => {
     expect(CORPUS.startsWith('# PARTE A')).toBe(true)
     expect(CORPUS).not.toMatch(/^Fuentes:/m)
@@ -403,8 +647,31 @@ describe('mia · el corpus v1.9 (K-1, Ajustes A-2, A-3, A-4 y A-6 de ASI-1; POST
     expect(b3).toContain('Si ya viste la bienvenida, la oferta sale en tu siguiente visita al lobby.')
   })
 
+  it('v1.10 (SOP-1): la marca, el botón en las cuatro frases, la privacidad con su excepción y qué manda el botón', async () => {
+    const { TEXTOS_MIA_ES } = await import('../src/config/textos.mia.es.js')
+    const boton = TEXTOS_MIA_ES['mia.sop.boton']
+    const a2 = CORPUS.slice(CORPUS.indexOf('## A.2 · '), CORPUS.indexOf('## A.3 · '))
+    const a3 = CORPUS.slice(CORPUS.indexOf('## A.3 · '), CORPUS.indexOf('\n# PARTE B'))
+    // La marca del corpus es la que el servidor busca.
+    expect(a2).toContain(`empieza con ${MARCA_SOPORTE}, una sola vez`)
+    expect(a2).toMatch(/sin traducirla en ningún idioma/)
+    expect(a2).toMatch(/Esas respuestas van sin la marca y sin nombrar el botón/)
+    expect(a2).toMatch(/si toca «Enviar a soporte», se guarda ese ticket \(B\.23\)/)
+    const frases = [...a3.matchAll(/^- S-\d · «(.+)»$/gm)].map((m) => m[1])
+    expect(frases).toHaveLength(4)
+    for (const f of frases) expect(f).toContain(`Toca ${boton} debajo de este mensaje, o escribe a soporte@ajilei.io`)
+    // El ejemplo lleva la marca, es una de las cuatro frases, y el servidor la deja limpia.
+    const ejemplo = a3.match(/\*\*Cómo queda escrita\*\*[^:]*: (.+)$/m)?.[1]
+    expect(quitarMarca(ejemplo)).toEqual({ texto: frases[1], soporte: true })
+    const b22 = CORPUS.slice(CORPUS.indexOf('## B.22 · '), CORPUS.indexOf('## B.23 · '))
+    const b23 = CORPUS.slice(CORPUS.indexOf('## B.23 · '))
+    expect(b22 + a2).not.toMatch(/aparato/)
+    for (const t of [boton, TEXTOS_MIA_ES['mia.sop.listo']]) expect(b23).toContain(`«${t}»`)
+    expect(b23).toMatch(/hasta 5 veces al día/)
+  })
+
   it('la copia para revisión en docs/ lleva el corpus idéntico al byte tras su cabecera', () => {
-    const copia = leer('docs/AJILEI_ASI-1_Corpus_v1.9.md')
+    const copia = leer('docs/AJILEI_ASI-1_Corpus_v1.10.md')
     // El corte es la línea que EMPIEZA por «# PARTE A» (la cabecera la nombra en medio de una).
     const corte = copia.indexOf('\n# PARTE A · ')
     expect(corte).toBeGreaterThan(0)
@@ -416,14 +683,18 @@ describe('mia · el corpus v1.9 (K-1, Ajustes A-2, A-3, A-4 y A-6 de ASI-1; POST
     expect(toml).toMatch(/\[functions\.mia\]\s*\nverify_jwt = false\s*\nstatic_files = \["\.\/functions\/mia\/corpus\.md"\]/)
   })
 
-  it('ninguna clave de Anthropic escrita en el árbol (src, supabase, scripts, docs)', () => {
+  it('ninguna clave de Anthropic ni de Resend escrita en el árbol (src, supabase, scripts, docs)', () => {
+    // SOP-1 · las de Resend: `re_`, un trozo, otro `_` y el resto.
+    const CLAVES = /sk-ant-[a-z0-9]{2,}-[A-Za-z0-9_-]{20,}|\bre_[A-Za-z0-9]{6,}_[A-Za-z0-9]{16,}/
+    expect(CLAVES.test(`re_${'a1B2c3D4'}_${'x9'.repeat(12)}`)).toBe(true)
+    expect(CLAVES.test(`sk-ant-${'api03'}-${'x9'.repeat(12)}`)).toBe(true)
     const encontradas = []
     const recorrer = (dir) => {
       for (const nombre of readdirSync(join(RAIZ, dir))) {
         const ruta = join(dir, nombre)
         if (statSync(join(RAIZ, ruta)).isDirectory()) { if (nombre !== 'node_modules') recorrer(ruta); continue }
         if (!/\.(js|jsx|ts|mjs|md|sql|toml|json)$/.test(nombre)) continue
-        if (/sk-ant-[a-z0-9]{2,}-[A-Za-z0-9_-]{20,}/.test(readFileSync(join(RAIZ, ruta), 'utf8'))) encontradas.push(ruta)
+        if (CLAVES.test(readFileSync(join(RAIZ, ruta), 'utf8'))) encontradas.push(ruta)
       }
     }
     for (const d of ['src', 'supabase', 'scripts', 'docs']) recorrer(d)

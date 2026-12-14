@@ -50,6 +50,13 @@ export const TEXTOS_MIA_ES = /* @__PURE__ */ Object.freeze({
   'mia.fijo.rechazo':   'Con eso no te puedo ayudar. Si es algo de tu cuenta o de un pago, escribe a {correo} y cuéntanos qué pasó.',
   'mia.fijo.fallo':     'Ahora mismo no puedo responderte. Inténtalo de nuevo en un momento.',
 
+  // SOP-1 · el bloque de soporte, bajo la respuesta que lo merece (AJILEI_SOP-1_Lamina_v1.0.md §1).
+  'mia.sop.boton':      'Enviar a soporte',
+  'mia.sop.privacidad': 'Se envía a soporte tu nombre de usuario, tu correo, la pantalla, la fecha y tu mensaje; nada más.',
+  'mia.sop.enviando':   'Enviando…',
+  'mia.sop.listo':      'Listo, soporte lo recibió',
+  'mia.sop.error':      'No se pudo enviar; escribe a {correo}',
+
   // §8.2 · Ideas para preguntar. Lobby (se mezcla con «Reglas y mesa»).
   'mia.idea.lobby.ias':        '¿Cómo se juega contra las IAS?',
   'mia.idea.lobby.amigos':     '¿Cómo juego con mis amigos?',

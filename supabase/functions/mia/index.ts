@@ -9,6 +9,9 @@
 // deja en el registro. La clave no se escribe nunca en el registro ni en una respuesta.
 // Las llaves de Supabase y `SUPABASE_JWKS` las inyecta Supabase, como en `partida`.
 //
+// SOP-1 · EL SECRETO `RESEND_API_KEY` (también de Victor) manda el aviso de cada ticket a
+// soporte. Sin él el ticket se guarda igual y queda sin aviso.
+//
 // EL CORPUS (`corpus.md`) viaja como archivo estático (`static_files` en config.toml) y se
 // lee UNA vez al arrancar: idéntico al byte en cada llamada, que es la condición de la caché.
 //
@@ -17,7 +20,7 @@
 import Anthropic from 'npm:@anthropic-ai/sdk@1.18.0'
 import { createClient } from 'npm:@supabase/supabase-js@2.112.4'
 import { createLocalJWKSet, jwtVerify } from 'npm:jose@6.2.12'
-import { REINTENTOS_CLAUDE, TOPE_CLAUDE_MS, crearManejador, crearVerificador } from './nucleo.js'
+import { REINTENTOS_CLAUDE, TOPE_CLAUDE_MS, crearAvisador, crearManejador, crearVerificador } from './nucleo.js'
 
 const env = (k: string): string | null => {
   try { return Deno.env.get(k) ?? null } catch { return null }
@@ -95,4 +98,25 @@ Deno.serve(crearManejador({
   corpus: () => CORPUS,
 
   hayClave: () => !!env('ANTHROPIC_API_KEY'),
+
+  // ── SOP-1 · el ticket ─────────────────────────────────────────────────────
+  ofrecer: async (uid: string, respuesta: string) => datos(
+    await cliente().rpc('soporte_ofrecer', { p_jugador: uid, p_respuesta: respuesta }), 'soporte_ofrecer',
+  ) as boolean,
+
+  guardar: async (uid: string, t: { respuesta: string, pantalla: string, mensaje: string }) => datos(
+    await cliente().rpc('soporte_guardar', { p_jugador: uid, p_respuesta: t.respuesta, p_pantalla: t.pantalla, p_mensaje: t.mensaje }),
+    'soporte_guardar',
+  ) as { ok: boolean, id?: number, repetido?: boolean, avisos_hoy?: number, motivo?: string },
+
+  // El correo de la cuenta, para el `Reply-To`: se lee de Auth al mandar el aviso y no se guarda.
+  leerCorreo: async (uid: string) => {
+    const { data, error } = await cliente().auth.admin.getUserById(uid)
+    if (error) throw error
+    return data.user?.email ?? null
+  },
+
+  avisar: crearAvisador({ clave: () => env('RESEND_API_KEY'), pedir: fetch }),
+
+  marcarAviso: async (id: number) => datos(await cliente().rpc('soporte_aviso', { p_id: id }), 'soporte_aviso'),
 }))
