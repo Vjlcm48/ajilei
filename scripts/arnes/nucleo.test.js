@@ -9,6 +9,7 @@ import {
   pidQueEscucha, veredictosDSK, VEREDICTO_DSK, MODOS_DSK,
   esLocal, clasificarPeticion, respuestaSupabase, corteDelArnes, veredictoAislamiento, PERFIL_ARNES, decidirBuild,
   respuestaRpc, SALDO_ARNES, crearBanco, hoyYaMarcado,
+  respuestaMia, PREGUNTA_SOPORTE, TEXTO_MIA_NORMAL, TEXTO_MIA_SOPORTE,
 } from './nucleo.mjs'
 import { readFileSync } from 'node:fs'
 import { sumarDias } from '../../src/dev/bancoImitado.js'
@@ -220,6 +221,22 @@ describe('D6 · qué sale del arnés y qué no', () => {
     expect(respuestaSupabase('/rest/v1/rpc/mi_billetera', '', PERFIL_ARNES, { saldo: 3700 })).toBe(3700)
     expect(respuestaRpc('/rest/v1/rpc/mi_billetera', { saldo: 0 })).toBe(0)
     expect(respuestaRpc('/rest/v1/rpc/mi_sala', { saldo: 3700 })).toBe(null)
+  })
+  it('SOP-1 · `mia`: normal a cualquier pregunta, soporte a la fija de la lámina, con un id que el servidor admite', () => {
+    const mia = {}
+    const pide = (params) => respuestaSupabase('/functions/v1/mia', '', PERFIL_ARNES, { params, mia })
+    expect(pide({ mensaje: '¿Cómo se juega?' })).toEqual({ ok: true, texto: TEXTO_MIA_NORMAL, soporte: false })
+    const r = pide({ mensaje: PREGUNTA_SOPORTE })
+    expect(r).toEqual({ ok: true, texto: TEXTO_MIA_SOPORTE, soporte: true, respuesta: 'arnes-0002' })
+    expect(pide({ mensaje: PREGUNTA_SOPORTE }).respuesta).toBe('arnes-0003')
+    expect(mia.peticiones).toHaveLength(3)
+    expect(respuestaSupabase('/functions/v1/mia', '', PERFIL_ARNES, { params: null })).toMatchObject({ ok: true, soporte: false })
+    const ticket = { accion: 'ticket', respuesta: r.respuesta, pantalla: 'lobby', mensaje: 'hola', version: '0.9.0 · local' }
+    expect(pide(ticket)).toEqual({ ok: true, id: 2 })
+    expect(respuestaMia(ticket, { ticket: 'repetido' })).toEqual({ status: 200, cuerpo: { ok: true, id: 1 } })
+    expect(respuestaMia(ticket, { ticket: 'fallo' })).toEqual({ status: 200, cuerpo: { ok: false, motivo: 'tope_dia' } })
+    // Lo que el servidor rechazaría, aquí también: una vara no da por bueno un cuerpo roto.
+    expect(respuestaMia({ ...ticket, pantalla: undefined })).toEqual({ status: 400, cuerpo: { ok: false, motivo: 'cuerpo' } })
   })
   it('distingue un corte del arnés de un fallo de red de verdad', () => {
     expect(corteDelArnes('net::ERR_BLOCKED_BY_CLIENT.Inspector')).toBe(true)

@@ -108,6 +108,9 @@ const PROHIBIDAS = [
   // sala que imita (`salasFixtures.simulacionLle`): en producción nadie fuerza La llegada.
   'dia2hoy',
   'lle-sala',
+  // SOP-1 · el mando `?sop=` (`miaCanal.mandoSop`), por la respuesta de Mia de su escena normal:
+  // en producción nadie siembra una conversación ni simula el envío del ticket.
+  'Primero recibes dos cartas y llegan tres más',
 ]
 
 // TUT-1 tanda 1 · las otras seis marcas que la lámina buscó en `dist/`: las de la capa, la

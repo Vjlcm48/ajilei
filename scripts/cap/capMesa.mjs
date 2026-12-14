@@ -27,7 +27,7 @@
 import { readFileSync, existsSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { recorrerRuta } from '../rutaMesa.mjs'
-import { respuestaRpc, crearBanco, hoyYaMarcado, SALDO_ARNES } from '../arnes/nucleo.mjs'
+import { respuestaMia, respuestaRpc, crearBanco, hoyYaMarcado, SALDO_ARNES } from '../arnes/nucleo.mjs'
 import { sembrarAzar } from '../arnes/siembra.mjs'
 
 // ── Constantes selladas ─────────────────────────────────────────────────────
@@ -149,8 +149,11 @@ const INICIO = ({ clave, sesion }) => {
  *   tokens                        lo anota la ruta: cuántos refrescos se pidieron
  * Una petición que la app ya canceló (el tope de red de la 1c) y que la ruta
  * contesta tarde no es un error del arnés: se ignora.
+ *
+ * SOP-1 · `mia` (opcional) es el mando VIVO de la función `mia` imitada (`nucleo.respuestaMia`):
+ * cómo acaba el ticket, cuánto tarda, y las peticiones recibidas.
  */
-export async function contextoCap(browser, vista, base, { semilla = SEMILLA_CAP, billetera = null, perfil = PERFIL_CAP, cuenta = null } = {}) {
+export async function contextoCap(browser, vista, base, { semilla = SEMILLA_CAP, billetera = null, perfil = PERFIL_CAP, cuenta = null, mia = {} } = {}) {
   // `vista` es una clave de VISTAS_CAP o, para sondas fuera de lo sellado
   // (la variante C de la og-image), un objeto con la misma forma.
   // ARN-3c · D7 · `semilla`: `msg` juega en 4173 por aquí y no puede jugar
@@ -269,6 +272,13 @@ export async function contextoCap(browser, vista, base, { semilla = SEMILLA_CAP,
           ;(billetera.llamadas ??= []).push({ nombre, params, codigo: respuesta.codigo, t: Date.now() })
         }
         return json(respuesta)
+      }
+      if (u.pathname === '/functions/v1/mia') {
+        let pedido = null
+        try { pedido = r.postDataJSON() } catch { pedido = null }
+        const { status, cuerpo } = respuestaMia(pedido, mia)
+        if (pedido?.accion === 'ticket' && mia.retrasoMs) await tardar(mia.retrasoMs)
+        return route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(cuerpo) })
       }
       // TIE-1b 1b-ii · `avatares_hechos` (la tabla que el cliente lee entera) sale del banco
       // imitado, y los animados de Storage, de la salida de `scripts/avatares/exportar.mjs`

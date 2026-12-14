@@ -356,7 +356,7 @@ const CIFRA = () => {
 }
 
 // ASI-1 · la burbuja de Mia tiene un ciclo (Ajuste A-5, `data-mia-estado` en `.mia-capa`): al
-// abrir la app nace a los 2 s, en 0,95 s, y desde ahí se queda al cambiar de pantalla; al
+// abrir la app nace a los 1,4 s, en 0,65 s (SOP-1), y desde ahí se queda al cambiar de pantalla; al
 // volver a Sí nace en el acto, y al esconderla colapsa (0,45 s). Las medidas de esta vara (las
 // zonas táctiles por `elementFromPoint`, el contraste) cuentan con la burbuja EN SU SITIO, como
 // hasta ahora: la pantalla no está quieta mientras la burbuja nace o colapsa. Sin Mia, o ya
@@ -1116,7 +1116,7 @@ export async function runCfg(browser, { base, baseDev = null }) {
       await page.click('[data-accion="cfg-sonido"]'); await page.waitForTimeout(150)
       // ASI-1 · cfg.mia · la fila del interruptor: Sí → No → Sí, la clave y la burbuja.
       // A-5 · en No la burbuja colapsa (0,45 s) y luego no queda nada de ella (antes, 200 ms
-      // bastaban: se iba en el acto); en Sí nace en el acto (0,95 s).
+      // bastaban: se iba en el acto); en Sí nace en el acto (0,65 s desde SOP-1).
       await page.waitForSelector('.mia-capa[data-mia-estado="presente"] .mia-burbuja', { timeout: 8000 }).catch(() => {})
       const mia0 = await page.evaluate(FILA_MIA)
       await page.click('[data-accion="cfg-mia"]'); await page.waitForTimeout(200)

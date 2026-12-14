@@ -218,6 +218,7 @@ export const VEREDICTO_DSK = Object.freeze({
   ava: ARRIBA('verde'),         // TIE-1b 1b-ii · los nueve huecos del avatar (INV-95)
   anu: ARRIBA('verde'),         // ANU-1 · la pausa de anuncio contra las IAS
   lle: ARRIBA('verde'),         // LLE-1 · La llegada y el recordatorio de la constancia (INV-99–101)
+  sop: ARRIBA('verde'),         // SOP-1 · el bloque de soporte de Mia, su ticket y el video (INV-102)
   tut: ARRIBA('verde'),         // TUT-1 tanda 1 · la capa de señalización nunca mueve una caja (INV-89)
   noc: ARRIBA('verde'),         // NOC-1 T1 · la franja, su temporizador, la pastilla y la victoria de la Noche (INV-92)
   // `matrixOk`
@@ -234,7 +235,7 @@ export const VEREDICTO_DSK = Object.freeze({
 export const MODOS_DSK = Object.freeze([
   'humo', 'd1d2', 'd3', 'bug', 'shots', 'gate', 'lob', 'retar', 'apu', 'b1', 'tactil', 'p1', 'p2',
   'r1', 'r2', 'o1', 'h1', 'm1', 'a1', 'f1', 'z1', 'o2', 'a2', 'u1', 'menu-movil', 'u2', 'u3',
-  'vc', 'msg', 'tapetes', 'vuelo', 'luz', 'rev', 'rec', 'congelado', 'saldo', 'mesaia', 'revive', 'constancia', 'video', 'tam', 'webkit', 'tab', 'rnk', 'suma', 'cfg', 'tienda', 'pvp', 'lec', 'tut', 'noc', 'ava', 'anu', 'lle',
+  'vc', 'msg', 'tapetes', 'vuelo', 'luz', 'rev', 'rec', 'congelado', 'saldo', 'mesaia', 'revive', 'constancia', 'video', 'tam', 'webkit', 'tab', 'rnk', 'suma', 'cfg', 'tienda', 'pvp', 'lec', 'tut', 'noc', 'ava', 'anu', 'lle', 'sop',
 ])
 const CLAVES_META = new Set(['mode', 'ts', 'commit', 'arnes', 'error', 'veredicto', 'codigo'])
 
@@ -290,6 +291,8 @@ export function clasificarPeticion(url, hostSupabase = null) {
 // migración eco1c leída en JS). Es puro: sin `import.meta` ni DOM.
 import { crearBanco } from '../../src/dev/bancoImitado.js'
 export { crearBanco }
+// SOP-1 · la regla del cuerpo del ticket, la del servidor (pura, sin Deno).
+import { validarTicket } from '../../supabase/functions/mia/nucleo.js'
 
 // El perfil y el usuario que contesta el arnés. No se pintan (el bypass trae
 // PERFIL_DEV y la sesión simulada de `contextoCap` trae el suyo): solo cierran
@@ -336,10 +339,39 @@ export function respuestaRpc(pathname, { saldo = SALDO_ARNES, banco = null, para
   return null
 }
 
+// ── SOP-1 · la función `mia` imitada ────────────────────────────────────────
+// Contesta con el estado y el cuerpo de la de verdad (`supabase/functions/mia/nucleo.js`), y al
+// ticket lo valida con su MISMA regla: un cuerpo que el servidor rechazaría, aquí también.
+// Toda pregunta tiene la respuesta normal; la fija de la lámina, la de soporte.
+export const PREGUNTA_SOPORTE = 'No me llegaron las monedas que compré'
+export const TEXTO_MIA_NORMAL = 'Cada jugador termina con cinco cartas y gana la suma más alta del mismo palo.'
+export const TEXTO_MIA_SOPORTE = 'Para eso necesitas a soporte. Toca Enviar a soporte debajo de este mensaje, o escribe a soporte@ajilei.io con tu nombre de usuario y qué viste.'
+
+/**
+ * `mando` (opcional), un objeto VIVO por contexto:
+ *   ticket       'bien' (por defecto) | 'repetido' | 'fallo' → cómo acaba la acción `ticket`
+ *   retrasoMs    lo que tarda el ticket en contestar (lo espera la ruta, no esta función)
+ *   peticiones   lo anota esta función: los cuerpos recibidos, en orden
+ * @returns {{ status: number, cuerpo: object }}
+ */
+export function respuestaMia(cuerpo, mando = {}) {
+  (mando.peticiones ??= []).push(cuerpo)
+  if (cuerpo?.accion === 'ticket') {
+    const v = validarTicket(cuerpo)
+    if (!v.ok) return { status: 400, cuerpo: { ok: false, motivo: v.motivo } }
+    if (mando.ticket === 'fallo') return { status: 200, cuerpo: { ok: false, motivo: 'tope_dia' } }
+    // El repetido contesta lo mismo que el bueno, con el id del primero.
+    return { status: 200, cuerpo: { ok: true, id: mando.ticket === 'repetido' ? 1 : 2 } }
+  }
+  if (cuerpo?.mensaje !== PREGUNTA_SOPORTE) return { status: 200, cuerpo: { ok: true, texto: TEXTO_MIA_NORMAL, soporte: false } }
+  return { status: 200, cuerpo: { ok: true, texto: TEXTO_MIA_SOPORTE, soporte: true, respuesta: `arnes-${String(mando.peticiones.length).padStart(4, '0')}` } }
+}
+
 /**
  * Lo que contesta el arnés a una petición a Supabase: lo mismo que `contextoCap`.
  */
 export function respuestaSupabase(pathname, accept = '', perfil = PERFIL_ARNES, opciones = {}) {
+  if (pathname === '/functions/v1/mia') return respuestaMia(opciones.params, opciones.mia).cuerpo
   if (pathname.startsWith('/rest/v1/profiles')) return accept.includes('vnd.pgrst.object') ? perfil : [perfil]
   if (pathname.startsWith('/rest/v1/rpc/')) return respuestaRpc(pathname, opciones)
   if (pathname.startsWith('/auth/v1/user')) return { id: perfil.id, aud: 'authenticated', role: 'authenticated' }

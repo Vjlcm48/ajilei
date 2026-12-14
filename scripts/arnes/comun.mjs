@@ -332,7 +332,7 @@ export async function aislarContexto(ctx) {
       let params = null
       try { params = r.postDataJSON() } catch { params = null }
       return route.fulfill({ status: 200, contentType: 'application/json',
-        body: JSON.stringify(respuestaSupabase(u.pathname, r.headers()['accept'] || '', undefined, { banco: ctx.__banco, params })) })
+        body: JSON.stringify(respuestaSupabase(u.pathname, r.headers()['accept'] || '', undefined, { banco: ctx.__banco, params, mia: ctx.__mia })) })
     }
     RED.cortadas.push(new URL(r.url()).host)
     return route.abort('blockedbyclient')

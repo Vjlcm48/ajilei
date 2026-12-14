@@ -64,6 +64,10 @@
 //            El Bautizo entero, el regalo, los botones, Mia, la tarjeta de la guiada, la sala,
 //            quien no la ve, el recordatorio y O1 en los cinco tamaños.
 //            `LLE_CONTROL=mia-antes|se-repite`. Ver `scripts/lle/lle.mjs`.
+//   sop    → SOP-1: el bloque de soporte de Mia y su ticket (INV-102). La respuesta normal, el
+//            botón, el envío con su petición entera, el error, Δ = 0 entre los cuatro estados en
+//            cinco tamaños, Mia y el video, los tiempos del nacimiento y la barrita.
+//            `SOP_CONTROL=boton-siempre|mia-con-video|ancla-suelta`. Ver `scripts/sop/sop.mjs`.
 //   lec    → LEC-1 1-c: la vara `lec.mapa`. Los pisos de la letra que LEC-1 subió (LEC_PISOS),
 //            lo que no subió con su cifra (LEC_EXCEPCIONES) y nada bajo 9 px fuera de ellas,
 //            en 360×640, 390×844, 640×360 y la mesa en 1920×1080. Ver `scripts/lec/lec.mjs`.
@@ -399,6 +403,7 @@ import { runAva } from './tie/ava.mjs'
 import { runAnu } from './anu/anu.mjs'
 import { runNoc } from './noc/noc.mjs'
 import { runLle } from './lle/lle.mjs'
+import { runSop } from './sop/sop.mjs'
 import { runTut } from './tut/tut.mjs'
 import { runTutGuiada } from './tut/guiada.mjs'
 import { runTutPuerta } from './tut/puerta.mjs'
@@ -518,7 +523,8 @@ const VC_SIN_RESERVA = (() => {
 // TIE-1 1a · y `tienda`: la tienda, la vitrina y la ventana de compra.
 // NOC-1 T1 · y `noc`: la franja contra el bundle real; la mesa, en su 5173 auxiliar.
 // LLE-1 · y `lle`: el Bautizo entero y La llegada, contra el bundle real.
-const MODOS_PREVIEW = ['lob', 'msg', 'saldo', 'mesaia', 'constancia', 'video', 'tam', 'webkit', 'tab', 'rnk', 'suma', 'cfg', 'tienda', 'noc', 'lle']
+// SOP-1 · y `sop`: el bloque de soporte de Mia, contra el bundle real.
+const MODOS_PREVIEW = ['lob', 'msg', 'saldo', 'mesaia', 'constancia', 'video', 'tam', 'webkit', 'tab', 'rnk', 'suma', 'cfg', 'tienda', 'noc', 'lle', 'sop']
 const BASE_PROD = MODOS_PREVIEW.includes(process.argv[2])
   ? (EXTERNO ? (process.env.AJILEI_BASE || 'http://localhost:4173') : `http://localhost:${OPC.puerto || 4173}`)
   : (EXTERNO ? (process.env.AJILEI_BASE_PROD || 'http://localhost:4173') : `http://localhost:${OPC.puertoAux || 4173}`)
@@ -15608,7 +15614,7 @@ try {
   // ECO-1g · `video` también: sus tres mandos (`?apu=video:`) sólo existen en
   // desarrollo con bypass, y los comprueba su punto auxiliar.
   // CFG-1 1e · y `cfg`: el caso «contra humanos» de cfg.menu (`?cfg=mesa-humanos`).
-  if (!EXTERNO && (MODE === 'saldo' || MODE === 'mesaia' || MODE === 'video' || MODE === 'cfg' || MODE === 'noc' || MODE === 'lle')) {
+  if (!EXTERNO && (MODE === 'saldo' || MODE === 'mesaia' || MODE === 'video' || MODE === 'cfg' || MODE === 'noc' || MODE === 'lle' || MODE === 'sop')) {
     await servidorArnes({ tipo: 'dev', puerto: OPC.puertoAux || 5173, bypass: true })
   }
   if (!EXTERNO && (MODE === 'luz' || MODE === 'rev')) {
@@ -15770,6 +15776,11 @@ try {
   // Ver `scripts/lle/lle.mjs`.
   if (MODE === 'lle') {
     report.lle = await runLle(browser, { base: BASE_PROD, baseDev: BASE_SALDO_DEV })
+  }
+  // SOP-1 · `sop`: el ticket de soporte desde Mia, en el bundle real (4173) con la función `mia`
+  // imitada; el video entero (3 s) y los controles rojos, en 5173. Ver `scripts/sop/sop.mjs`.
+  if (MODE === 'sop') {
+    report.sop = await runSop(browser, { base: BASE_PROD, baseDev: BASE_SALDO_DEV })
   }
   // TIE-1b 1b-ii · `ava`: los nueve huecos del avatar (INV-95): Δ = 0 con avatar y con la
   // inicial, el archivo según el DPR, el pendiente derivado y la mesa sin avatar. Contra 5173

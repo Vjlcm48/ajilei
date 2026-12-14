@@ -140,8 +140,8 @@ const TOKENS = ['--green-abyss', '--green-darkest', '--green-deep', '--green-bas
   '--surface-game', '--surface-area', '--surface-area-light']
 
 // ASI-1 · Ajuste A-5 · la burbuja de Mia tiene un ciclo (`data-mia-estado` en `.mia-capa`): en
-// cada contexto (una sesión nueva) nace a los 2 s, en 0,95 s, invisible y sin recibir toques
-// mientras tanto; al esconderla colapsa (0,45 s). Las zonas de esta vara se miden con
+// cada contexto (una sesión nueva) nace a los 1,4 s, en 0,65 s (SOP-1), invisible y sin
+// recibir toques mientras tanto; al esconderla colapsa (0,45 s). Las zonas de esta vara se miden con
 // `elementFromPoint`, y el hueco de Mia (D-2) existe para que la burbuja no tape nada: la
 // pantalla no está quieta mientras la burbuja nace o colapsa, o se mediría sin ella (la misma
 // espera traducida que `cfg`). Su trozo llega en un momento ocioso: donde debe haber burbuja
