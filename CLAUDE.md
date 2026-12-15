@@ -33,7 +33,9 @@ manda esto.
 - Tienes dos terminales, `Bash` (Git Bash) y `PowerShell`. Las reglas de este archivo y el
   cerrojo valen igual en las dos.
 - Los archivos se editan solo con `Edit`, `Write` o `MultiEdit`; nunca con scripts, `sed`,
-  `python` ni redirecciones desde la terminal: ese camino no pasa por el cerrojo.
+  `python` ni redirecciones desde la terminal: ese camino no pasa por el cerrojo. La versión
+  nueva de un documento no protegido puede nacer con `cp` de la anterior, comprobada byte a
+  byte con `cmp`, y desde ahí solo `Edit` o `Write`; nunca un protegido ni código.
 - La sesión suele correr en modo automático (decisión de Victor). Eso no relaja nada de este
   archivo: un STOP de la ficha es un STOP aunque el modo te empuje a seguir.
 

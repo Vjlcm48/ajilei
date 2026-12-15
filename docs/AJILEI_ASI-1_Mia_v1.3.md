@@ -1,9 +1,11 @@
-# AJILEI · ASI-1 · Mia, la asistente · Normativo v1.2
+# AJILEI · ASI-1 · Mia, la asistente · Normativo v1.3
 
-**La v1.2** (LLE-1, Victor, 12 de diciembre de 2026) cambia solo esto: Mia **nace al cerrar La llegada** (§1 y §11), y el corpus vigente es la **v1.9** (§9). Todo lo demás es la v1.1, con su numeración.
+**La v1.3** (SOP-1, Victor, 14 de diciembre de 2026) cambia solo esto: el botón **«Enviar a soporte»** bajo las respuestas de soporte (§6.6, §7.1, §8.3 y §10.1); con el **video de recompensa** abierto Mia no está (§1 y §11); la burbuja **nace antes** (1,4 s y 0,65 s, §11); al **achicar la ventana** con la barrita la conversación sigue al final (§3); y el corpus vigente es la **v1.10** (§9). Todo lo demás es la v1.2, con su numeración.
+
+**La v1.2** (LLE-1, Victor, 12 de diciembre de 2026) cambió solo esto: Mia **nace al cerrar La llegada** (§1 y §11), y el corpus pasó a la v1.9 (§9). Todo lo demás es la v1.1, con su numeración.
 
 **Fecha de la v1.1:** 10 de diciembre de 2026 · **Estado:** cierre de ASI-1. Recoge la v1.0 (7-dic) con lo que cambiaron la lámina (1L y L-2), el corpus (v1.1 a v1.6) y la tanda de código (tramos S y A, ajustes A-2 a A-6), todo aprobado por Victor en sus STOP.
-**Sustituye** a la v1.1 (y esta, a la v1.0). Lo que aquí no aparece, no está decidido.
+**Sustituye** a la v1.2 (y esta, a la v1.1 y a la v1.0). Lo que aquí no aparece, no está decidido.
 
 ---
 
@@ -52,6 +54,7 @@ Mia es la asistente con IA de AJILEI (Claude Haiku 5.5, detrás de la función d
 | **Partida guiada, capítulos de «Cómo se juega» sobre la mesa, SumaMente** | **No.** Son ramas sin el marco de las pantallas. |
 | Portada y Bautizo (antes de tener nombre) | **No.** Mia necesita el nombre de usuario, y así nadie gasta el tope sin cuenta. |
 | **La llegada** (la bienvenida del recién bautizado, sobre el lobby o las salas; ECO-1 v1.4 §12) | **No.** Mientras está pendiente o en pantalla Mia no existe; nace al cerrarla (§11). |
+| **El video de recompensa** (encima de cualquier pantalla; ECO-1 v1.4 §11) | **No.** Desde que se toca hasta que termina la celebración Mia no está; después vuelve naciendo (§11). Lo lee ella misma del contexto del video (`useVideo`), sin pasar por `App`. |
 
 - **Una sola burbuja, encima de las pantallas.** La ranura de Mia se monta **una vez**, en el marco común de las pantallas con barra (`conVideo` en `App.jsx`). Al pasar de una pantalla a otra la burbuja **se queda**: no se va ni vuelve. La pantalla solo le dice dónde ponerse (§2) y qué ideas ofrecer (§8.2).
 - **Al entrar a jugar** (la mesa contra las IAS, la partida entre personas, volver a una partida viva y la guiada), la burbuja **colapsa** y luego cambia la pantalla (§11). Al volver, nace de nuevo.
@@ -131,7 +134,7 @@ Mia es la asistente con IA de AJILEI (Claude Haiku 5.5, detrás de la función d
 **El teclado** (A-2 a A-4)
 - La meta del viewport lleva `interactive-widget=resizes-content` en todo el documento: en Android la vista se encoge con el teclado y la ventana queda sobre él sin cálculos. `visualViewport` queda de respaldo (iOS no lee esa palabra), medido también al enfocar, al soltar y a los 150, 350 y 700 ms.
 - El alto cambia **de golpe** con el teclado (sin transición); la única transición de alto es la de la barrita.
-- La conversación queda **anclada abajo** si estaba al final; si el jugador subió a leer, no se le mueve.
+- La conversación queda **anclada abajo** si estaba al final, también al achicar la ventana con la barrita (SOP-1); si el jugador subió a leer, no se le mueve.
 - Si falta alto, ceden la cabecera y las ideas, **nunca el campo**.
 - Al volver a la app con el campo enfocado, se le devuelve el foco (mejor esfuerzo: el navegador puede no abrir el teclado sin un toque).
 
@@ -183,7 +186,10 @@ Mia es la asistente con IA de AJILEI (Claude Haiku 5.5, detrás de la función d
 3. **Es ciega.** Solo recibe el **nombre de usuario**, que lee el servidor de `profiles` (el cliente no lo manda), y el mensaje. No ve la mano, el saldo, las compras ni la cuenta. **Nunca afirma cuánto tiene un jugador:** le dice dónde mirarlo.
 4. **Exactitud.** Solo afirma lo que está en su corpus (§9). Si no lo sabe, lo dice. **Nunca promete lo que aún no existe:** lo que está en «Pronto» se explica como «muy pronto», sin fechas.
 5. **Fuera de tema** (L-3): **dos frases y nada más**: lo reconoce y vuelve al juego. Sin lista de temas ni sugerencias. Si insiste, una sola línea, de una o dos oraciones cortas (ANU-1).
-6. **Soporte, solo para lo suyo** (J-5): la cuenta, los pagos, un saldo que no cuadra y los errores del juego. Entonces entrega `soporte@ajilei.io` y dice qué poner. **Nunca manda a soporte por un tema que no es del juego**, aunque el jugador escriba «soporte», ni por una duda del juego que el corpus no cubre.
+6. **Soporte, solo para lo suyo** (J-5): la cuenta, los pagos, un saldo que no cuadra y los errores del juego. Entonces nombra el botón «Enviar a soporte» y `soporte@ajilei.io`, los dos, y dice qué poner. **Nunca manda a soporte por un tema que no es del juego**, aunque el jugador escriba «soporte», ni por una duda del juego, la cubra el corpus o no. Si el jugador dice que pagó, que le falta saldo o que algo falló, es de soporte aunque a Mia no le cuadre: **no discute lo que le pasó** (SOP-1).
+   - **El botón** (SOP-1) sale debajo de esas respuestas, y solo de esas. El modelo empieza la respuesta con la marca `[SOPORTE]`; el servidor la quita esté donde esté y avisa al cliente: **el jugador nunca la ve**. En los turnos siguientes la repone, para que el modelo sepa qué contestó.
+   - **Un toque y listo:** manda el mensaje del jugador que provocó esa respuesta, sin edición. Dice «Enviando…» y acaba en «Listo, soporte lo recibió» o en el error con el correo; ni uno ni otro devuelven el botón. El estado va con su respuesta: sobrevive a cerrar la ventana y a cambiar de pantalla.
+   - **La línea de privacidad** se ve debajo mientras se puede enviar y mientras se envía; después se esconde y guarda su hueco. Los cuatro estados ocupan lo mismo (O1).
 7. **Insultos o groserías** (J-4): no responde en el mismo tono. Al primero reconduce una vez con amabilidad. Al segundo cierra con una sola línea, de una o dos oraciones cortas, del banco de frases (corpus v1.8, A.3; ANU-1), sin opciones ni pregunta.
 8. **El nombre:**
    - Siempre el **nombre de usuario** con el que el jugador se registró.
@@ -220,6 +226,11 @@ Mia es la asistente con IA de AJILEI (Claude Haiku 5.5, detrás de la función d
 - No se guarda el texto de ninguna conversación, ni en el servidor ni en el aparato (la conversación vive en memoria y se borra al cerrar la app).
 - El servidor guarda **un contador de mensajes por jugador y día** (`mia_uso`) y **la hora de cada intento** (`mia_intentos`, se purga a la hora), **sin texto**. Las dos tablas, con RLS y cerradas al cliente.
 - El registro de la función lleva el prefijo del uid, el motivo y el `usage`; nunca el texto, el uid entero ni la clave.
+- **La única excepción es el ticket, y la decide el jugador** (SOP-1, INV-102): solo si toca «Enviar a soporte».
+  - **Qué se guarda,** en `tickets_soporte` (RLS y cerrada al cliente): la cuenta y su nombre de usuario, que pone el servidor; la pantalla donde preguntó, la fecha y su mensaje, hasta 500 caracteres. **Ni la conversación, ni el texto de Mia, ni el aparato, ni el correo.** Se borra con la cuenta.
+  - **El aviso** sale por Resend, de `avisos@ajilei.io` a `soporte@ajilei.io`, en texto plano, con esos mismos datos, el id del ticket y la versión de la app. El **`Reply-To` es el correo de la cuenta**: se lee en ese momento y no se guarda ni pasa al registro; si no se puede leer en 3 s, el aviso sale sin él.
+  - **Si el correo falla,** el ticket queda guardado, el jugador ve «Listo» y `aviso_enviado` queda en falso: lo enseña la consulta «SOP · 01 · Tickets».
+  - **Topes:** 5 tickets por jugador y día de Chicago (después, la respuesta sale sin botón y queda el correo de la frase); 30 avisos por correo al día para toda la app (por encima se guarda sin correo); y uno por respuesta.
 
 ### 7.2 Límites (todos en el servidor, contados **antes** de llamar a Claude)
 
@@ -366,13 +377,18 @@ La clave 4 («¡Hola de nuevo!») salió en la lámina (S-5) y no se reusa. La I
 | `mia.fijo.ritmo` | 429 `ritmo` | Vamos con calma: dame un momento y seguimos. |
 | `mia.fijo.rechazo` | el modelo se negó | Con eso no te puedo ayudar. Si es algo de tu cuenta o de un pago, escribe a soporte@ajilei.io y cuéntanos qué pasó. |
 | `mia.fijo.fallo` | cualquier otro error, la red o el tope de 25 s | Ahora mismo no puedo responderte. Inténtalo de nuevo en un momento. |
+| `mia.sop.boton` | bajo una respuesta de soporte (§6.6) | Enviar a soporte |
+| `mia.sop.privacidad` | debajo del botón y de «Enviando…» | Se envía a soporte tu nombre de usuario, tu correo, la pantalla, la fecha y tu mensaje; nada más. |
+| `mia.sop.enviando` | tras el toque | Enviando… |
+| `mia.sop.listo` | el ticket quedó guardado | Listo, soporte lo recibió |
+| `mia.sop.error` | el servidor dijo que no, la red o el tope de 15 s | No se pudo enviar; escribe a soporte@ajilei.io |
 
 ---
 
 ## 9 · El corpus (el «libro» de Mia)
 
-- **Vigente: v1.9.** Vive en `supabase/functions/mia/corpus.md`, que es lo que viaja a Claude (archivo estático de la función, byte-estable para la caché). Su copia para revisión es `docs/AJILEI_ASI-1_Corpus_v1.9.md`, **idéntica al byte desde «# PARTE A»**; lo vigila `scripts/testFuncionMia.test.js`.
-- **Historia:** v1.1 (con la Fase 0, 17 dudas) → v1.2 (las dudas resueltas) → v1.3 (J-1 a J-5) → v1.4 (L-1 a L-3) → v1.5 (M-3) → v1.6 (O-1: las monedas de un pack suman en «Las grandes fortunas», en «De siempre» y en «Esta semana») → v1.7 (POST-1: el «+» de la sala, «Casi nada le gana», «Omitir» a los 5 s y la regla unificada de «Esta semana») → v1.8 (ANU-1: la pausa de anuncio contra las IAS, los dos subtítulos de «Las grandes fortunas» y el banco de frases hechas, A.3) → v1.9 (LLE-1: la moneda grande de la primera vez, el día de la constancia, cuándo sale la oferta de la guiada, y qué vuelve a empezar al cobrar). En el repo queda solo la copia vigente (decisión de Victor en el STOP-C de ASI-1). La v1.1 se describe en el informe del corpus (`docs/reportes/AJILEI_ASI-1_Corpus_Informe_v1.0.md`), y de la v1.2 a la v1.5, en el informe de cierre.
+- **Vigente: v1.10.** Vive en `supabase/functions/mia/corpus.md`, que es lo que viaja a Claude (archivo estático de la función, byte-estable para la caché). Su copia para revisión es `docs/AJILEI_ASI-1_Corpus_v1.10.md`, **idéntica al byte desde «# PARTE A»**; lo vigila `scripts/testFuncionMia.test.js`.
+- **Historia:** v1.1 (con la Fase 0, 17 dudas) → v1.2 (las dudas resueltas) → v1.3 (J-1 a J-5) → v1.4 (L-1 a L-3) → v1.5 (M-3) → v1.6 (O-1: las monedas de un pack suman en «Las grandes fortunas», en «De siempre» y en «Esta semana») → v1.7 (POST-1: el «+» de la sala, «Casi nada le gana», «Omitir» a los 5 s y la regla unificada de «Esta semana») → v1.8 (ANU-1: la pausa de anuncio contra las IAS, los dos subtítulos de «Las grandes fortunas» y el banco de frases hechas, A.3) → v1.9 (LLE-1: la moneda grande de la primera vez, el día de la constancia, cuándo sale la oferta de la guiada, y qué vuelve a empezar al cobrar) → v1.10 (SOP-1: la marca de soporte, el botón «Enviar a soporte» en las cuatro frases de soporte, la excepción del ticket y «No discutas lo que le pasó»). En el repo queda solo la copia vigente (decisión de Victor en el STOP-C de ASI-1). La v1.1 se describe en el informe del corpus (`docs/reportes/AJILEI_ASI-1_Corpus_Informe_v1.0.md`), y de la v1.2 a la v1.5, en el informe de cierre.
 - **Fuentes:**
   - los normativos vigentes: Tienda v1.7, Rankings v1.4, Noche v1.0, Configuración, Menú de utilidades y Pasarelas v1.0 (cuando exista el pago);
   - las reglas del juego y la mesa de personas;
@@ -389,7 +405,7 @@ La clave 4 («¡Hola de nuevo!») salió en la lámina (S-5) y no se reusa. La I
 
 ## 10 · Medición (MED) y animaciones
 
-### 10.1 Medición: seis eventos, sin texto (K-7)
+### 10.1 Medición: nueve eventos, sin texto (K-7 y SOP-1)
 
 | Evento | Quién lo escribe | Dato |
 |---|---|---|
@@ -399,6 +415,9 @@ La clave 4 («¡Hola de nuevo!») salió en la lámina (S-5) y no se reusa. La I
 | `mia_mostrar` | el cliente, solo al pasar de No a Sí | `{ via: 'cfg' \| 'como' }` |
 | `mia_mensaje` | el servidor (`mia_contar`) | `{ n }` |
 | `mia_tope` | el servidor (`mia_contar`) | `{ motivo }` |
+| `soporte_ofrecido` | el servidor (`soporte_ofrecer`), al ofrecer el botón | `{ id }`: el de la respuesta |
+| `soporte_enviado` | el servidor (`soporte_guardar`), al guardar el ticket | `{ id }`: el mismo |
+| `soporte_fallo` | el servidor (`soporte_guardar`), al rechazarlo | `{ motivo }`: `sin_oferta`, `forma` o `tope_dia` |
 
 - Los del cliente van por `registrar_evento` (el canal de MED-1a), se disparan y se olvidan. **El servidor exige** en los cuatro una sola clave, la de su tipo, con un identificador corto `^[a-z0-9._-]{1,40}$` (J-8); si no, no se guarda.
 - Los del servidor no se pueden fingir y no gastan una llamada del cliente.
@@ -428,7 +447,8 @@ Las animaciones de Mia **no frenan** nada: la app usa hoy la imagen fija y se en
 
 **ausente → naciendo → presente → colapsando → ausente**
 
-- **Nacer** (`naciendo`), la única forma de aparecer: al abrir la app con Mia en Sí (la primera vez de la sesión espera 2 s invisible), al volver de una partida, al volver a Sí, al acabar un capítulo de la guía encima y **al cerrar La llegada** (LLE-1). Las demás veces, en el acto. Naciendo, ni se toca ni enseña su X.
+- **Nacer** (`naciendo`), la única forma de aparecer: al abrir la app con Mia en Sí (la primera vez de la sesión espera 1,4 s invisible), al volver de una partida, al volver a Sí, al acabar un capítulo de la guía encima, **al cerrar La llegada** (LLE-1) y **al terminar el video de recompensa**, con su celebración, o al salir de él (SOP-1). Las demás veces, en el acto. Naciendo, ni se toca ni enseña su X.
+- **Ocultarse sin colapsar:** un capítulo de la guía encima y **el video de recompensa** la quitan en el acto, sin animación. Si la ventana estaba abierta, al volver está abierta, con la conversación al final, y la burbuja no nace: ya está.
 - **Presente:** la burbuja de siempre. Con la ventana abierta, la burbuja está `presente` sin nacer («Pregúntale a Mia»).
 - **Colapsar** (`colapsando`), al esconderla con su X, con el ⚙ en No o al entrar a jugar: un leve aplastamiento (1,06 × 0,9), se encoge hacia su centro y desaparece al 64 %; desde ahí, un **anillo** de 1,5 px se expande hasta 1,15 apagándose. Con la ventana abierta, primero la ventana llega a la burbuja y luego colapsa.
 - **Lanzarla** conserva su salida propia (se desliza fuera del borde): pasa de `presente` a `ausente` sin colapsar.
@@ -442,8 +462,8 @@ Las animaciones de Mia **no frenan** nada: la app usa hoy la imagen fija y se en
 | `--mia-entrada-dur` | **0,45 s** | la ventana nace desde la burbuja (`mia-nace`), un solo rebote |
 | `--mia-sobrepaso` | **1,07** | el rebote (un 7 %), en la ventana y en la burbuja |
 | `--mia-salida-dur` | **0,45 s** | la ventana llega a la burbuja y se convierte en ella (`mia-encoge`) |
-| `--mia-burbuja-espera` | **2 s** | la primera vez de la sesión, lo que tarda la burbuja en nacer |
-| `--mia-burbuja-dur` | **0,95 s** | lo que dura el nacimiento de la burbuja |
+| `--mia-burbuja-espera` | **1,4 s** (SOP-1; antes 2 s) | la primera vez de la sesión, lo que tarda la burbuja en nacer |
+| `--mia-burbuja-dur` | **0,65 s** (SOP-1; antes 0,95 s) | lo que dura el nacimiento de la burbuja |
 | `--mia-colapso-dur` | **0,45 s** | el colapso con el anillo |
 
 - **Entrada, salida y colapso duran lo mismo** (O-2), y la prueba lo exige.
