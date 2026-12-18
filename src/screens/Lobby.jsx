@@ -265,7 +265,7 @@ export default function Lobby({ cuenta, billetera = null, aviso = null, onAvisoF
           </SoundButton>
           {/* NOC-1 · la ranura de la franja de la Noche (D-9): absoluta bajo los CTA
               (`lobby.css`), mide lo mismo vacía que llena. Nunca es hija de `main.lobby`. */}
-          <div className="noc-ranura">{Franja && <Franja />}</div>
+          <div className="noc-ranura">{Franja && <Franja onJugarPvP={onJugarPvP} />}</div>
         </div>
       </section>
 

@@ -32,8 +32,6 @@
   letter-spacing: 0.01em;
   color: rgba(var(--gold-brand-rgb), 0.92);
 }
-.lobby .noc-franja[data-noc-tramo="dentro"],
-.lobby .noc-franja[data-noc-tramo="cierra"] { color: var(--gold-brand-hi, var(--gold-brand)); font-weight: 600; }
 
 /* A′ · la banda de los 768 de alto en apaisado (1024×768, 1366×768): entre «Jugar contra
    jugadores» y el filete de la barra de abajo quedan 17,5 px (AJF-1). La franja baja a su
@@ -42,4 +40,327 @@
 @media (orientation: landscape) and (min-height: 750px) and (max-height: 900px) {
   .lobby .noc-ranura { top: calc(100% + 1.8px); }
   .lobby .noc-ranura .noc-franja { font-size: 11px; line-height: 1.25; }
+}
+
+/* NOC-2 · ajuste 12 · la frase, a la misma distancia de «Jugar contra jugadores» que la que
+   separa los dos botones: el `gap` de `.lob-accion` en `lobby.css` (3,2 u; 2 u hasta 660
+   de alto), en unidades, para que escale con el tamaño. La ranura es absoluta: los botones
+   y el logo no se mueven. La zona táctil (`::after`) va con la frase. Donde no cabe sin
+   pisar la barra se queda como estaba (1,6 u o el 1,8 px de A′): el apaisado hasta 900
+   de alto (el teléfono acostado, la banda de 521 a 749 y A′). Medias disjuntas entre sí. */
+@media (orientation: portrait) and (min-height: 661px) {
+  .lobby .noc-ranura { top: calc(100% + var(--u) * 3.2); }
+}
+@media (orientation: portrait) and (max-height: 660px) {
+  .lobby .noc-ranura { top: calc(100% + var(--u) * 2); }
+}
+@media (orientation: landscape) and (min-height: 901px) {
+  .lobby .noc-ranura { top: calc(100% + var(--u) * 3.2); }
+}
+
+
+/* ── NOC-2 · lámina · la frase tocable (AJILEI_NOC-2_Lamina_v1.0.md §2.1) ───────
+   Aditivo: lo de arriba no cambia. La franja pasa a ser un <button> con la pastilla
+   «×2» delante y un chevron detrás. MISMO ALTO: la letra, el `line-height` y la caja
+   siguen siendo los de `.noc-franja`; la pastilla mide la línea (sin relleno vertical,
+   su filete es una sombra interior) y el latido es `transform`, que no maqueta. La
+   zona táctil es un `::after` absoluto: no ocupa sitio. Sin brillo ni degradado. */
+.lobby .noc-ranura .noc-franja.noc2-toque {
+  position: relative;
+  pointer-events: auto;
+  font-family: inherit;
+  font-style: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  margin: 0;
+  overflow: visible;
+  gap: 0.45em;
+  cursor: pointer;
+  color: var(--text-muted);
+  -webkit-tap-highlight-color: transparent;
+}
+.lobby .noc-ranura .noc-franja.noc2-toque:focus-visible { outline: 2px solid var(--gold-brand-hi); outline-offset: 3px; border-radius: 4px; }
+/* La zona táctil empieza medio píxel bajo «Jugar contra jugadores» (la ranura cae
+   1,6 u por debajo de los CTA) y mide 44 px hacia abajo: nunca le roba un toque al
+   botón de arriba. La barra de abajo (z 1) queda por encima si llegara a tocarla. */
+.lobby .noc-ranura .noc2-toque::after {
+  content: '';
+  position: absolute;
+  left: -8px;
+  right: -8px;
+  top: calc(0.5px - var(--u) * 1.6);
+  height: 44px;
+}
+/* A′ · 1024/1366×768: la ranura cae a 1,8 px y entre el CTA y el filete quedan
+   17,5 px (AJF-1). La zona ocupa ese hueco y no más. */
+@media (orientation: landscape) and (min-height: 750px) and (max-height: 900px) {
+  .lobby .noc-ranura .noc2-toque::after { top: -1.3px; height: 16.5px; }
+}
+.lobby .noc2-toque .noc-franja-txt {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lobby .noc2-toque[data-noc-momento="encendida"] { font-weight: 700; }
+/* El contador: negrita y su ancho reservado («2 h 10 min»), cifras tabulares. */
+.lobby .noc2-resto {
+  display: inline-block;
+  min-width: 9.6ch;
+  text-align: left;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.lobby .noc2-chev { flex: none; color: rgba(var(--gold-brand-rgb), 0.85); font-weight: 600; }
+
+/* NOC-2 · tanda (AJILEI_NOC-2_Tanda_v1.0.md §2): el aviso de la racha de LLE-1 («Racha
+   nueva…», «Día 2 de 3…», portal al <body>) caía sobre la cabecera de la hoja centrada.
+   Mientras la hoja está abierta se esconde, con la misma técnica que Mia y que la hoja del
+   ⚙ (`llegada.css`): `visibility`, sin tocar el componente ni su reloj; al cerrar vuelve
+   si aún le queda tiempo. */
+body:has(.lobby .noc2-hoja.is-on) .lle-rec,
+body:has(.lobby .noc2-hoja.is-on) .lle-destello { visibility: hidden; }
+
+/* La pastilla «×2», familia del sello de la victoria (`celebracion.css`) y de «Noche ×2».
+   Tono claro: filete de oro. Sólida: oro lleno. El cambio es un fundido de 0,5 s que
+   solo ocurre al pasar de «faltan» a «encendida» (la clase cambia una vez). */
+.lobby .noc2-pas {
+  flex: none;
+  padding: 0 0.45em;
+  border-radius: 999px;
+  font-weight: 700;
+  color: var(--gold-brand);
+  background-color: transparent;
+  box-shadow: inset 0 0 0 1px rgba(var(--gold-brand-rgb), 0.7);
+  transition: background-color 0.5s ease, color 0.5s ease;
+}
+/* Ajuste 4 del STOP-L: late el sábado antes de las 4 (contorno) y durante TODA la ventana
+   encendida (sólida). UNA regla para los dos momentos: el nombre de la animación no cambia
+   al pasar de uno a otro, así que no se reinicia (sin salto en `?noc2=encender`). */
+.lobby .noc2-toque:is([data-noc-momento="sabado"], [data-noc-momento="encendida"]) .noc2-pas { animation: noc2-latido 2s ease-in-out infinite; }
+/* Encendida: oro sólido, una sombra suave que la despega del fondo y el «×2» en
+   bajorrelieve. `text-shadow` no tiene `inset`: dos filos de medio píxel, luz arriba a la
+   izquierda y oscuro abajo a la derecha. Ni la sombra ni el latido maquetan.
+   Ajuste 7: la MISMA regla viste la pastilla grande de la hoja encendida (`data-noc-hoja`),
+   sin latido (el latido solo lo lleva `.noc2-toque`). */
+.lobby :is([data-noc-momento="encendida"], [data-noc-hoja="encendida"]) .noc2-pas {
+  background-color: var(--gold-brand);
+  color: var(--green-abyss);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.55), 0 0 6px rgba(var(--gold-brand-rgb), 0.3);
+  text-shadow: -0.5px -0.5px 0 rgba(255, 255, 255, 0.45), 0.6px 0.6px 0 rgba(0, 0, 0, 0.4);
+}
+@keyframes noc2-latido {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+
+
+/* ── NOC-2 · lámina · la hoja corta (§2.2) ─────────────────────────────────────
+   La caja y el velo son los del ⚙ (`hojaMarco.css`); aquí solo cambia el ANCLAJE:
+   abajo y centrada, y sube 12 px al abrir en vez de crecer desde la esquina. Gana a
+   `:is(.lobby, .sal) .lob-hoja` (0,2,0) y a su `.is-on` (0,3,0) por especificidad. */
+/* Ajuste 8: CENTRADA en vertical sobre el velo (ya no pegada abajo). Sigue subiendo 12 px
+   al abrir. El techo de alto es el del ⚙ (`100dvh − 20 u`): si no cabe, se desplaza por
+   dentro (abajo, «Acostado bajo»). */
+.lobby .lob-hoja.noc2-hoja {
+  top: 50%;
+  bottom: auto;
+  left: 50%;
+  right: auto;
+  width: min(calc(100% - 2 * var(--cfg-pad)), calc(var(--u) * 92));
+  transform-origin: center;
+  transform: translate(-50%, calc(-50% + 12px));
+  padding: calc(var(--u) * 4) calc(var(--u) * 4.5);
+  font-size: max(13px, calc(var(--u) * 3.6));
+  line-height: 1.35;
+  color: var(--text-secondary);
+  /* Ajuste 1 del STOP-L: el hilo dorado de las ventanas de la app (`miniPerfil.css`,
+     `.cel-tarjeta`, popups del menú): filete de oro al 45 % y su sombra. No existe como
+     clase ni variable; se repite el mismo valor. */
+  border-color: rgba(var(--gold-brand-rgb), 0.45);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+.lobby .lob-hoja.noc2-hoja.is-on { transform: translate(-50%, -50%); }
+/* La burbuja de Mia (`mia.css`, z 890, fuera del contexto de `.lobby`, que es z 0) cae
+   encima de la hoja, abajo a la derecha, y tapa sus líneas o su botón. Mientras ESTA hoja
+   está abierta, se esconde con `visibility` (O1: no sale del DOM ni mueve nada); la del ⚙
+   no cambia. Decisión de la lámina para el sello de Victor. */
+body:has(.lobby .noc2-hoja.is-on) .mia-capa { visibility: hidden; }
+.lobby .noc2-hoja > * { margin: 0; flex: none; }
+.lobby .noc2-hoja > * + * { margin-top: calc(var(--u) * 2.6); }
+
+/* Ajuste 9 · la ✕ de las ventanas emergentes: la regla de `.mp-cerrar` (`miniPerfil.css:47`,
+   la misma que `.elc-cerrar`), copiada aquí porque su hoja viaja en otro trozo (importarla
+   movería el reparto de trozos). 44 × 44, a 4 px de la esquina. */
+.lobby .noc2-hoja .mp-cerrar {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 1;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.lobby .noc2-hoja .mp-cerrar svg { width: 22px; height: 22px; }
+.lobby .noc2-hoja .mp-cerrar:focus-visible { outline: 2px solid var(--gold-brand-hi); outline-offset: -2px; }
+/* Fuera del flujo: la cabecera, que la sigue, no gana el aire de «* + *». */
+.lobby .noc2-hoja > .mp-cerrar + * { margin-top: 0; }
+/* La cabecera no se mete bajo la ✕. */
+.lobby .noc2-cab { padding-right: max(0px, calc(48px - var(--u) * 4.5)); }
+
+.lobby .noc2-cab { display: flex; align-items: center; gap: calc(var(--u) * 3); }
+.lobby .noc2-pas.noc2-pas-grande { font-size: 1.45em; line-height: 1.5; padding: 0 0.5em; }
+.lobby .noc2-titulo { margin: 0; font-size: 1.2em; font-weight: 600; line-height: 1.2; color: var(--text-primary); }
+/* Ajuste 5: el foco entra en el título al abrir (Escape y el velo siguen cerrando), pero
+   no lo pone el jugador: sin anillo. */
+.lobby .noc2-titulo:focus,
+.lobby .noc2-titulo:focus-visible { outline: none; }
+.lobby .noc2-sub { margin: 0; font-size: 0.9em; color: var(--text-muted); }
+
+/* La semana: siete casillas, solo la del día de la Noche (en la zona del aparato) sólida;
+   se enciende 0,25 s después de abrir. */
+.lobby .noc2-semana {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: calc(var(--u) * 1.2);
+  list-style: none;
+  padding: 0;
+}
+.lobby .noc2-dia {
+  display: grid;
+  place-items: center;
+  height: 2.1em;
+  border-radius: calc(var(--u) * 1.4);
+  box-shadow: inset 0 0 0 1px var(--cfg-linea);
+  font-weight: 600;
+  font-size: 0.9em;
+  color: var(--text-muted);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+.lobby .noc2-hoja.is-on .noc2-dia.es-s {
+  background-color: var(--gold-brand);
+  color: var(--green-abyss);
+  box-shadow: none;
+  transition-delay: 0.25s;
+}
+
+.lobby .noc2-gris { font-size: 0.9em; color: var(--text-muted); }
+
+/* ── Ajuste 11 · la hoja encendida, más viva y sin fanfarria ──────────────────
+   Solo con `data-noc-hoja="encendida"`: entre semana y el sábado antes de las 4 la hoja
+   no cambia.
+   (a) La pastilla grande y la casilla del día, con el relleno y la sombra del botón
+   «Jugar contra las IAS» (`lobby.css` `.lob-cta-ia`: la rampa de las tres paradas del
+   mismo oro y su sombra; no hay variable que la nombre, se repite el valor). El «×2»
+   conserva el bajorrelieve de la regla de la franja. La casilla lo lleva en un `::before`
+   para que siga encendiéndose 0,25 s después de abrir (un degradado no se funde). */
+.lobby .noc2-hoja[data-noc-hoja="encendida"] .noc2-pas {
+  background: linear-gradient(180deg,
+    var(--gold-hover) 0%,
+    var(--gold-brand) 55%,
+    var(--gold-brand-deep) 100%);
+  box-shadow:
+    0 calc(var(--u) * 1.5) calc(var(--u) * 4) rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(var(--text-primary-rgb), 0.35);
+}
+.lobby .noc2-hoja[data-noc-hoja="encendida"] .noc2-dia.es-s { position: relative; isolation: isolate; }
+.lobby .noc2-hoja[data-noc-hoja="encendida"] .noc2-dia.es-s::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(180deg,
+    var(--gold-hover) 0%,
+    var(--gold-brand) 55%,
+    var(--gold-brand-deep) 100%);
+  box-shadow:
+    0 calc(var(--u) * 1.5) calc(var(--u) * 4) rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(var(--text-primary-rgb), 0.35);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.lobby .noc2-hoja.is-on[data-noc-hoja="encendida"] .noc2-dia.es-s::before { opacity: 1; transition-delay: 0.25s; }
+
+/* (b) El brillo que recorre el hilo: el de la caja de Mia (`mia.css:254`, `.mia-brillo` y
+   `@keyframes mia-brillo`), copiado como regla nueva con su nombre propio. Mismo degradado
+   cónico, mismos fotogramas y la misma vuelta de 24 s; el reposo inicial baja de 4 s a
+   0,5 s para que la primera pasada se vea al abrir. Solo se ve el anillo de 1,5 px
+   junto al hilo (la máscara vacía el centro); el giro va en un `::before` cuadrado del
+   doble del ancho, centrado, para cubrir las esquinas. */
+.lobby .noc2-hoja > .noc2-brillo {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.lobby .noc2-hoja > .noc2-brillo::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 200%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: conic-gradient(from 0deg,
+    rgba(255, 226, 140, 0) 0deg 290deg,
+    rgba(255, 220, 120, 0.85) 322deg,
+    rgba(255, 255, 240, 1) 334deg,
+    rgba(255, 220, 120, 0) 352deg);
+  opacity: 0;
+}
+.lobby .noc2-hoja.is-on > .noc2-brillo::before { animation: noc2-brillo 24s linear 0.5s infinite; }
+@keyframes noc2-brillo {
+  0%      { transform: rotate(0deg); opacity: 0; }
+  0.6%    { opacity: 1; }
+  7%      { transform: rotate(360deg); opacity: 1; }
+  7.6%    { transform: rotate(360deg); opacity: 0; }
+  100%    { transform: rotate(360deg); opacity: 0; }
+}
+
+/* (c) «Quedan {resto}» en oro y negrita. */
+.lobby .noc2-hoja[data-noc-hoja="encendida"] .noc2-gris { color: var(--gold-brand); font-weight: 700; }
+
+/* Ajuste 2: el botón ES el «Jugar contra jugadores» del lobby (`.lob-cta-jugadores`,
+   lobby.css §3.1: contorno de oro, icono, `--lob-cta-h` × `--lob-cta-w`). Aquí solo se
+   centra en la columna de la hoja y toma su aire. */
+.lobby .noc2-hoja .noc2-cta {
+  align-self: center;
+  margin-top: calc(var(--u) * 3.4);
+}
+
+/* Acostado bajo: la caja del ⚙ se desplaza entera (`hojaMarco.css`); el botón se pega
+   abajo para no cortarse nunca, con el fondo de la hoja detrás de su contorno. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .lobby .noc2-hoja .noc2-cta { position: sticky; bottom: 0; background-color: var(--surface-modal); }
+  /* Ajuste 8: la del ⚙ pasa aquí a `display: block` (`hojaMarco.css`); ésta sigue en
+     columna para que el botón quede centrado y la ✕ en su esquina. Se desplaza igual. */
+  .lobby .lob-hoja.noc2-hoja { display: flex; }
+}
+
+/* Movimiento reducido: ni latido, ni fundido, ni el cuarto de segundo de la S, ni el
+   brillo del hilo. */
+@media (prefers-reduced-motion: reduce) {
+  .lobby .noc2-toque:is([data-noc-momento="sabado"], [data-noc-momento="encendida"]) .noc2-pas { animation: none; }
+  .lobby .noc2-pas,
+  .lobby .noc2-dia,
+  .lobby .noc2-hoja.is-on .noc2-dia.es-s,
+  .lobby .noc2-hoja[data-noc-hoja="encendida"] .noc2-dia.es-s::before,
+  .lobby .noc2-hoja.is-on[data-noc-hoja="encendida"] .noc2-dia.es-s::before { transition: none; }
+  .lobby .noc2-hoja.is-on > .noc2-brillo::before { animation: none; }
 }
