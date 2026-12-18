@@ -56,7 +56,7 @@ import { crearBanco, VIDEO_MINIMO_S_SQL, diaChicagoSQL, sumarDias } from './banc
 import { sembradosRanking, PUNTOS_DEL_BYPASS, SEMANA_DEL_BYPASS } from './sembradosRanking'
 import { siembraAPU, entradaSembradaAPU, videoSembradoAPU } from './siembraAPU'
 import { AJILEI_CONFIG } from '../config/ajileiConfig'
-import { ESTADOS_NOC } from './nocheImitada'
+import { ESCENAS_NOC2 } from './nocheImitada'
 import { escenaLle } from './llegadaDev'
 
 // La huella que busca la guardia sobre `dist/`. Si algún día aparece en el
@@ -187,18 +187,40 @@ export function simulacionVideo() {
 /**
  * NOC-1 · el CLIENTE de `noche_estado()` del bypass (el banco imitado), o `null` fuera de
  * desarrollo con bypass. Lo envuelve `crearNocheApi` dentro del trozo de la franja: este
- * archivo no importa `lib/nocheApi` (la entrada no lo arrastra). El mando `?noc=<estado>`
- * (`dev/nocheImitada.js`: lejos, manana, horas, minutos, ya, dentro, cierra, forzada,
- * despues, apagada) fija la fila; sin mando, apagada, como en producción al nacer.
+ * archivo no importa `lib/nocheApi` (la entrada no lo arrastra). NOC-2 · tanda: el ÚNICO mando
+ * del lobby es `?noc2=<escena>` (`dev/nocheImitada.js`, ESCENAS_NOC2: semana, viernes, sabado,
+ * encendida, despues, hoja, apagada, encender); el `?noc=<tramo>` del lobby de NOC-1 se retiró
+ * (`?noc=mano` de la mesa es otro mando, `dev/partidaImitada.js`). Sin mando, apagada, como en
+ * producción al nacer.
  */
 export function clienteNocheImitado() {
   if (!import.meta.env.DEV) return null
   const b = bancoDelBypass()
   if (!b) return null
-  let estado
-  try { estado = new URLSearchParams(window.location.search).get('noc') } catch { estado = null }
-  b.fijarNoche(ESTADOS_NOC[estado] ?? null)
+  let escena
+  try {
+    escena = new URLSearchParams(window.location.search).get('noc2')
+  } catch { escena = null }
+  escenaNoc2 = Object.hasOwn(ESCENAS_NOC2, escena ?? '') ? ESCENAS_NOC2[escena]() : null
+  b.fijarNoche(escenaNoc2 ? escenaNoc2.fila : null)
   return b
+}
+
+let escenaNoc2 = null
+
+/**
+ * NOC-2 · lámina · lo que la franja necesita del mando además de la fila: si la hoja nace
+ * abierta (`?noc2=hoja`) y la zona del aparato fingida (`&zona=America/Caracas`), o `null`
+ * sin mando. Solo desarrollo con bypass; en la app real manda el aparato.
+ */
+export function laminaNoc2() {
+  if (!import.meta.env.DEV || !escenaNoc2) return null
+  let zona
+  try {
+    zona = new URLSearchParams(window.location.search).get('zona') || null
+    if (zona) new Intl.DateTimeFormat('en-US', { timeZone: zona })
+  } catch { zona = null }
+  return { hoja: escenaNoc2.hoja === true, zona }
 }
 
 /** RNK-1c · los rankings contra el banco imitado, o `null` fuera de desarrollo con bypass. */

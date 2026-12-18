@@ -6,14 +6,16 @@ import { supabase } from './supabase'
 // rankings al lobby. Envoltorio delgado, sin estado y sin reglas.
 //
 // UNA RPC: `noche_estado()` (migración `20261129160000_noc1_noche.sql`), que devuelve UNA
-// fila `{ activa, desde, hasta, proxima_desde, ahora }`. La ventana la calcula el servidor
-// (INV-92): aquí no se sabe qué día es sábado. Se traducen los instantes a ms y nada más.
+// fila `{ activa, desde, hasta, proxima_desde, ahora, proxima_hasta }` (NOC-2:
+// `20261217160000_noc2_proxima_hasta.sql` añade el fin de la próxima). La ventana la calcula
+// el servidor (INV-92): aquí no se sabe qué día es sábado. Se traducen los instantes a ms y
+// nada más. Antes del push de NOC-2 la base no trae `proxima_hasta`: llega `null`.
 //
 // NUNCA RECHAZA. Una red caída, un error de la base o una fila sin forma llegan como
 // `null`, y la franja no se pinta: el lobby es el de siempre. No hay tope propio: la franja
 // no bloquea nada (INV-56 no aplica), y el `fetch` del SDK ya corta a los 8 s.
 //
-// El cliente entra por parámetro para que el banco imitado del bypass (`?noc=`, vía
+// El cliente entra por parámetro para que el banco imitado del bypass (`?noc2=`, vía
 // `dev/billeteraFalsa.js`) cambie SÓLO la fuente, como en las demás API.
 
 const ms = (v) => {
@@ -22,7 +24,7 @@ const ms = (v) => {
   return Number.isFinite(n) ? n : null
 }
 
-/** La fila de `noche_estado()` → `{ activa, desde, hasta, proxima_desde, ahora }` en ms, o `null`. */
+/** La fila de `noche_estado()` → `{ activa, desde, hasta, proxima_desde, ahora, proxima_hasta }` en ms, o `null`. */
 export function traducirNoche(data) {
   const f = Array.isArray(data) ? data[0] : data
   if (!f || typeof f !== 'object') return null
@@ -32,6 +34,7 @@ export function traducirNoche(data) {
     hasta: ms(f.hasta),
     proxima_desde: ms(f.proxima_desde),
     ahora: ms(f.ahora),
+    proxima_hasta: ms(f.proxima_hasta),
   }
 }
 

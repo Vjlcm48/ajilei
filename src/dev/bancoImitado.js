@@ -1170,12 +1170,16 @@ export function crearBanco({
   // ── NOC-1 · `noche_estado()`: lo que lee la franja del lobby ──────────────
   // La ventana la calcula el servidor (INV-92); aquí no se calcula: el mando la da hecha
   // (`dev/nocheImitada.js`). Sin mando, la de producción al nacer: apagada, todo nulo
-  // salvo `ahora`. UNA fila, como PostgREST con `returns table`.
+  // salvo `ahora`. UNA fila, como PostgREST con `returns table`. NOC-2: con `proxima_hasta` al
+  // final (migración `20261217160000_noc2_proxima_hasta.sql`).
   let filaNoche = noche
   function nocheEstado() {
-    const f = filaNoche?.() ?? { activa: false, desde: null, hasta: null, proxima_desde: null, ahora: ahora() }
+    const f = filaNoche?.() ?? { activa: false, desde: null, hasta: null, proxima_desde: null, ahora: ahora(), proxima_hasta: null }
     const t = (ms) => (ms === null || ms === undefined ? null : iso(ms))
-    return [{ activa: f.activa === true, desde: t(f.desde), hasta: t(f.hasta), proxima_desde: t(f.proxima_desde), ahora: t(f.ahora) }]
+    return [{
+      activa: f.activa === true, desde: t(f.desde), hasta: t(f.hasta), proxima_desde: t(f.proxima_desde), ahora: t(f.ahora),
+      proxima_hasta: t(f.proxima_hasta),
+    }]
   }
 
   // ── ANU-1 · `registrar_evento` (med1a, asi1, anu1 y lle1_eventos) ──────────
