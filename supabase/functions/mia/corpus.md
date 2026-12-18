@@ -113,7 +113,7 @@ Está en el lobby y en las pantallas con barra (Retar a las IAS, Jugar contra ju
 - **Centro:**
   - el botón dorado **«Jugar contra las IAS»** (B.13);
   - debajo, **«Jugar contra jugadores»** (B.14).
-- **Bajo esos dos botones:** el anuncio de **La Noche**, solo cuando está encendida (B.21).
+- **Bajo esos dos botones:** la frase de **La Noche**, con «×2» delante; se toca para ver la próxima (B.21).
 - **Barra de abajo:**
   - **«Rankings»** (trofeo), a la izquierda (B.18);
   - **«Tienda»**, al centro (B.17);
@@ -526,7 +526,7 @@ El ⋮ («Utilidades») abre un panel de iconos. Sus entradas, en orden:
 
 - Los puntos se fijan al repartir: si alguien se retira o abandona durante la mano, esa mano vale lo mismo. En la mano siguiente se vuelve a contar a los sentados.
 - **AJILEI:** +1 el de 51 y +2 el de 52, contra las IAS y contra personas, siempre que ganes la mano.
-- **En La Noche,** las manos entre personas valen el doble, incluido el extra del AJILEI (B.21).
+- **En La Noche,** las manos entre personas valen el doble de puntos, incluido el extra del AJILEI; las monedas no cambian (B.21).
 - **Ganar la mano** es llevarse el pozo principal. En un empate no hay reparto: gana la Mano o el más cercano a ella.
 
 **«Las grandes fortunas»:**
@@ -585,16 +585,15 @@ Se abre como una hoja bajo el ⚙. Sus filas, en orden:
 - La mesa contra las IAS no tiene ⚙: ahí se usa el ⋮.
 
 ## B.21 · La Noche
-- **Cuándo:** los **sábados de 16:00 a 20:00, hora de Chicago**, cuando está encendida.
-- **Qué da:** las manos **entre personas** valen el **doble de puntos de ranking**, incluido el extra del AJILEI. Ejemplo: en una mesa de 2, una mano ganada vale 10 puntos; con AJILEI de 51, 12.
-- **Qué no cambia:** los HC. Contra las IAS no hay Noche.
-- Cuenta si la mano se reparte dentro del horario: una mano repartida a las 19:59 es de Noche.
+- **Qué es («¿Qué es La Noche de AJILEI?»):** **todos los sábados**, durante cuatro horas, cada mano **entre personas** suma el **doble de puntos** en «Los grandes maestros», incluido el extra del AJILEI. Ejemplo: en una mesa de 2, una mano ganada vale 10 puntos; con AJILEI de 51, 12.
+- **Qué no cambia:** las **monedas (HC)**: se apuesta, se gana y se paga lo mismo. Contra las IAS no hay Noche.
+- Cuenta si la mano se reparte dentro del horario: una mano repartida un minuto antes del cierre es de Noche.
+- **A qué hora:** la app la muestra **en la hora del teléfono del jugador**, con su día. No la des en la hora de ninguna ciudad: remite a la frase del lobby.
 - **Cómo se ve:**
-  - en el lobby, bajo los botones de jugar, con la hora de tu teléfono:
-    - antes: «La Noche · {día} {hora} · en {n} días», «… · en {n} h», «La Noche · en {n} min»;
-    - durante: «Noche ×2 · hasta las {hora}» o «Noche ×2 · cierra en {n} min»;
+  - en el lobby, una frase bajo «Jugar contra jugadores», con «×2» delante. Por ejemplo: «La Noche · sáb 4 pm · en 4 días», «La Noche · sáb 4 pm · mañana», «La Noche · hoy 4 pm · faltan 2 h 10 min» y, durante, «La Noche está encendida · hasta las 8 pm»;
+  - **al tocar la frase** se abre una hoja con la próxima Noche: «Todos los sábados», de qué hora a qué hora, «Próxima: {fecha}» y el botón «Jugar contra jugadores». Durante, dice «¡Es la Noche de AJILEI!» y cuánto queda («Quedan 2 h 30 min»);
   - en la mesa, «Noche ×2», y «×2» junto a «Puntos obtenidos».
-- Si el jugador no ve el anuncio, explícalo así: «cuando está encendida, la ves anunciada bajo los botones del lobby».
+- Si el jugador no ve la frase: «cuando La Noche está programada, la ves bajo "Jugar contra jugadores"; tócala para ver la próxima».
 
 ## B.22 · Soporte
 - **Lo más rápido:** el botón «Enviar a soporte», debajo de tu respuesta (B.23). El nombre de usuario y la fecha van solos.

@@ -4,7 +4,7 @@
 // cuerpo, el orden (los candados ANTES de llamar a Claude), la forma de la petición (el
 // corpus solo y en caché; el nombre del servidor en el turno del jugador), la forma de cada
 // respuesta, la devolución del mensaje cuando falla el servicio (D-12) y que el registro no
-// lleva nunca el texto. Además, el corpus v1.10 (SOP-1) tal como viaja y su copia en `docs/`.
+// lleva nunca el texto. Además, el corpus v1.11 (NOC-2) tal como viaja y su copia en `docs/`.
 // Vive en `scripts/` porque `npm test` y `aislado` solo corren `scripts/` y `src/`.
 import { describe, expect, it, vi } from 'vitest'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
@@ -525,8 +525,8 @@ describe('mia · el token y CORS', () => {
   })
 })
 
-// ── 5 · El corpus v1.10 y lo que viaja con la función ───────────────────────
-describe('mia · el corpus v1.10 (K-1, Ajustes A-2, A-3, A-4 y A-6 de ASI-1; POST-1; ANU-1; LLE-1; SOP-1) y el despliegue', () => {
+// ── 5 · El corpus v1.11 y lo que viaja con la función ───────────────────────
+describe('mia · el corpus v1.11 (K-1, Ajustes A-2, A-3, A-4 y A-6 de ASI-1; POST-1; ANU-1; LLE-1; SOP-1; NOC-2) y el despliegue', () => {
   it('sin líneas `Fuentes:` ni marcas de duda; empieza por la Parte A', () => {
     expect(CORPUS.startsWith('# PARTE A')).toBe(true)
     expect(CORPUS).not.toMatch(/^Fuentes:/m)
@@ -670,8 +670,29 @@ describe('mia · el corpus v1.10 (K-1, Ajustes A-2, A-3, A-4 y A-6 de ASI-1; POS
     expect(b23).toMatch(/hasta 5 veces al día/)
   })
 
+  it('v1.11 (NOC-2): «¿Qué es La Noche de AJILEI?», en la hora del jugador y sin ciudad; la frase se toca', async () => {
+    const { TEXTOS_NOC_ES } = await import('../src/config/textos.noc.es.js')
+    const b21 = CORPUS.slice(CORPUS.indexOf('## B.21 · '), CORPUS.indexOf('## B.22 · '))
+    const b3 = CORPUS.slice(CORPUS.indexOf('## B.3 · '), CORPUS.indexOf('## B.4 · '))
+    expect(b21).toContain('«¿Qué es La Noche de AJILEI?»')
+    expect(b21).toMatch(/\*\*todos los sábados\*\*/)
+    expect(b21).toMatch(/suma el \*\*doble de puntos\*\* en «Los grandes maestros»/)
+    expect(b21).toMatch(/\*\*Qué no cambia:\*\* las \*\*monedas \(HC\)\*\*/)
+    expect(b21).toMatch(/en la hora del teléfono del jugador/)
+    expect(b21).toMatch(/al tocar la frase\*\* se abre una hoja con la próxima Noche/)
+    // Ninguna ciudad en La Noche (INV-103), y las frases de NOC-1 fuera.
+    expect(b21).not.toMatch(/Chicago|Caracas|Madrid/)
+    expect(b21).not.toMatch(/Noche ×2 · hasta las|cierra en \{n\} min|en \{n\} h/)
+    // Lo que cita entre comillas es lo que sale en la pantalla (textos.noc.es).
+    expect(b21).toContain(`«${TEXTOS_NOC_ES['noc.hoja.enc.titulo']}»`)
+    expect(b21).toContain(`«${TEXTOS_NOC_ES['noc.hoja.sub'].replace('{dias}', 'sábados')}»`)
+    expect(b21).toContain(`«${TEXTOS_NOC_ES['noc.hoja.proxima']}»`)
+    expect(b3).toMatch(/la frase de \*\*La Noche\*\*, con «×2» delante; se toca para ver la próxima \(B\.21\)/)
+    expect(b3).not.toMatch(/solo cuando está encendida/)
+  })
+
   it('la copia para revisión en docs/ lleva el corpus idéntico al byte tras su cabecera', () => {
-    const copia = leer('docs/AJILEI_ASI-1_Corpus_v1.10.md')
+    const copia = leer('docs/AJILEI_ASI-1_Corpus_v1.11.md')
     // El corte es la línea que EMPIEZA por «# PARTE A» (la cabecera la nombra en medio de una).
     const corte = copia.indexOf('\n# PARTE A · ')
     expect(corte).toBeGreaterThan(0)

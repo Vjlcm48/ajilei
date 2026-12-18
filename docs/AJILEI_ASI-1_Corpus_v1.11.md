@@ -1,6 +1,6 @@
-# AJILEI · Corpus de Mia v1.10 (copia para revisión)
+# AJILEI · Corpus de Mia v1.11 (copia para revisión)
 
-**Fecha:** 14-dic-2026 · **Sale de:** el corpus v1.9 con el botón «Enviar a soporte» (ficha `AJILEI_SOP-1_Tanda_v1.0.md` §3.4). Es la **única copia del corpus que debe quedar en el repo** (decisión de Victor en el STOP-C de ASI-1): la v1.9 se retira al cerrar SOP-1. Las versiones anteriores no se versionaron. La v1.1, la verificada contra la app, se describe en `docs/reportes/AJILEI_ASI-1_Corpus_Informe_v1.0.md`; lo que cambió en las siguientes, hasta la v1.6, está en `docs/reportes/AJILEI_ASI-1_Cierre_v1.0.md`:
+**Fecha:** 17-dic-2026 · **Sale de:** el corpus v1.10 con La Noche de la NOC-2 (ficha `AJILEI_NOC-2_Tanda_v1.0.md` §4). Es la **única copia del corpus que debe quedar en el repo** (decisión de Victor en el STOP-C de ASI-1): la v1.10 se retira al cerrar NOC-2. Las versiones anteriores no se versionaron. La v1.1, la verificada contra la app, se describe en `docs/reportes/AJILEI_ASI-1_Corpus_Informe_v1.0.md`; lo que cambió en las siguientes, hasta la v1.6, está en `docs/reportes/AJILEI_ASI-1_Cierre_v1.0.md`:
 - **v1.2** (§1.1): la v1.1 sin líneas `Fuentes:` ni marcas de duda, con las 17 dudas resueltas;
 - **v1.3** (§3.1, J-1 a J-5): sin saludo; brevedad por tipo de pregunta; texto plano; el segundo insulto en una frase; soporte solo para lo suyo;
 - **v1.4** (§4.1, L-1 a L-3): la regla espejo; el saludo solo, sin menú; fuera de tema en dos frases;
@@ -9,6 +9,11 @@
 - **v1.7** (POST-1): el «+» de la sala, «Casi nada le gana», «Omitir» a los 5 s y la regla unificada de «Esta semana».
 **El que viaja:** `supabase/functions/mia/corpus.md`. Todo lo que hay en este archivo a partir de «# PARTE A» es **idéntico al byte** a ese archivo (lo vigila `scripts/testFuncionMia.test.js`). Quien cambie el corpus cambia los dos y vuelve a desplegar la función `mia`.
 **Mantenimiento:** se actualiza al cierre de cada campaña que cambie algo visible.
+
+**Qué cambió frente a la v1.10 (NOC-2; solo la Parte B, la Parte A no se toca):**
+- **La Noche (B.21):** responde «¿Qué es La Noche de AJILEI?»: todos los sábados, cada mano entre personas suma el doble de **puntos** en «Los grandes maestros» y las monedas no cambian. La hora sale en la del teléfono del jugador; Mia no la da en la de ninguna ciudad (sale «hora de Chicago»). La frase bajo «Jugar contra jugadores» se toca y abre la hoja con la próxima; las frases de NOC-1 («Noche ×2 · hasta las…», «… · en {n} h») salen.
+- **El lobby (B.3):** bajo los dos botones, la frase tocable (ya no «solo cuando está encendida»).
+- **Los puntos (B.18):** «el doble de puntos; las monedas no cambian».
 
 **Qué cambió frente a la v1.9 (SOP-1):**
 - **La marca (A.2.6):** una respuesta de soporte empieza con [SOPORTE]. El servidor la quita y la app pone debajo el botón. La regla dice también qué no la lleva y que lo que el jugador cuenta no se discute. Sale «en qué aparato».
@@ -156,7 +161,7 @@ Está en el lobby y en las pantallas con barra (Retar a las IAS, Jugar contra ju
 - **Centro:**
   - el botón dorado **«Jugar contra las IAS»** (B.13);
   - debajo, **«Jugar contra jugadores»** (B.14).
-- **Bajo esos dos botones:** el anuncio de **La Noche**, solo cuando está encendida (B.21).
+- **Bajo esos dos botones:** la frase de **La Noche**, con «×2» delante; se toca para ver la próxima (B.21).
 - **Barra de abajo:**
   - **«Rankings»** (trofeo), a la izquierda (B.18);
   - **«Tienda»**, al centro (B.17);
@@ -569,7 +574,7 @@ El ⋮ («Utilidades») abre un panel de iconos. Sus entradas, en orden:
 
 - Los puntos se fijan al repartir: si alguien se retira o abandona durante la mano, esa mano vale lo mismo. En la mano siguiente se vuelve a contar a los sentados.
 - **AJILEI:** +1 el de 51 y +2 el de 52, contra las IAS y contra personas, siempre que ganes la mano.
-- **En La Noche,** las manos entre personas valen el doble, incluido el extra del AJILEI (B.21).
+- **En La Noche,** las manos entre personas valen el doble de puntos, incluido el extra del AJILEI; las monedas no cambian (B.21).
 - **Ganar la mano** es llevarse el pozo principal. En un empate no hay reparto: gana la Mano o el más cercano a ella.
 
 **«Las grandes fortunas»:**
@@ -628,16 +633,15 @@ Se abre como una hoja bajo el ⚙. Sus filas, en orden:
 - La mesa contra las IAS no tiene ⚙: ahí se usa el ⋮.
 
 ## B.21 · La Noche
-- **Cuándo:** los **sábados de 16:00 a 20:00, hora de Chicago**, cuando está encendida.
-- **Qué da:** las manos **entre personas** valen el **doble de puntos de ranking**, incluido el extra del AJILEI. Ejemplo: en una mesa de 2, una mano ganada vale 10 puntos; con AJILEI de 51, 12.
-- **Qué no cambia:** los HC. Contra las IAS no hay Noche.
-- Cuenta si la mano se reparte dentro del horario: una mano repartida a las 19:59 es de Noche.
+- **Qué es («¿Qué es La Noche de AJILEI?»):** **todos los sábados**, durante cuatro horas, cada mano **entre personas** suma el **doble de puntos** en «Los grandes maestros», incluido el extra del AJILEI. Ejemplo: en una mesa de 2, una mano ganada vale 10 puntos; con AJILEI de 51, 12.
+- **Qué no cambia:** las **monedas (HC)**: se apuesta, se gana y se paga lo mismo. Contra las IAS no hay Noche.
+- Cuenta si la mano se reparte dentro del horario: una mano repartida un minuto antes del cierre es de Noche.
+- **A qué hora:** la app la muestra **en la hora del teléfono del jugador**, con su día. No la des en la hora de ninguna ciudad: remite a la frase del lobby.
 - **Cómo se ve:**
-  - en el lobby, bajo los botones de jugar, con la hora de tu teléfono:
-    - antes: «La Noche · {día} {hora} · en {n} días», «… · en {n} h», «La Noche · en {n} min»;
-    - durante: «Noche ×2 · hasta las {hora}» o «Noche ×2 · cierra en {n} min»;
+  - en el lobby, una frase bajo «Jugar contra jugadores», con «×2» delante. Por ejemplo: «La Noche · sáb 4 pm · en 4 días», «La Noche · sáb 4 pm · mañana», «La Noche · hoy 4 pm · faltan 2 h 10 min» y, durante, «La Noche está encendida · hasta las 8 pm»;
+  - **al tocar la frase** se abre una hoja con la próxima Noche: «Todos los sábados», de qué hora a qué hora, «Próxima: {fecha}» y el botón «Jugar contra jugadores». Durante, dice «¡Es la Noche de AJILEI!» y cuánto queda («Quedan 2 h 30 min»);
   - en la mesa, «Noche ×2», y «×2» junto a «Puntos obtenidos».
-- Si el jugador no ve el anuncio, explícalo así: «cuando está encendida, la ves anunciada bajo los botones del lobby».
+- Si el jugador no ve la frase: «cuando La Noche está programada, la ves bajo "Jugar contra jugadores"; tócala para ver la próxima».
 
 ## B.22 · Soporte
 - **Lo más rápido:** el botón «Enviar a soporte», debajo de tu respuesta (B.23). El nombre de usuario y la fecha van solos.
