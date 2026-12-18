@@ -1,3 +1,5 @@
+> Sustituido por v1.1 — 2026-12-17
+
 # AJILEI · La Noche de AJILEI · Normativo v1.0
 
 **Estado:** v1.0, escrita en la tanda T1 de NOC-1 el 2026-12-01; las decisiones las selló Victor el 2026-11-29 (ficha `AJILEI_NOC-1_T1_v1.0.md` §0) y en la lámina 1-L (V1-A con A′, V2-A con «Noche ×2», V3-B). · **Decisor:** Victor · **Rector:** Claude (chat) · **Ejecutor:** Claude Code
