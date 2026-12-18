@@ -111,6 +111,9 @@ const PROHIBIDAS = [
   // SOP-1 · el mando `?sop=` (`miaCanal.mandoSop`), por la respuesta de Mia de su escena normal:
   // en producción nadie siembra una conversación ni simula el envío del ticket.
   'Primero recibes dos cartas y llegan tres más',
+  // NOC-2 · el mando `?noc2=` del lobby (`src/dev/nocheImitada.js`, `MARCA_NOCHE_IMITADA`, que
+  // llevan todas sus escenas): en producción nadie fija la Noche ni abre la hoja por la URL.
+  'ajilei:noche-imitada',
 ]
 
 // TUT-1 tanda 1 · las otras seis marcas que la lámina buscó en `dist/`: las de la capa, la

@@ -86,9 +86,10 @@
 //            entera), sus «Salir» y la tarjeta que con el ✓ del 2 va directa a la mesa
 //            (tut.ruta, tut.salir, tut.mazo, tut.red, tut.delta, tut.44, tut.contraste,
 //            tut.lineas, tut.solape; `scripts/tut/ruta.mjs`).
-//   noc    → NOC-1 T1: la Noche (INV-92). La franja del lobby contra el bundle real y el
-//            banco imitado (noc-franja, noc-temporizador, en 8 celdas) y la pastilla y la
-//            victoria contra 5173 (`?pvp=…&noc=mano`: noc-pastilla, noc-victoria, noc-sin).
+//   noc    → NOC-1 T1: la Noche (INV-92); NOC-2: la frase tocable y su hoja (INV-103). La
+//            franja y la hoja del lobby contra el bundle real y el banco imitado (noc-franja,
+//            noc-temporizador, noc-hoja, noc-anim, en 8 celdas) y la pastilla y la victoria
+//            contra 5173 (`?pvp=…&noc=mano`: noc-pastilla, noc-victoria, noc-sin).
 //            `NOC_CONTROL=<control>`, los controles rojos. Ver `scripts/noc/noc.mjs`.
 //   tienda → TIE-1 1a: la tienda (estantes, lista, vitrina, ventana de compra)
 //            en seis tamaños, la puerta vitrina ↔ mesa (9 valores × 11 casos),

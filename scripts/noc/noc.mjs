@@ -1,29 +1,50 @@
 // ── NOC-1 · T1 §C.4 · `diagDSK noc` · la Noche en el lobby, la mesa y la victoria ────────
-// Ficha: AJILEI_NOC-1_T1_v1.0.md §C.4. Vive en su módulo, como `rnk` y `lec`; diagDSK solo lo
-// llama y lee su veredicto por `verde`.
+// Ficha: AJILEI_NOC-1_T1_v1.0.md §C.4; NOC-2: AJILEI_NOC-2_Tanda_v1.0.md §3 (tramo C), que
+// recablea el lobby a la frase tocable y su hoja. Vive en su módulo, como `rnk` y `lec`;
+// diagDSK solo lo llama y lee su veredicto por `verde`.
 //
-// DOS SERVIDORES. La franja se mide contra el BUNDLE REAL (4173, `vite preview`) con la sesión
-// simulada de `contextoCap` y el banco imitado por contexto, que contesta `noche_estado()` con
-// la fila que se le fije (`src/dev/nocheImitada.js`): así el temporizador se instrumenta sobre
-// el trozo `noche` que sale a producción. La pastilla y la victoria, contra 5173 con bypass
+// DOS SERVIDORES. La franja y la hoja se miden contra el BUNDLE REAL (4173, `vite preview`)
+// con la sesión simulada de `contextoCap` y el banco imitado por contexto, que contesta
+// `noche_estado()` con la fila que se le fije (`src/dev/nocheImitada.js`, ESTADOS_NOC: los
+// momentos de la NOC-2): así el temporizador se instrumenta sobre el trozo `noche` que sale a
+// producción. El aparato va en la zona de Chicago (CDP, como `lle`) salvo la celda de Madrid:
+// los textos esperados son los de esa zona. La pastilla y la victoria, contra 5173 con bypass
 // (`?pvp=<escena>&noc=mano`: el árbitro real en memoria congela cada mano como de Noche).
 //
 // LAS PUERTAS (cada una mide lo que dice; una celda sin medir es roja):
 //   noc-franja        en las 8 celdas de la lámina (360×640, 640×360, 844×390, 412×915,
-//                     915×412, 1024×768 y 1366×768 con A′, 1920×1080): la franja cabe (dentro
-//                     de la pantalla, sin cortarse, sin pisar los CTA ni la barra de abajo);
-//                     su llegada (1,5 s de red), los cambios de tramo (lejos, horas, dentro,
-//                     cierra) y apagarla no mueven ninguna caja del lobby, que mide lo mismo
-//                     que sin la ranura; la ranura es hija de `.lob-accion`; `apagada` no
-//                     monta nada. En 360×640 y 1366×768, el cambio de grano en vivo (días →
-//                     horas y horas → minutos, por el temporizador) tampoco mueve nada. En
-//                     360×640, con el reloj del aparato dos días adelantado el texto es el
-//                     mismo en lejos, horas y dentro (INV-92)
+//                     915×412, 1024×768 y 1366×768 con A′, 1920×1080): la franja es un
+//                     <button> con `data-noc-momento` en sus cuatro valores (semana, manana,
+//                     sabado, encendida) y el texto de cada momento (semana, viernes, sábado,
+//                     encendida y el sábado después de cerrar); cabe (dentro de la pantalla,
+//                     sin cortarse, sin pisar los CTA ni la barra de abajo); MIDE LO MISMO DE
+//                     ALTO en todos los momentos; su llegada (1,5 s de red), los momentos y
+//                     apagarla no mueven ninguna caja del lobby (los dos botones, con su `top`),
+//                     que mide lo mismo que sin la ranura; la ranura es hija de `.lob-accion`;
+//                     `apagada` no monta nada. El contador del sábado guarda su ancho («2 h 10
+//                     min», «1 h», «9 min»: ni él ni la franja cambian de caja). En 360×640 y
+//                     1366×768, el cambio en vivo por el temporizador (11 → 10 min; sábado →
+//                     encendida) tampoco mueve nada. En 360×640, con el reloj del aparato dos
+//                     días adelantado el texto es el mismo, y el «Quedan…» de la hoja también
+//                     (INV-92). En 360×640, en la zona de Madrid, los textos de Madrid.
 //   noc-temporizador  instrumentado sobre el trozo (`setTimeout` envuelto, por la línea de la
-//                     pila que lo arma): como mucho UN `setTimeout` vivo de la franja, también
-//                     tras tres vueltas al primer plano y tras despertar; ninguno de menos de
-//                     60 s en lejos, horas y dentro; ni `setInterval` ni
-//                     `requestAnimationFrame` del trozo; apagada, ninguno
+//                     pila que lo arma): como mucho UN `setTimeout` vivo de la franja en todo
+//                     momento (también con la hoja abierta, tras tres vueltas al primer plano
+//                     y tras despertar); semana, mañana y encendida duermen 60 s o más; el
+//                     sábado, hasta el cambio de minuto (59–60 s); cada vuelta al primer plano
+//                     vuelve a preguntar (una llamada a `noche_estado` por vuelta); ni
+//                     `setInterval`; `requestAnimationFrame` solo el de nacer la hoja (uno);
+//                     apagada, ninguno
+//   noc-hoja          en las 8 celdas: el toque abre la hoja (diálogo dentro de la pantalla) y
+//                     no mueve ninguna caja del lobby; la ✕, `Escape` y el velo la cierran y el
+//                     foco vuelve a la franja; encendida dice «Quedan 2 h 30 min». En 360×640 y
+//                     1366×768, su botón la cierra y lleva a «Jugar contra jugadores» (`.sal`);
+//                     con Mia y el aviso de la racha en pantalla, los dos se esconden mientras
+//                     está abierta; al cerrarla Mia vuelve, y el aviso también si aún le queda
+//                     tiempo (si ya se fue, eso no se mide)
+//   noc-anim          el latido de la pastilla solo en sábado y encendida; el brillo del hilo
+//                     solo con la hoja encendida; con `prefers-reduced-motion` nada de la franja
+//                     ni de la hoja se anima (ni animación ni transición)
 //   noc-pastilla      mesas de 5 y de 2 en 360×640, 360×740 y 740×360 (pantalla completa),
 //                     640×360, 412×915, 1366×768 y 1920×1080, en `turno-propio`: «Noche ×2»
 //                     colgada de `.game-table-screen`, dentro de la pantalla, sin cortar el
@@ -38,17 +59,26 @@
 //
 // CONTROLES ROJOS (`NOC_CONTROL=<control>`, cada puerta en rojo una vez a propósito):
 //   ranura-en-flujo  la ranura pasa al flujo (`position: static`)           → noc-franja
+//   franja-crece     la pastilla encendida gana 3 px arriba y abajo          → noc-franja
 //   sin-limpiar      el trozo servido sin `clearTimeout`                    → noc-temporizador
+//   hoja-sin-cerrar  la ✕ y el velo sin toques y `Escape` no reconocido     → noc-hoja
+//   latido-siempre   la pastilla late en todos los momentos                 → noc-anim
 //   pastilla-encima  la pastilla con z 30, encima de las burbujas           → noc-pastilla
 //   sello-en-flujo   el sello pasa al flujo de la cifra                     → noc-victoria
 //   noche-siempre    las escenas «sin Noche» se piden con `noc=mano`        → noc-sin
 import { contextoCap } from '../cap/capMesa.mjs'
 import { sembrarAzar } from '../arnes/siembra.mjs'
-import { crearBanco } from '../../src/dev/bancoImitado.js'
-import { DESDE_NOC, ESTADOS_NOC } from '../../src/dev/nocheImitada.js'
+import { recordatorioReal } from '../arnes/comun.mjs'
+import { crearBanco, sumarDias } from '../../src/dev/bancoImitado.js'
+import { DESDE_NOC, HASTA_NOC, ESTADOS_NOC } from '../../src/dev/nocheImitada.js'
 
 const CONTROL = process.env.NOC_CONTROL || null
-const CONTROLES = ['ranura-en-flujo', 'sin-limpiar', 'pastilla-encima', 'sello-en-flujo', 'noche-siempre']
+const CONTROLES = ['ranura-en-flujo', 'franja-crece', 'sin-limpiar', 'hoja-sin-cerrar', 'latido-siempre', 'pastilla-encima', 'sello-en-flujo', 'noche-siempre']
+const CSS_CONTROL = {
+  'franja-crece': '.lobby .noc2-toque[data-noc-momento="encendida"] .noc2-pas{padding-top:3px;padding-bottom:3px}',
+  'latido-siempre': '.lobby .noc2-toque .noc2-pas{animation:noc2-latido 2s ease-in-out infinite}',
+  'hoja-sin-cerrar': '.lobby .noc2-velo,.lobby .noc2-hoja .mp-cerrar{pointer-events:none}',
+}
 const TOL = 0.5
 const MIN = 60 * 1000, HORA = 60 * MIN, DIA = 24 * HORA
 
@@ -57,7 +87,19 @@ const CELDAS_LOB = [
   { w: 412, h: 915, movil: true }, { w: 915, h: 412, movil: true }, { w: 1024, h: 768, movil: false },
   { w: 1366, h: 768, movil: false }, { w: 1920, h: 1080, movil: false },
 ]
-const TRAMOS = ['lejos', 'horas', 'dentro', 'cierra']
+// Los momentos que recorre cada celda: el estado imitado, el `data-noc-momento` y el texto
+// que tiene que salir en la zona de Chicago y en la de Madrid. Escritos a mano: no salen
+// del núcleo que miden.
+const MOMENTOS = [
+  { estado: 'semana', momento: 'semana', chicago: 'La Noche · sáb 4 pm · en 4 días', madrid: 'La Noche · sáb 11 pm · en 4 días' },
+  { estado: 'viernes', momento: 'manana', chicago: 'La Noche · sáb 4 pm · mañana', madrid: 'La Noche · sáb 11 pm · mañana' },
+  { estado: 'sabado', momento: 'sabado', chicago: 'La Noche · hoy 4 pm · faltan 2 h 10 min', madrid: 'La Noche · hoy 11 pm · faltan 2 h 10 min' },
+  { estado: 'encendida', momento: 'encendida', chicago: 'La Noche está encendida · hasta las 8 pm', madrid: 'La Noche está encendida · hasta las 3 am' },
+  { estado: 'despues', momento: 'semana', chicago: 'La Noche · sáb 4 pm · en 7 días', madrid: 'La Noche · sáb 11 pm · en 6 días' },
+]
+const LATE = new Set(['sabado', 'encendida'])
+// El contador del sábado: tres anchos de texto, la misma caja.
+const CONTADOR = [[130, '2 h 10 min'], [60, '1 h'], [9, '9 min']]
 const CELDAS_MESA = [
   { w: 360, h: 640, movil: true }, { w: 360, h: 740, movil: true, nota: 'pantalla completa' },
   { w: 640, h: 360, movil: true }, { w: 740, h: 360, movil: true, nota: 'pantalla completa' },
@@ -65,9 +107,25 @@ const CELDAS_MESA = [
 ]
 const CELDAS_VIC = [{ w: 360, h: 640, movil: true }, { w: 640, h: 360, movil: true }, { w: 1366, h: 768, movil: false }]
 const id = (c) => `${c.w}x${c.h}`
+const norm = (s) => (s == null ? s : s.replace(/[\s  ]+/g, ' ').trim())
+const corto = (e) => String(e?.message || e).split('\n')[0].slice(0, 160)
+
+// Filas a mano (el sábado a otra distancia; la que corre con el reloj).
+const sabadoA = (min) => () => ({ activa: false, desde: DESDE_NOC, hasta: HASTA_NOC, proxima_desde: DESDE_NOC, ahora: DESDE_NOC - min * MIN, proxima_hasta: HASTA_NOC })
+const sabadoMs = (ms) => () => ({ activa: false, desde: DESDE_NOC, hasta: HASTA_NOC, proxima_desde: DESDE_NOC, ahora: DESDE_NOC - ms, proxima_hasta: HASTA_NOC })
+const queCorre = (faltaMs) => {
+  const t0 = Date.now()
+  return () => {
+    const a = DESDE_NOC - faltaMs + (Date.now() - t0)
+    return a < DESDE_NOC
+      ? { activa: false, desde: DESDE_NOC, hasta: HASTA_NOC, proxima_desde: DESDE_NOC, ahora: a, proxima_hasta: HASTA_NOC }
+      : { activa: true, desde: DESDE_NOC, hasta: HASTA_NOC, proxima_desde: DESDE_NOC + 7 * DIA, ahora: a, proxima_hasta: HASTA_NOC + 7 * DIA }
+  }
+}
 
 // ── En la página ────────────────────────────────────────────────────────────
-// Las cajas del lobby que no pueden moverse (el isotipo no: su animación es infinita).
+// Las cajas del lobby que no pueden moverse (el isotipo no: su animación es infinita). El
+// primer `.lob-cta-jugadores` es el del lobby: el de la hoja va después, en su portal.
 const CAJAS_LOB = () => {
   const q = ['main.lobby', '.lob-top', '.lob-centro', '.lob-marca', '.lob-accion', '.lob-cta-ia', '.lob-cta-jugadores', '.lob-nav',
     ...[0, 1, 2].map((i) => `.lob-nav .lob-nav-btn:nth-child(${i + 1})`)]
@@ -85,11 +143,15 @@ const FRANJA = () => {
   const txt = f?.querySelector('.noc-franja-txt')
   return {
     hay: !!f,
-    texto: f?.textContent ?? null,
-    tramo: f?.dataset.nocTramo ?? null,
+    boton: f?.tagName === 'BUTTON',
+    texto: txt?.textContent ?? null,
+    momento: f?.dataset.nocMomento ?? null,
     caja: caja(f),
-    corta: f ? f.scrollWidth > f.clientWidth + 0.5 || (txt && txt.scrollWidth > txt.clientWidth + 0.5) : false,
-    letra: f ? parseFloat(getComputedStyle(f).fontSize) : null,
+    resto: caja(f?.querySelector('.noc2-resto')),
+    restoTxt: f?.querySelector('.noc2-resto')?.textContent ?? null,
+    // NOC-2: el botón es `overflow: visible` y su zona táctil (`::after`, ±8 px) desborda a
+    // propósito; lo que se corta (con «…») es el texto.
+    corta: txt ? txt.scrollWidth > txt.clientWidth + 0.5 : !!f,
     padre: ranura?.parentElement?.className ?? null,
     hijaDeMain: !!document.querySelector('main.lobby > .noc-ranura'),
     hijosRanura: ranura?.childElementCount ?? null,
@@ -101,12 +163,45 @@ const FRANJA = () => {
   }
 }
 
+const HOJA = () => {
+  const h = document.querySelector('.lobby .noc2-hoja')
+  const v = document.querySelector('.lobby .noc2-velo')
+  const vis = (s) => { const el = document.querySelector(s); return el ? getComputedStyle(el).visibility : null }
+  const b = h?.getBoundingClientRect()
+  return {
+    hay: !!h,
+    abierta: !!h?.classList.contains('is-on'),
+    velo: !!v?.classList.contains('is-on'),
+    dialogo: h?.getAttribute('role') === 'dialog',
+    dentro: b ? b.left >= -0.5 && b.top >= -0.5 && b.right <= innerWidth + 0.5 && b.bottom <= innerHeight + 0.5 : false,
+    caja: b ? [b.left, b.top, b.width, b.height].map((x) => Math.round(x * 10) / 10) : null,
+    tipo: h?.dataset.nocHoja ?? null,
+    gris: h?.querySelector('.noc2-gris')?.textContent ?? null,
+    brillo: !!h?.querySelector('.noc2-brillo'),
+    focoEnFranja: document.activeElement === document.querySelector('.lobby .noc-franja'),
+    mia: vis('.mia-capa'),
+    rec: vis('.lle-rec'),
+    destello: vis('.lle-destello'),
+  }
+}
+
+// Lo que se anima dentro de la franja y de la hoja: animaciones CSS (con su nombre) y
+// transiciones, también las de los pseudoelementos (el brillo vive en un `::before`).
+const ANIMS = () => {
+  const nuestro = (el) => !!el?.closest?.('.lobby .noc-ranura, .lobby .noc2-hoja, .lobby .noc2-velo')
+  return document.getAnimations().filter((a) => a.playState === 'running' && nuestro(a.effect?.target)).map((a) => ({
+    tipo: a.animationName ? 'anim' : 'trans',
+    nombre: a.animationName || a.transitionProperty || '?',
+    en: String(a.effect.target.className || a.effect.target.tagName).split(' ')[0] + (a.effect.pseudoElement || ''),
+  }))
+}
+
 // El instrumento de `noc-temporizador`: envuelve los relojes del navegador y cuenta los que
 // arma el trozo de la franja, por la línea de la pila que los llama (`NocheFranja-*.js`).
 function instrumentoRelojes() {
   const sT = window.setTimeout, cT = window.clearTimeout, sI = window.setInterval, rAF = window.requestAnimationFrame
   const vivos = new Map()
-  const reg = { armados: [], disparos: 0, intervalos: 0, raf: 0 }
+  const reg = { armados: [], disparos: 0, intervalos: 0, raf: 0, maxVivos: 0 }
   const delTrozo = () => /NocheFranja-[\w-]+\.js/.test((new Error().stack || '').split('\n')[3] || '')
   window.setTimeout = function (fn, ms, ...a) {
     const nuestro = delTrozo()
@@ -114,13 +209,13 @@ function instrumentoRelojes() {
       if (nuestro) { vivos.delete(id); reg.disparos++ }
       return typeof fn === 'function' ? fn.apply(this, b) : undefined
     }, ms, ...a)
-    if (nuestro) { vivos.set(id, ms); reg.armados.push(ms) }
+    if (nuestro) { vivos.set(id, ms); reg.armados.push(ms); reg.maxVivos = Math.max(reg.maxVivos, vivos.size) }
     return id
   }
   window.clearTimeout = function (id) { vivos.delete(id); return cT.call(window, id) }
   window.setInterval = function (...a) { if (delTrozo()) reg.intervalos++; return sI.apply(window, a) }
   window.requestAnimationFrame = function (fn) { if (delTrozo()) reg.raf++; return rAF.call(window, fn) }
-  window.__nocRelojes = () => ({ vivos: vivos.size, armados: [...reg.armados], disparos: reg.disparos, intervalos: reg.intervalos, raf: reg.raf })
+  window.__nocRelojes = () => ({ vivos: vivos.size, maxVivos: reg.maxVivos, armados: [...reg.armados], disparos: reg.disparos, intervalos: reg.intervalos, raf: reg.raf })
 }
 
 const PASTILLA = () => {
@@ -185,6 +280,7 @@ const mismas = (a, b) => {
 const cabe = (f) => {
   const m = []
   if (!f.hay) return ['sin franja']
+  if (!f.boton) m.push('no es un <button>')
   if (f.corta) m.push('se corta')
   if (f.caja.l < -TOL || f.caja.r > f.vw + TOL || f.caja.t < -TOL || f.caja.b > f.vh + TOL) m.push('fuera de la pantalla')
   const cruza = (a, b) => a && b && a.l < b.r - TOL && a.r > b.l + TOL && a.t < b.b - TOL && a.b > b.t + TOL
@@ -193,32 +289,41 @@ const cabe = (f) => {
   if (f.hijaDeMain) m.push('ranura hija de main.lobby')
   return m
 }
+const latidos = (anims) => anims.filter((a) => a.nombre === 'noc2-latido').length
+const brillos = (anims) => anims.filter((a) => a.nombre === 'noc2-brillo').length
 
 export async function runNoc(browser, { base, baseDev }) {
   const t0 = Date.now()
   if (CONTROL && !CONTROLES.includes(CONTROL)) throw new Error(`NOC_CONTROL desconocido: ${CONTROL} (${CONTROLES.join(', ')})`)
-  const puertas = { 'noc-franja': [], 'noc-temporizador': [], 'noc-pastilla': [], 'noc-victoria': [], 'noc-sin': [] }
+  const puertas = { 'noc-franja': [], 'noc-temporizador': [], 'noc-hoja': [], 'noc-anim': [], 'noc-pastilla': [], 'noc-victoria': [], 'noc-sin': [] }
   const anota = (p, ok, celda, detalle) => puertas[p].push({ ok: !!ok, celda, detalle })
   const errores = []
 
   // Un lobby del bundle real con su banco. `antes` corre antes de la carga (relojes, rutas).
-  const abrirLobby = async (c, banco, antes = null) => {
+  const abrirLobby = async (c, banco, { antes = null, zona = 'America/Chicago', reducido = false } = {}) => {
     // La primera respuesta tarda 1,5 s (la red lenta: se mide el lobby antes de que llegue);
     // las demás, al momento.
     const billetera = { banco, retrasos: { noche_estado: { ms: 1500, veces: 1 } } }
     const { ctx, page, errores: e } = await contextoCap(browser, { w: c.w, h: c.h, dpr: 1, movil: c.movil }, base, { billetera })
+    const cdp = await ctx.newCDPSession(page)
+    await cdp.send('Emulation.setTimezoneOverride', { timezoneId: zona })
+    if (reducido) await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.addInitScript(instrumentoRelojes)
-    if (CONTROL === 'sin-limpiar') {
+    const llamadas = { n: 0 }
+    page.on('request', (r) => { if (r.url().includes('/rpc/noche_estado')) llamadas.n++ })
+    if (CONTROL === 'sin-limpiar' || CONTROL === 'hoja-sin-cerrar') {
       await page.route(/\/assets\/NocheFranja-[\w-]+\.js$/, async (route) => {
         const r = await route.fetch()
-        route.fulfill({ response: r, body: (await r.text()).replaceAll('clearTimeout(', 'void(') })
+        const js = await r.text()
+        route.fulfill({ response: r, body: CONTROL === 'sin-limpiar' ? js.replaceAll('clearTimeout(', 'void(') : js.replaceAll('`Escape`', '`Escape·`').replaceAll('"Escape"', '"Escape·"') })
       })
     }
     if (antes) await antes(page)
     await page.goto(base)
     await page.waitForSelector('main.lobby .lob-cta-jugadores', { timeout: 20000 })
+    if (CSS_CONTROL[CONTROL]) await page.addStyleTag({ content: CSS_CONTROL[CONTROL] })
     await page.mouse.move(2, 2)
-    return { ctx, page, errores: e }
+    return { ctx, page, errores: e, llamadas }
   }
   const alPrimerPlano = (page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
   const esperaTexto = async (page, cumple, ms = 4000) => {
@@ -227,11 +332,38 @@ export async function runNoc(browser, { base, baseDev }) {
     while (!cumple(f) && Date.now() < fin) { await page.waitForTimeout(100); f = await page.evaluate(FRANJA) }
     return f
   }
+  const esperaHoja = async (page, abierta, ms = 2500) => {
+    const fin = Date.now() + ms
+    let h = await page.evaluate(HOJA)
+    while (h.abierta !== abierta && Date.now() < fin) { await page.waitForTimeout(50); h = await page.evaluate(HOJA) }
+    return h
+  }
+  // Abre la hoja con un toque en la franja (si ya estaba abierta, no la toca).
+  const abreHoja = async (page) => {
+    if (!(await page.evaluate(HOJA)).abierta) await page.locator('.lobby .noc-franja').click({ timeout: 3000 })
+    const h = await esperaHoja(page, true)
+    await page.waitForTimeout(450)   // la subida de 12 px de la caja (la del ⚙)
+    return { ...(await page.evaluate(HOJA)), abrio: h.abierta }
+  }
+  const FORMAS_DE_CERRAR = {
+    '✕': (page) => page.locator('.lobby .noc2-hoja [data-accion="noc-cerrar"]').click({ timeout: 2500 }),
+    Escape: (page) => page.keyboard.press('Escape'),
+    velo: (page) => page.locator('.lobby .noc2-velo').click({ position: { x: 4, y: 40 }, timeout: 2500 }),
+  }
+  const cierraCon = async (page, forma) => {
+    try { await FORMAS_DE_CERRAR[forma](page) } catch (e) { return { cerro: false, motivo: corto(e) } }
+    const h = await esperaHoja(page, false)
+    await page.waitForTimeout(350)
+    const d = await page.evaluate(HOJA)
+    return { cerro: !h.abierta, foco: d.focoEnFranja, velo: d.velo }
+  }
+  const mueve = async (page, antes) => mismas(antes, await page.evaluate(CAJAS_LOB))
 
-  // ── noc-franja y noc-temporizador, celda a celda ──────────────────────────
+  // ── noc-franja, noc-temporizador, noc-hoja y noc-anim, celda a celda ──────
   for (const c of CELDAS_LOB) {
     const banco = crearBanco()
-    banco.fijarNoche(ESTADOS_NOC.lejos)
+    banco.fijarNoche(ESTADOS_NOC.semana)
+    const conCta = c.w === 360 || c.w === 1366
     let s = null
     try {
       s = await abrirLobby(c, banco)
@@ -244,125 +376,337 @@ export async function runNoc(browser, { base, baseDev }) {
         await page.addStyleTag({ content: '.lobby .noc-ranura{position:static}' })
         await page.waitForTimeout(100)
       }
-      const llego = await page.evaluate(CAJAS_LOB)
-      const dLlega = mismas(antes, llego)
+      const dLlega = await mueve(page, antes)
       // Sin la ranura: el lobby de hoy.
+      const llego = await page.evaluate(CAJAS_LOB)
       const sinRanura = await page.evaluate((fn) => {
         const r = document.querySelector('.lobby .noc-ranura'); const p = r.parentElement; const sig = r.nextSibling
         r.remove(); const out = (0, eval)(`(${fn})`)(); p.insertBefore(r, sig); return out
       }, CAJAS_LOB.toString())
       const dHoy = mismas(sinRanura, llego)
-      const porTramo = { lejos: f }
-      const movs = []
-      for (const tramo of TRAMOS.slice(1)) {
-        banco.fijarNoche(ESTADOS_NOC[tramo])
+
+      // Los momentos: texto, botón, alto, cajas, latido y el reloj que arma cada uno.
+      const porMomento = []
+      const fallos = [], fT = [], fA = []
+      for (const mo of MOMENTOS) {
+        const armados0 = (await page.evaluate(() => window.__nocRelojes())).armados.length
+        banco.fijarNoche(ESTADOS_NOC[mo.estado])
         await alPrimerPlano(page)
-        f = await esperaTexto(page, (x) => x.tramo === tramo)
-        porTramo[tramo] = f
-        const d = mismas(antes, await page.evaluate(CAJAS_LOB))
-        if (d.length) movs.push(`${tramo}: ${d.join(' · ')}`)
+        f = await esperaTexto(page, (x) => norm(x.texto) === mo.chicago && x.momento === mo.momento)
+        await page.waitForTimeout(650)            // el fundido de la pastilla (0,5 s)
+        const anims = await page.evaluate(ANIMS)
+        const rel = await page.evaluate(() => window.__nocRelojes())
+        porMomento.push({ mo, f, anims, reloj: rel.armados.slice(armados0).at(-1) })
+        if (f.momento !== mo.momento) fallos.push(`${mo.estado}: data-noc-momento «${f.momento}»`)
+        if (norm(f.texto) !== mo.chicago) fallos.push(`${mo.estado}: «${norm(f.texto)}», esperado «${mo.chicago}»`)
+        for (const m of cabe(f)) fallos.push(`${mo.estado}: ${m}`)
+        const d = await mueve(page, antes)
+        if (d.length) fallos.push(`${mo.estado} mueve: ${d.join(' · ')}`)
+        const late = latidos(anims)
+        if (LATE.has(mo.momento) ? late !== 1 : late !== 0) fA.push(`${mo.estado}: ${late} latido(s)`)
+        if (brillos(anims)) fA.push(`${mo.estado}: brillo con la hoja cerrada`)
       }
-      // Relojes con un tramo vivo (cierra): tres vueltas al primer plano.
+      const momentosVistos = new Set(porMomento.map((x) => x.f.momento))
+      for (const v of ['semana', 'manana', 'sabado', 'encendida']) if (!momentosVistos.has(v)) fallos.push(`sin el momento «${v}»`)
+      const altos = porMomento.map((x) => x.f.caja?.h ?? NaN)
+      if (Math.max(...altos) - Math.min(...altos) > TOL || altos.some((h) => !Number.isFinite(h))) {
+        fallos.push(`el alto cambia con el momento: ${porMomento.map((x) => `${x.mo.estado} ${x.f.caja?.h?.toFixed(2)}`).join(', ')}`)
+      }
+      for (const x of porMomento) {
+        const ms = x.reloj
+        if (!Number.isFinite(ms)) fT.push(`${x.mo.estado}: ningún reloj armado (sin medir)`)
+        else if (x.mo.momento === 'sabado' ? !(ms >= 59000 && ms <= 60000) : ms < 60000) fT.push(`${x.mo.estado}: reloj de ${Math.round(ms)} ms`)
+      }
+
+      // El contador del sábado: tres anchos de texto, la misma caja.
+      const cont = []
+      for (const [min, txt] of CONTADOR) {
+        banco.fijarNoche(sabadoA(min))
+        await alPrimerPlano(page)
+        const x = await esperaTexto(page, (y) => norm(y.restoTxt) === txt)
+        cont.push({ txt, ok: norm(x.restoTxt) === txt, resto: x.resto, caja: x.caja })
+      }
+      for (const x of cont) {
+        if (!x.ok || !x.resto) { fallos.push(`contador «${x.txt}»: no salió (sin medir)`); continue }
+        const r0 = cont[0].resto, c0 = cont[0].caja
+        if (Math.abs(x.resto.w - r0.w) > TOL || Math.abs(x.resto.l - r0.l) > TOL) fallos.push(`contador «${x.txt}» ${x.resto.w.toFixed(2)} de ancho (con «${cont[0].txt}» ${r0.w.toFixed(2)})`)
+        if (Math.abs(x.caja.l - c0.l) > TOL || Math.abs(x.caja.w - c0.w) > TOL || Math.abs(x.caja.h - c0.h) > TOL) fallos.push(`contador «${x.txt}» mueve la franja (${x.caja.l.toFixed(1)},${x.caja.w.toFixed(1)})`)
+      }
+
+      // Relojes y consultas: tres vueltas al primer plano, tres preguntas.
+      const n0 = s.llamadas.n
       for (let i = 0; i < 3; i++) { await alPrimerPlano(page); await page.waitForTimeout(150) }
       await page.waitForTimeout(600)
+      const vueltas = s.llamadas.n - n0
       const relojesVivo = await page.evaluate(() => window.__nocRelojes())
+      if (vueltas !== 3) fT.push(`tres vueltas al primer plano, ${vueltas} consulta(s)`)
+
+      // La hoja: abrir, y cerrar con la ✕, `Escape` y el velo.
+      banco.fijarNoche(ESTADOS_NOC.semana)
+      await alPrimerPlano(page)
+      await esperaTexto(page, (x) => norm(x.texto) === MOMENTOS[0].chicago)
+      const fH = []
+      const rafAntes = (await page.evaluate(() => window.__nocRelojes())).raf
+      if (rafAntes) fT.push(`requestAnimationFrame antes de abrir la hoja: ${rafAntes}`)
+      const cerrados = []
+      for (const forma of Object.keys(FORMAS_DE_CERRAR)) {
+        const h = await abreHoja(page)
+        if (!h.abrio) { fH.push(`${forma}: el toque no abrió la hoja`); continue }
+        if (!h.dialogo) fH.push('la hoja no es un diálogo')
+        if (!h.dentro) fH.push(`la hoja se sale de la pantalla (${h.caja})`)
+        if (h.tipo !== 'proxima') fH.push(`la hoja de la semana dice «${h.tipo}»`)
+        const d = await mueve(page, antes)
+        if (d.length) fH.push(`con la hoja abierta se mueve: ${d.join(' · ')}`)
+        const anims = await page.evaluate(ANIMS)
+        if (brillos(anims)) fA.push('brillo con la hoja de la semana')
+        const r = await cierraCon(page, forma)
+        cerrados.push(`${forma} ${r.cerro ? '✓' : '✗'}`)
+        if (!r.cerro) fH.push(`${forma} no la cierra${r.motivo ? ` (${r.motivo})` : ''}`)
+        else if (!r.foco) fH.push(`${forma}: el foco no vuelve a la franja`)
+        if ((await page.evaluate(HOJA)).abierta) { await page.keyboard.press('Escape'); await page.evaluate(() => document.querySelector('.lobby .noc2-velo')?.click()); await page.waitForTimeout(300) }
+      }
+      const rafHoja = (await page.evaluate(() => window.__nocRelojes())).raf
+      if (rafHoja > 1) fT.push(`requestAnimationFrame del trozo: ${rafHoja} (solo el de nacer la hoja)`)
+
+      // La hoja encendida: «Quedan…» y el brillo del hilo.
+      banco.fijarNoche(ESTADOS_NOC.encendida)
+      await alPrimerPlano(page)
+      await esperaTexto(page, (x) => x.momento === 'encendida')
+      const he = await abreHoja(page)
+      const animsE = await page.evaluate(ANIMS)
+      const relHoja = await page.evaluate(() => window.__nocRelojes())
+      if (!he.abrio) fH.push('encendida: el toque no abrió la hoja')
+      else {
+        if (he.tipo !== 'encendida') fH.push(`la hoja encendida dice «${he.tipo}»`)
+        if (norm(he.gris) !== 'Quedan 2 h 30 min') fH.push(`encendida: «${norm(he.gris)}»`)
+        if (!he.dentro) fH.push(`la hoja encendida se sale (${he.caja})`)
+        if (brillos(animsE) !== 1) fA.push(`hoja encendida: ${brillos(animsE)} brillo(s)`)
+        const d = await mueve(page, antes)
+        if (d.length) fH.push(`con la hoja encendida se mueve: ${d.join(' · ')}`)
+      }
+      if (relHoja.vivos > 1) fT.push(`${relHoja.vivos} setTimeout vivos con la hoja abierta`)
+      await cierraCon(page, 'Escape')
+      if ((await page.evaluate(HOJA)).abierta) { await page.evaluate(() => document.querySelector('.lobby .noc2-velo')?.click()); await page.waitForTimeout(300) }
+
+      // Apagada: nada montado, ningún reloj, nada se mueve.
       banco.fijarNoche(ESTADOS_NOC.apagada)
       await alPrimerPlano(page)
       const apagada = await esperaTexto(page, (x) => !x.hay)
       await page.waitForTimeout(150)
       const relojesApagada = await page.evaluate(() => window.__nocRelojes())
-      const dApagada = mismas(antes, await page.evaluate(CAJAS_LOB))
+      const dApagada = await mueve(page, antes)
 
-      const fallos = []
-      for (const [tramo, x] of Object.entries(porTramo)) {
-        if (x.tramo !== tramo) fallos.push(`${tramo}: llegó «${x.tramo}»`)
-        for (const m of cabe(x)) fallos.push(`${tramo}: ${m}`)
+      // El botón de la hoja: la cierra y lleva a «Jugar contra jugadores».
+      let cta = null
+      if (conCta) {
+        banco.fijarNoche(ESTADOS_NOC.semana)
+        await alPrimerPlano(page)
+        await esperaTexto(page, (x) => x.hay)
+        const h = await abreHoja(page)
+        if (!h.abrio) fH.push('CTA: el toque no abrió la hoja')
+        else {
+          try {
+            await page.locator('.lobby .noc2-hoja [data-accion="noc-jugar-pvp"]').click({ timeout: 3000 })
+            await page.waitForSelector('.sal', { timeout: 8000 })
+            const hojaTras = await page.evaluate(HOJA)
+            cta = 'lleva a .sal'
+            if (hojaTras.abierta) fH.push('CTA: la hoja sigue abierta')
+          } catch (e) { fH.push(`CTA: ${corto(e)}`) }
+        }
       }
+
       if (dLlega.length) fallos.push(`la llegada mueve: ${dLlega.join(' · ')}`)
       if (dHoy.length) fallos.push(`frente al lobby sin ranura: ${dHoy.join(' · ')}`)
-      fallos.push(...movs.map((m) => `el tramo mueve ${m}`))
       if (apagada.hay || apagada.hijosRanura !== 0) fallos.push(`apagada monta algo (${apagada.hijosRanura} hijos)`)
       if (dApagada.length) fallos.push(`apagar mueve: ${dApagada.join(' · ')}`)
       anota('noc-franja', !fallos.length, id(c), fallos.length ? fallos.join(' | ')
-        : TRAMOS.map((t) => `${t} «${porTramo[t].texto}» ${porTramo[t].caja.h.toFixed(1)} alto, aire ${(porTramo[t].caja.t - porTramo[t].jug.b).toFixed(1)}/${(porTramo[t].nav.t - porTramo[t].caja.b).toFixed(1)}`).join(' · '))
+        : `${porMomento.map((x) => `${x.mo.estado} «${norm(x.f.texto)}»`).join(' · ')} · alto ${altos[0].toFixed(2)} en los 5 · contador ${cont[0].resto.w.toFixed(1)} px en los 3 · ia/jug top ${antes['.lob-cta-ia'][1]}/${antes['.lob-cta-jugadores'][1]} quietos`)
 
-      const fT = []
-      const largos = relojesVivo.armados.slice(0, 1)
-      if (relojesVivo.armados.length < 4) fT.push(`el instrumento vio ${relojesVivo.armados.length} relojes armados (sin medir)`)
-      if (relojesVivo.vivos > 1) fT.push(`${relojesVivo.vivos} setTimeout vivos tras volver al primer plano`)
-      if (relojesVivo.intervalos || relojesVivo.raf) fT.push(`setInterval ${relojesVivo.intervalos}, rAF ${relojesVivo.raf}`)
+      if (relojesVivo.maxVivos > 1) fT.push(`${relojesVivo.maxVivos} setTimeout vivos a la vez`)
+      if (relojesVivo.intervalos) fT.push(`setInterval ${relojesVivo.intervalos}`)
       if (relojesApagada.vivos !== 0) fT.push(`apagada: ${relojesApagada.vivos} vivos`)
-      // lejos, horas y dentro: el primer reloj de cada uno (los de cierra pueden ser de 60 s justos).
-      const cortos = relojesVivo.armados.slice(0, 3).filter((ms) => ms < 60000)
-      if (cortos.length) fT.push(`relojes de menos de 60 s en lejos/horas/dentro: ${cortos.map((x) => Math.round(x)).join(', ')}`)
+      if (relojesVivo.armados.length < MOMENTOS.length) fT.push(`el instrumento vio ${relojesVivo.armados.length} relojes armados (sin medir)`)
       anota('noc-temporizador', !fT.length, id(c), fT.length ? fT.join(' | ')
-        : `vivos ${relojesVivo.vivos} → apagada ${relojesApagada.vivos} · ${relojesVivo.armados.length} armados (${largos.map((x) => Math.round(x / 1000) + ' s')}…) · sin intervalos ni rAF`)
+        : `${porMomento.map((x) => `${x.mo.estado} ${Math.round(x.reloj / 1000)} s`).join(' · ')} · máx. ${relojesVivo.maxVivos} vivo · 3 vueltas, 3 consultas · rAF ${rafHoja} (la hoja) · apagada ${relojesApagada.vivos}`)
+
+      anota('noc-hoja', !fH.length, id(c), fH.length ? fH.join(' | ')
+        : `abre y cierra: ${cerrados.join(', ')} · foco a la franja · «${norm(he.gris)}» · nada se mueve${cta ? ` · CTA ${cta}` : ''}`)
+      anota('noc-anim', !fA.length, id(c), fA.length ? fA.join(' | ')
+        : `latido ${porMomento.map((x) => `${x.mo.estado} ${latidos(x.anims)}`).join(', ')} · brillo solo encendida (${brillos(animsE)})`)
     } catch (e) {
-      anota('noc-franja', false, id(c), `la celda se cortó: ${String(e?.message || e).split('\n')[0].slice(0, 160)}`)
-      anota('noc-temporizador', false, id(c), 'sin medir: la celda se cortó')
+      anota('noc-franja', false, id(c), `la celda se cortó: ${corto(e)}`)
+      for (const p of ['noc-temporizador', 'noc-hoja', 'noc-anim']) anota(p, false, id(c), 'sin medir: la celda se cortó')
     } finally {
       if (s) { errores.push(...s.errores.map((x) => `${id(c)} ${x}`)); await s.ctx.close() }
     }
   }
 
-  // El cambio de grano en vivo, por el temporizador (días → horas; horas → minutos).
+  // ── El cambio en vivo, por el temporizador (11 → 10 min; sábado → encendida) ─
   for (const c of [CELDAS_LOB[0], CELDAS_LOB[6]]) {
-    for (const [nombre, falta, despues] of [['días→horas', DIA + 2500, 'horas'], ['horas→minutos', HORA + 2500, 'minutos']]) {
+    for (const [nombre, fila, cumple, quiero] of [
+      ['11→10 min', sabadoMs(10 * MIN + 2500),(x) => norm(x.restoTxt) === '10 min', 'La Noche · hoy 4 pm · faltan 10 min'],
+      ['sábado→encendida', null, (x) => x.momento === 'encendida', 'La Noche está encendida · hasta las 8 pm'],
+    ]) {
       const banco = crearBanco()
-      banco.fijarNoche(() => ({ activa: false, desde: DESDE_NOC, hasta: DESDE_NOC + 4 * HORA, proxima_desde: DESDE_NOC, ahora: DESDE_NOC - falta }))
+      banco.fijarNoche(fila ?? queCorre(4000))
       let s = null
       try {
         s = await abrirLobby(c, banco)
         const { page } = s
         const f0 = await esperaTexto(page, (x) => x.hay)
         const cajas0 = await page.evaluate(CAJAS_LOB)
-        const f1 = await esperaTexto(page, (x) => x.tramo === despues, 6000)
-        await page.waitForTimeout(200)
+        const f1 = await esperaTexto(page, cumple, 7000)
+        await page.waitForTimeout(700)
         const d = mismas(cajas0, await page.evaluate(CAJAS_LOB))
+        const f2 = await page.evaluate(FRANJA)
         const rel = await page.evaluate(() => window.__nocRelojes())
         const fallos = []
-        if (f1.tramo !== despues) fallos.push(`no cambió de grano: «${f1.texto}»`)
+        if (norm(f1.texto) !== quiero) fallos.push(`no cambió: «${norm(f1.texto)}»`)
         if (d.length) fallos.push(`mueve: ${d.join(' · ')}`)
-        fallos.push(...cabe(f1))
-        anota('noc-franja', !fallos.length, `${id(c)} ${nombre}`, fallos.length ? fallos.join(' | ') : `«${f0.texto}» → «${f1.texto}», nada se mueve`)
+        if (Math.abs(f2.caja.h - f0.caja.h) > TOL) fallos.push(`el alto cambia ${f0.caja.h.toFixed(2)} → ${f2.caja.h.toFixed(2)}`)
+        fallos.push(...cabe(f2))
+        anota('noc-franja', !fallos.length, `${id(c)} ${nombre}`, fallos.length ? fallos.join(' | ') : `«${norm(f0.texto)}» → «${norm(f1.texto)}», nada se mueve`)
         const fT = []
         if (rel.disparos < 1) fT.push('el reloj no despertó (sin medir)')
-        if (rel.vivos > 1) fT.push(`${rel.vivos} vivos tras despertar`)
+        if (rel.maxVivos > 1) fT.push(`${rel.maxVivos} vivos a la vez`)
         if (rel.intervalos || rel.raf) fT.push(`setInterval ${rel.intervalos}, rAF ${rel.raf}`)
-        anota('noc-temporizador', !fT.length, `${id(c)} ${nombre}`, fT.length ? fT.join(' | ') : `despertó ${rel.disparos} vez/veces, ${rel.vivos} vivo`)
+        anota('noc-temporizador', !fT.length, `${id(c)} ${nombre}`, fT.length ? fT.join(' | ') : `despertó ${rel.disparos} vez/veces, máx. ${rel.maxVivos} vivo`)
       } catch (e) {
-        anota('noc-franja', false, `${id(c)} ${nombre}`, `se cortó: ${String(e?.message || e).split('\n')[0].slice(0, 160)}`)
+        anota('noc-franja', false, `${id(c)} ${nombre}`, `se cortó: ${corto(e)}`)
       } finally {
         if (s) { errores.push(...s.errores.map((x) => `${id(c)} ${x}`)); await s.ctx.close() }
       }
     }
   }
 
-  // El reloj del aparato dos días adelantado: el mismo texto (INV-92).
+  // ── El reloj del aparato dos días adelantado: el mismo texto (INV-92) ─────
   {
     const c = CELDAS_LOB[0]
     const textos = {}
     for (const salto of [0, 2 * DIA]) {
-      for (const tramo of ['lejos', 'horas', 'dentro']) {
+      for (const estado of ['semana', 'sabado', 'encendida']) {
         const banco = crearBanco()
-        banco.fijarNoche(ESTADOS_NOC[tramo])
+        banco.fijarNoche(ESTADOS_NOC[estado])
         let s = null
         try {
-          s = await abrirLobby(c, banco, (page) => page.addInitScript((ms) => {
-            const ahora = Date.now.bind(Date)
-            Date.now = () => ahora() + ms
-          }, salto))
+          s = await abrirLobby(c, banco, {
+            antes: (page) => page.addInitScript((ms) => {
+              const ahora = Date.now.bind(Date)
+              Date.now = () => ahora() + ms
+            }, salto),
+          })
           const f = await esperaTexto(s.page, (x) => x.hay)
-          ;(textos[tramo] ??= []).push(f.texto)
+          let t = norm(f.texto)
+          if (estado === 'encendida') t += ` / hoja «${norm((await abreHoja(s.page)).gris)}»`
+          ;(textos[estado] ??= []).push(t)
         } catch (e) {
-          ;(textos[tramo] ??= []).push(`(se cortó: ${String(e?.message || e).split('\n')[0].slice(0, 80)})`)
+          ;(textos[estado] ??= []).push(`(se cortó: ${corto(e).slice(0, 80)})`)
         } finally {
           if (s) { errores.push(...s.errores.map((x) => `${id(c)} ${x}`)); await s.ctx.close() }
         }
       }
     }
-    for (const [tramo, [hoy, adelantado]] of Object.entries(textos)) {
-      anota('noc-franja', !!hoy && hoy === adelantado, `${id(c)} reloj +2 días ${tramo}`, `«${hoy}» / «${adelantado}»`)
+    for (const [estado, [hoy, adelantado]] of Object.entries(textos)) {
+      anota('noc-franja', !!hoy && hoy === adelantado && !hoy.startsWith('(') && !hoy.includes('null'), `${id(c)} reloj +2 días ${estado}`, `«${hoy}» / «${adelantado}»`)
+    }
+  }
+
+  // ── La zona del aparato: Madrid ───────────────────────────────────────────
+  {
+    const c = CELDAS_LOB[0]
+    const banco = crearBanco()
+    banco.fijarNoche(ESTADOS_NOC.semana)
+    let s = null
+    try {
+      s = await abrirLobby(c, banco, { zona: 'Europe/Madrid' })
+      const fallos = [], vistos = []
+      for (const mo of MOMENTOS) {
+        banco.fijarNoche(ESTADOS_NOC[mo.estado])
+        await alPrimerPlano(s.page)
+        const f = await esperaTexto(s.page, (x) => norm(x.texto) === mo.madrid)
+        vistos.push(`«${norm(f.texto)}»`)
+        if (norm(f.texto) !== mo.madrid) fallos.push(`${mo.estado}: «${norm(f.texto)}», esperado «${mo.madrid}»`)
+      }
+      anota('noc-franja', !fallos.length, `${id(c)} zona Madrid`, fallos.length ? fallos.join(' | ') : vistos.join(' · '))
+    } catch (e) {
+      anota('noc-franja', false, `${id(c)} zona Madrid`, `se cortó: ${corto(e)}`)
+    } finally {
+      if (s) { errores.push(...s.errores.map((x) => `${id(c)} Madrid ${x}`)); await s.ctx.close() }
+    }
+  }
+
+  // ── Mia y el aviso de la racha se esconden con la hoja abierta ────────────
+  for (const c of [CELDAS_LOB[0], CELDAS_LOB[6]]) {
+    recordatorioReal()
+    let s = null
+    try {
+      const banco = crearBanco({ saldo: 5000 })
+      banco.constanciaAdmin(2, sumarDias(banco.hoy(), -2))
+      banco.fijarNoche(ESTADOS_NOC.semana)
+      s = await abrirLobby(c, banco)
+      const { page } = s
+      await esperaTexto(page, (x) => x.hay)
+      await page.waitForSelector('[data-accion="constancia-recordatorio"]', { timeout: 20000 })
+      await page.waitForSelector('.mia-capa[data-mia-estado="presente"]', { state: 'attached', timeout: 15000 })
+      await page.waitForTimeout(300)
+      const antes = await page.evaluate(HOJA)
+      const h = await abreHoja(page)
+      const r = await cierraCon(page, '✕')
+      await page.waitForTimeout(300)
+      const tras = await page.evaluate(HOJA)
+      const fallos = []
+      if (antes.mia !== 'visible' || antes.rec !== 'visible') fallos.push(`antes de abrir: Mia ${antes.mia}, aviso ${antes.rec} (sin medir)`)
+      if (!h.abrio) fallos.push('el toque no abrió la hoja')
+      else {
+        if (h.mia !== 'hidden') fallos.push(`hoja abierta: Mia ${h.mia}`)
+        if (h.rec !== 'hidden' || (h.destello !== null && h.destello !== 'hidden')) fallos.push(`hoja abierta: aviso ${h.rec}, destello ${h.destello}`)
+      }
+      if (!r.cerro) fallos.push('la ✕ no la cerró')
+      if (tras.mia !== 'visible') fallos.push(`cerrada: Mia ${tras.mia}`)
+      if (tras.rec !== null && tras.rec !== 'visible') fallos.push(`cerrada: aviso ${tras.rec}`)
+      anota('noc-hoja', !fallos.length, `${id(c)} Mia y la racha`, fallos.length ? fallos.join(' | ')
+        : `antes Mia ${antes.mia}/aviso ${antes.rec} → abierta ${h.mia}/${h.rec} → cerrada ${tras.mia}/${tras.rec ?? 'ya se fue'}`)
+    } catch (e) {
+      anota('noc-hoja', false, `${id(c)} Mia y la racha`, `se cortó: ${corto(e)}`)
+    } finally {
+      recordatorioReal(false)
+      if (s) { errores.push(...s.errores.map((x) => `${id(c)} racha ${x}`)); await s.ctx.close() }
+    }
+  }
+
+  // ── Movimiento reducido: nada se anima ────────────────────────────────────
+  {
+    const c = CELDAS_LOB[3]
+    const banco = crearBanco()
+    banco.fijarNoche(ESTADOS_NOC.sabado)
+    let s = null
+    try {
+      s = await abrirLobby(c, banco, { reducido: true })
+      const { page } = s
+      const fA = [], vistos = []
+      await esperaTexto(page, (x) => x.momento === 'sabado')
+      await page.waitForTimeout(200)
+      const a1 = await page.evaluate(ANIMS)
+      vistos.push(`sábado ${a1.length}`)
+      banco.fijarNoche(ESTADOS_NOC.encendida)
+      await alPrimerPlano(page)
+      await esperaTexto(page, (x) => x.momento === 'encendida', 4000)
+      const a2 = await page.evaluate(ANIMS)          // justo al cambiar: el fundido de la pastilla
+      vistos.push(`al encender ${a2.length}`)
+      await page.locator('.lobby .noc-franja').click({ timeout: 3000 })
+      await esperaHoja(page, true)
+      const a3 = await page.evaluate(ANIMS)          // justo al abrir: la caja, el velo, la casilla
+      await page.waitForTimeout(800)
+      const a4 = await page.evaluate(ANIMS)          // el brillo, pasado su reposo
+      vistos.push(`al abrir ${a3.length}`, `hoja encendida ${a4.length}`)
+      for (const [que, a] of [['sábado', a1], ['al encender', a2], ['al abrir la hoja', a3], ['la hoja encendida', a4]]) {
+        if (a.length) fA.push(`${que}: ${a.map((x) => `${x.tipo} ${x.nombre} en ${x.en}`).join(', ')}`)
+      }
+      anota('noc-anim', !fA.length, `${id(c)} movimiento reducido`, fA.length ? fA.join(' | ') : `nada se anima (${vistos.join(', ')})`)
+    } catch (e) {
+      anota('noc-anim', false, `${id(c)} movimiento reducido`, `se cortó: ${corto(e)}`)
+    } finally {
+      if (s) { errores.push(...s.errores.map((x) => `${id(c)} reducido ${x}`)); await s.ctx.close() }
     }
   }
 
@@ -402,7 +746,7 @@ export async function runNoc(browser, { base, baseDev }) {
         anota('noc-pastilla', !fallos.length, `mesa ${n} ${id(c)}${c.nota ? ` (${c.nota})` : ''}`,
           fallos.length ? fallos.join(' | ') : `${p.banda} · ${p.caja.join(',')} · z ${p.z} < ${p.bub}`)
       } catch (e) {
-        anota('noc-pastilla', false, `mesa ${n} ${id(c)}`, `se cortó: ${String(e?.message || e).split('\n')[0].slice(0, 160)}`)
+        anota('noc-pastilla', false, `mesa ${n} ${id(c)}`, `se cortó: ${corto(e)}`)
       } finally { if (s) await s.ctx.close() }
     }
   }
@@ -449,7 +793,7 @@ export async function runNoc(browser, { base, baseDev }) {
       }
       anota('noc-sin', !fS.length, `victoria ${id(c)}`, fS.length ? fS.join(' | ') : `cifra ${sinN.cifra}, sin sello`)
     } catch (e) {
-      anota('noc-victoria', false, id(c), `se cortó: ${String(e?.message || e).split('\n')[0].slice(0, 160)}`)
+      anota('noc-victoria', false, id(c), `se cortó: ${corto(e)}`)
     }
   }
   for (const n of [2, 5]) {
@@ -462,7 +806,7 @@ export async function runNoc(browser, { base, baseDev }) {
       const p = await s.page.evaluate(PASTILLA)
       anota('noc-sin', !p.hay, `mesa ${n} ${id(c)}`, p.hay ? `pastilla «${p.texto}» fuera de la Noche` : 'sin pastilla')
     } catch (e) {
-      anota('noc-sin', false, `mesa ${n} ${id(c)}`, `se cortó: ${String(e?.message || e).split('\n')[0].slice(0, 160)}`)
+      anota('noc-sin', false, `mesa ${n} ${id(c)}`, `se cortó: ${corto(e)}`)
     } finally { if (s) await s.ctx.close() }
   }
 

@@ -66,6 +66,9 @@ export const LEC_PISOS = Object.freeze({
   // con la cifra de la ficha (§C.4); sellados tras ver la comprobación en rojo con 99 (medido:
   // franja 11 · 11,7 · 11; pastilla 10,5 y 13,65 en T6; sello 11 y 14,3 en T6).
   '.lobby .noc-franja': { T1: 11, T2: 11, T3: 11 },
+  // NOC-2 (tanda §3): la franja es un botón con la pastilla «×2» delante, a 1 em de la franja
+  // (11 px en 1024/1366×768, A′). Se mide en la escena `encendida` (`?noc2=encendida`).
+  '.lobby .noc2-toque .noc2-pas': { T1: 11, T2: 11, T3: 11 },
   '.game-table-screen .noc-pastilla': { T1: 10.5, T2: 10.5, T3: 10.5, T6: 10.5 },
   '.cel-detalle .noc-sello': { T1: 11, T2: 11, T3: 11, T6: 11 },
 })
@@ -148,8 +151,9 @@ async function pantallas(page, base, tam, inyecta, alPaso) {
       for (let i = 1; i < Math.min(pest, 4); i++) { await page.evaluate((k) => document.querySelectorAll('[role=tab]')[k]?.click(), i); await quieto(400); await alPaso(`${nom} ${i}`) }
     }
     for (const e of SAL) { await ir(`${base}/?sal=${e}`, '.sal'); await quieto(900); await alPaso(`sal ${e}`) }
-    // NOC-1 T1 · la franja de la Noche, en su tramo más largo de los de dentro (`?noc=`, bypass).
-    await ir(`${base}/?noc=dentro`, 'main.lobby .noc-franja'); await quieto(500); await alPaso('lobby noche')
+    // NOC-1 T1 · la franja de la Noche; NOC-2: el mando del lobby es `?noc2=` y la escena, la
+    // frase más larga y en negrita («La Noche está encendida · hasta las 8 pm», con la pastilla).
+    await ir(`${base}/?noc2=encendida`, 'main.lobby .noc-franja'); await quieto(500); await alPaso('lobby noche')
   }
   for (const [e, n] of MESA) { await ir(`${base}/?pvp=${e}&n=${n}`, '[data-clavada]'); await quieto(800); await alPaso(`mesa ${n} ${e}`) }
   // NOC-1 T1 · la Noche: la pastilla en una mano de Noche y el sello de la victoria (`final-paso`,
