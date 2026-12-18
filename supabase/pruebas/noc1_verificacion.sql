@@ -118,9 +118,11 @@ begin
     ok4 := to_regprocedure(ESTADO) is not null
        and has_function_privilege('authenticated', ESTADO, 'execute') and not has_function_privilege('anon', ESTADO, 'execute');
     t3 := pg_get_function_result(to_regprocedure(ESTADO));
-    f := f || pg_temp.noc1_fila(5, 'A5 · noche_ventana: stable, invoker, para nadie; noche_estado: stable, definer, sólo authenticated, con ahora',
+    -- NOC-2 (20261217160000_noc2_proxima_hasta.sql): la forma gana `proxima_hasta` al final; los
+    -- cinco campos de NOC-1 siguen en su orden. Referencia traducida, no resellada.
+    f := f || pg_temp.noc1_fila(5, 'A5 · noche_ventana: stable, invoker, para nadie; noche_estado: stable, definer, sólo authenticated, con ahora (y proxima_hasta desde NOC-2)',
               not ok1 and t1 = 's' and ok2 and t2 = 's' and ok3 and ok4
-              and t3 = 'TABLE(activa boolean, desde timestamp with time zone, hasta timestamp with time zone, proxima_desde timestamp with time zone, ahora timestamp with time zone)',
+              and t3 = 'TABLE(activa boolean, desde timestamp with time zone, hasta timestamp with time zone, proxima_desde timestamp with time zone, ahora timestamp with time zone, proxima_hasta timestamp with time zone)',
               format('ventana definer=%s %s cerrada=%s · estado definer=%s %s authenticated=%s · forma=%s',
                      ok1, t1, ok3, ok2, t2, ok4, t3 is not null));
 

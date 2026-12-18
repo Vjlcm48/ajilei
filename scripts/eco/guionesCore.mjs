@@ -58,6 +58,9 @@ export const GUIONES_VIGENTES = Object.freeze([
   // SOP-1: el de Victor (no escribe nada) y el de datos (la oferta, el repetido, el tope de 5, cada fallo, la cascada), sólo aquí.
   Object.freeze({ archivo: 'sop1_verificacion.sql', filas: 10, migracion: '20261214153000_sop1_tickets.sql' }),
   Object.freeze({ archivo: 'sop1_datos_verificacion.sql', filas: 11, migracion: '20261214153000_sop1_tickets.sql' }),
+  // NOC-2: sólo el de Victor (lo que toca de la Noche lo deshace; no usa los mandos). La A5 de
+  // noc1_verificacion se tradujo a la forma nueva de `noche_estado` en la misma tanda.
+  Object.freeze({ archivo: 'noc2_verificacion.sql', filas: 9, migracion: '20261217160000_noc2_proxima_hasta.sql' }),
 ])
 
 /**
