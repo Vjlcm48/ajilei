@@ -250,7 +250,10 @@
   100% { opacity: 0; transform: translate(-50%, 0); visibility: hidden; }
 }
 
-/* El brillo dorado que recorre el aro cada ~24 s (una vuelta de ~1,7 s y reposo). */
+/* El brillo dorado que recorre el aro cada ~24 s (una vuelta de ~1,7 s y reposo).
+   ANI-1 · A-1 · el primero, a los 7 s (antes, 4 s): después de que acabe el primer saludo
+   (la espera de 1,4 s, el nacimiento de 0,65 s y los 4,3 s del saludo), nunca a la vez. Al
+   renacer (la burbuja se monta otra vez) cuenta lo mismo: 0,65 + 4,3 s < 7 s. */
 .mia-brillo {
   position: absolute;
   inset: -20%;
@@ -260,7 +263,7 @@
     rgba(255, 255, 240, 1) 334deg,
     rgba(255, 220, 120, 0) 352deg);
   opacity: 0;
-  animation: mia-brillo 24s linear 4s infinite;
+  animation: mia-brillo 24s linear 7s infinite;
 }
 @keyframes mia-brillo {
   0%      { transform: rotate(0deg); opacity: 0; }
@@ -287,14 +290,10 @@
   -webkit-user-drag: none;
   user-select: none;
 }
-/* De vez en cuando inclina la cabeza con una sonrisa (con la imagen fija, un giro leve). */
-.mia-burbuja .mia-cara img { animation: mia-inclina 17s ease-in-out 6s infinite; }
-@keyframes mia-inclina {
-  0%, 86%, 100% { transform: rotate(0deg); }
-  89%           { transform: rotate(-8deg) translateY(1px); }
-  94%           { transform: rotate(-8deg) translateY(1px); }
-  97%           { transform: rotate(0deg); }
-}
+/* ANI-1 · D-3 · el giro leve de la cabeza que la burbuja hacía por CSS sobre la imagen fija
+   (`mia-inclina`, 17 s) se retiró: ahora Mia está animada (el reposo parpadea; el saludo
+   inclina la cabeza, `Mia.jsx` y `lib/miaAnim`), y dos movimientos a la vez se verían raros. La
+   cabecera nunca lo tuvo. Ningún otro sitio lo usaba. */
 
 /* «¿Te ayudo?», una vez por sesión, unos segundos. Flota al lado: no mueve nada. */
 .mia-etiqueta {

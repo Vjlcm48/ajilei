@@ -10,6 +10,9 @@ import * as canal from '../lib/miaCanal'
 import { miaVisible } from '../lib/miaVisible'
 import { supabase } from '../lib/supabase'
 import { crearEnviarTicket, crearResponderMia } from '../lib/miaApi'
+import {
+  RUTAS_MIA, SALUDO_INICIAL, SALUDO_TOTAL_MS, cortarSaludo, imagenMia, quePedirMia, relojPausable, saludoAcabado, saludoListo,
+} from '../lib/miaAnim'
 import imgBurbuja from '../assets/mia/mia-burbuja.webp'
 import imgCabecera from '../assets/mia/mia-cabecera.webp'
 
@@ -57,7 +60,13 @@ import imgCabecera from '../assets/mia/mia-cabecera.webp'
 // (`useVideo`, desde el toque hasta el fin de la celebración) Mia no está: se quita en el acto y
 // vuelve naciendo, como tras un capítulo.
 //
-// ES EL TROZO `mia` (`lib/trozos`): con su hoja, sus textos, su núcleo y sus dos imágenes.
+// ANI-1 (AJILEI_ANI-1_Tanda_v1.0.md) · Mia animada en la burbuja y en la cabecera: el reposo
+// (parpadeo) en bucle; el saludo, UNA vez, al acabar de nacer la burbuja y al acabar de entrar la
+// ventana; con movimiento reducido, quieta. Qué imagen toca lo dice `lib/miaAnim`; aquí se pide,
+// se pinta y se cronometra. Ver «LAS ANIMACIONES» abajo.
+//
+// ES EL TROZO `mia` (`lib/trozos`): con su hoja, sus textos, su núcleo y sus dos imágenes (los
+// pósteres; las animaciones viven en `public/mia/` y se piden aparte).
 sumarTextos('es', TEXTOS_MIA_ES)
 
 // Tanda de código §4.1 · quien responde es la función `mia` del servidor (Haiku 5.5).
@@ -69,13 +78,96 @@ const sembrarSop = canal.mandoSop()
 // Ajuste A-4 · M-1 bis · la imagen de la cabecera se pide y se decodifica al cargar el trozo,
 // mucho antes de abrir: la ventana crece ya pintada, con Mia en su aro. Si falla, la entrada
 // no la espera (el tope de `PREPARAR_MAX_MS`).
+// ANI-1 · D-4 · con movimiento reducido la cabecera pinta la quieta: es la que se prepara, y
+// ningún `.webp` de Mia se pide.
+const REDUCIDO = '(prefers-reduced-motion: reduce)'
+const suscribirReducido = (f) => {
+  const m = window.matchMedia(REDUCIDO)
+  m.addEventListener('change', f)
+  return () => m.removeEventListener('change', f)
+}
+const leerReducido = () => window.matchMedia(REDUCIDO).matches
 const cabeceraLista = typeof Image === 'undefined'
   ? Promise.resolve()
   : (() => {
     const img = new Image()
-    img.src = imgCabecera
+    img.src = leerReducido() ? RUTAS_MIA.quieta : imgCabecera
     return (img.decode ? img.decode() : new Promise((ok) => { img.onload = ok; img.onerror = ok })).catch(() => {})
   })()
+
+// ── ANI-1 · LAS ANIMACIONES ─────────────────────────────────────────────────────────────
+// D-5 · se piden la primera vez que hacen falta (al nacer la burbuja, o al abrir la ventana si
+// la burbuja no nació), nunca antes; con Mia en No no llega ni este trozo. El reposo se
+// decodifica antes de sustituir al póster (sin hueco ni parpadeo blanco). El saludo viaja detrás,
+// sin prisa, entero (un Blob): si no llegó cuando toca, ese saludo se salta y nada espera.
+// Memoria de módulo, como `yaNacio`: se pide una vez por sesión y la burbuja y la cabecera lo
+// comparten (el reposo, la misma imagen: parpadean a la vez).
+let anim = { reposo: false, saludo: null }
+let animPedida = false
+const oyentesAnim = new Set()
+const suscribirAnim = (f) => { oyentesAnim.add(f); return () => oyentesAnim.delete(f) }
+const leerAnim = () => anim
+const ponerAnim = (cambio) => { anim = { ...anim, ...cambio }; oyentesAnim.forEach((f) => f()) }
+const decodificar = (img) => (img.decode ? img.decode() : new Promise((ok, mal) => { img.onload = ok; img.onerror = mal }))
+  .then(() => true, () => false)
+function pedirAnim() {
+  if (animPedida || typeof Image === 'undefined') return
+  animPedida = true
+  const img = new Image()
+  img.src = RUTAS_MIA.reposo
+  decodificar(img).then((ok) => { if (ok) ponerAnim({ reposo: true }) })
+  fetch(RUTAS_MIA.saludo, { priority: 'low' })
+    .then((r) => (r.ok ? r.blob() : null))
+    .then((b) => { if (b) ponerAnim({ saludo: b }) })
+    .catch(() => {})
+}
+// D-6 · UN SALUDO, SIEMPRE DESDE EL FOTOGRAMA 0: cada reproducción lleva su propia dirección
+// (`URL.createObjectURL` del mismo Blob). Para el navegador es una imagen nueva: la decodifica de
+// cero y la anima desde el principio (con la misma dirección de antes seguiría en su último
+// cuadro: es de una sola vuelta). Se decodifica antes de pintarla; suena `SALUDO_TOTAL_MS` (4,1 s
+// + 0,2) con un reloj que se para con la pestaña oculta, y luego vuelve el reposo y la dirección
+// se suelta. Cortarlo (abrir o cerrar la ventana, esconder a Mia) se hace al pintar: quita el
+// saludo y deja FUERA lo pedido antes (`corte`, `lib/miaAnim`), así que una decodificación que
+// llegue tarde ya no lo vuelve a pintar (A-1). Su reloj acaba solo y no toca un saludo posterior (`n`).
+let saludos = 0
+function useSaludo() {
+  const [estado, setEstado] = useState(SALUDO_INICIAL)
+  const corte = useRef(0)
+  const vivos = useRef(new Set())
+  useEffect(() => { corte.current = estado.corte }, [estado.corte])
+  const saludar = useCallback((blob) => {
+    const url = URL.createObjectURL(blob)
+    const n = ++saludos
+    const pedido = corte.current
+    let reloj = null
+    let fuera = false
+    const soltar = () => {
+      if (fuera) return
+      fuera = true
+      reloj?.()
+      vivos.current.delete(soltar)
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+    }
+    vivos.current.add(soltar)
+    const img = new Image()
+    img.src = url
+    decodificar(img).then((ok) => {
+      if (fuera) return
+      if (!ok) { soltar(); return }
+      setEstado((e) => saludoListo(e, pedido, { url, n }))
+      reloj = relojPausable(SALUDO_TOTAL_MS, () => {
+        setEstado((e) => saludoAcabado(e, n))
+        soltar()
+      })
+    })
+  }, [])
+  const cortar = useCallback(() => setEstado(cortarSaludo), [])
+  useEffect(() => {
+    const v = vivos.current
+    return () => { for (const f of [...v]) f() }
+  }, [])
+  return [estado.saludo, saludar, cortar]
+}
 
 // D-15 · la hoja del ⚙ se anuncia en el <body>; Mia solo la lee.
 const suscribirHoja = (f) => {
@@ -175,6 +267,8 @@ const PASO_ASA = 48
 // (son los mismos valores que allí).
 const SALIDA_MARGEN_MS = 20
 const SALIDA_POR_DEFECTO_S = 0.45
+// ANI-1 · D-2 (b) · la cabecera saluda cuando la ventana acaba de entrar (`--mia-entrada-dur`).
+const ENTRADA_POR_DEFECTO_S = 0.45
 const ESPERA_POR_DEFECTO_S = 1.4
 const NACER_POR_DEFECTO_S = 0.65
 const COLAPSO_POR_DEFECTO_S = 0.45
@@ -260,6 +354,12 @@ export default function Mia({ pantalla, nombre = '', oculta: ocultaApp = false, 
   const visible = useSyncExternalStore(miaVisible.suscribir, miaVisible.leer)
   const hoja = useSyncExternalStore(suscribirHoja, leerHoja)
   const acostado = useSyncExternalStore(suscribirAcostado, leerAcostado)
+  // ANI-1 · el movimiento reducido (D-4), lo que ya llegó de las animaciones (D-5) y los dos
+  // saludos, el de la burbuja y el de la cabecera (D-2, D-6).
+  const reducido = useSyncExternalStore(suscribirReducido, leerReducido)
+  const animada = useSyncExternalStore(suscribirAnim, leerAnim)
+  const [saludoBurbuja, saludarBurbuja, cortarSaludoBurbuja] = useSaludo()
+  const [saludoCab, saludarCab, cortarSaludoCab] = useSaludo()
   const capa = useRef(null)
   const seguro = useRef(null)
   const charla = useRef(null)
@@ -283,6 +383,10 @@ export default function Mia({ pantalla, nombre = '', oculta: ocultaApp = false, 
     setAbiertaVista(foto.abierta)
     setCerrando(!foto.abierta)
     setPreparando(foto.abierta)
+    // ANI-1 · abrir o cerrar la ventana corta el saludo que sonara: la burbuja se va bajo la
+    // ventana, y la cabecera vuelve a saludar en la próxima apertura, desde el principio.
+    cortarSaludoBurbuja()
+    cortarSaludoCab()
   }
   useEffect(() => {
     if (!preparando) return undefined
@@ -329,6 +433,9 @@ export default function Mia({ pantalla, nombre = '', oculta: ocultaApp = false, 
   if (enPieVisto !== enPie) {
     setEnPieVisto(enPie)
     setLanzada(false)
+    // ANI-1 · Mia que se va (o vuelve) no arrastra un saludo a medias.
+    cortarSaludoBurbuja()
+    cortarSaludoCab()
     if (enPie) setCiclo(foto.abierta ? PRESENTE : nacer(false))
     // SOP-1 · si la ventana estaba abierta, se monta otra vez: entra como al abrirla (M-1 bis).
     if (enPie) setPreparando(foto.abierta)
@@ -348,7 +455,13 @@ export default function Mia({ pantalla, nombre = '', oculta: ocultaApp = false, 
     if (ciclo.fase === 'naciendo') {
       ms = ((ciclo.primera ? segundosDe(c, '--mia-burbuja-espera', ESPERA_POR_DEFECTO_S) : 0)
         + segundosDe(c, '--mia-burbuja-dur', NACER_POR_DEFECTO_S)) * 1000
-      luego = () => { yaNacio = true; setCiclo(PRESENTE) }
+      luego = () => {
+        yaNacio = true
+        setCiclo(PRESENTE)
+        // ANI-1 · D-2 (a) · al acabar de nacer, saluda, si el saludo ya llegó; si no, se salta.
+        const saludo = leerAnim().saludo
+        if (saludo && !leerReducido() && !canal.leer().abierta) saludarBurbuja(saludo)
+      }
     } else if (ciclo.fase === 'colapsando') {
       ms = cuantoColapsa(c, ciclo.trasVentana)
       luego = () => setCiclo(AUSENTE)
@@ -359,7 +472,24 @@ export default function Mia({ pantalla, nombre = '', oculta: ocultaApp = false, 
     if (!luego) return undefined
     const reloj = setTimeout(luego, ms)
     return () => clearTimeout(reloj)
-  }, [ciclo, enPie])
+  }, [ciclo, enPie, saludarBurbuja])
+  // ANI-1 · D-5 · las animaciones se piden al nacer la burbuja, o al abrir la ventana si no nació
+  // (desde «Pregúntale a Mia»); antes, no. Con movimiento reducido, nunca (solo la quieta).
+  const pedirAhora = quePedirMia({
+    visible: enPie && (ciclo.fase === 'naciendo' || foto.abierta), movimientoReducido: reducido,
+  }).includes('reposo')
+  useEffect(() => { if (pedirAhora) pedirAnim() }, [pedirAhora])
+  // ANI-1 · D-2 (b) · la cabecera saluda cuando la ventana acaba de entrar: la entrada arranca al
+  // quitarse `data-mia-preparando` y dura `--mia-entrada-dur`. Lo que llegue después no saluda:
+  // si el saludo no estaba, se salta.
+  useEffect(() => {
+    if (!foto.abierta || preparando || !enPie) return undefined
+    const ms = segundosDe(ventana.current, '--mia-entrada-dur', ENTRADA_POR_DEFECTO_S) * 1000
+    return relojPausable(ms, () => {
+      const saludo = leerAnim().saludo
+      if (saludo && !leerReducido()) saludarCab(saludo)
+    })
+  }, [foto.abierta, preparando, enPie, saludarCab])
   // N-6 · el ⚙ en No con la ventana abierta: primero se cierra ella (su salida), luego colapsa.
   useEffect(() => { if (ciclo.fase === 'colapsando' && ciclo.trasVentana) canal.cerrar() }, [ciclo])
 
@@ -723,6 +853,15 @@ export default function Mia({ pantalla, nombre = '', oculta: ocultaApp = false, 
     ? (sitio ? { left: `${sitio.x}px`, top: `${sitio.y}px`, right: 'auto', bottom: 'auto' } : undefined)
     : (pie === null ? undefined : { '--mia-pie': `${pie}px` })
 
+  // ANI-1 · qué pinta cada imagen (`lib/miaAnim`). El mismo elemento y las mismas clases: la
+  // caja de la burbuja, del aro y de la cabecera no cambia (Δ = 0). `data-mia-anim` dice cuál.
+  const cargado = { reposo: animada.reposo, saludo: !!animada.saludo }
+  const claveB = imagenMia({
+    nacida: ciclo.fase !== 'naciendo', saludando: !!saludoBurbuja && !foto.abierta, movimientoReducido: reducido, cargado,
+  })
+  const claveC = imagenMia({ saludando: !!saludoCab, movimientoReducido: reducido, cargado })
+  const fuente = (clave, poster, saludo) => (clave === 'saludo' ? saludo.url : clave === 'poster' ? poster : RUTAS_MIA[clave])
+
   return (
     <>
       {aviso}
@@ -745,7 +884,9 @@ export default function Mia({ pantalla, nombre = '', oculta: ocultaApp = false, 
           aria-describedby="mia-mover" aria-expanded={foto.abierta} onClick={abrir}
           onPointerDown={alApretar} onPointerMove={alMover} onPointerUp={alSoltar} onPointerCancel={alSoltar}>
           <span className="mia-brillo" aria-hidden="true" />
-          <span className="mia-cara" aria-hidden="true"><img src={imgBurbuja} alt="" draggable="false" /></span>
+          <span className="mia-cara" aria-hidden="true">
+            <img src={fuente(claveB, imgBurbuja, saludoBurbuja)} alt="" draggable="false" data-mia-anim={claveB} />
+          </span>
         </button>
         <span id="mia-mover" hidden>{t('mia.burbuja.mover')}</span>
         <button type="button" className="mia-quitar" data-accion="mia-ocultar" aria-label={t('mia.ocultar')} onClick={() => canal.ocultar('x')}>
@@ -767,7 +908,9 @@ export default function Mia({ pantalla, nombre = '', oculta: ocultaApp = false, 
             </button>
             <header className="mia-cab">
               <span className="mia-aro-cab" aria-hidden="true">
-                <span className="mia-cara"><img src={imgCabecera} alt="" draggable="false" decoding="sync" /></span>
+                <span className="mia-cara">
+                  <img src={fuente(claveC, imgCabecera, saludoCab)} alt="" draggable="false" decoding="sync" data-mia-anim={claveC} />
+                </span>
               </span>
               <div className="mia-cab-txt">
                 <h2 id="mia-titulo" className="mia-titulo">{t('mia.titulo')}</h2>

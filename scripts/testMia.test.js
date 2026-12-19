@@ -219,9 +219,10 @@ describe('Ajuste A-4 · M-1 (bis y ter) · la ventana nace desde la burbuja con 
     expect(dentro.match(/animation: [^;]+;/g)).toEqual(['animation: mia-punto 1.1s ease-in-out infinite;'])
     const jsx = leer('src/components/Mia.jsx')
     // La cabecera se decodifica al cargar el trozo, y la marca se pone en el mismo render que abre.
-    expect(jsx).toMatch(/img\.src = imgCabecera/)
+    // ANI-1 · D-4 · con movimiento reducido, la que se prepara (y se pinta) es la quieta.
+    expect(jsx).toMatch(/img\.src = leerReducido\(\) \? RUTAS_MIA\.quieta : imgCabecera/)
     expect(jsx).toMatch(/img\.decode \? img\.decode\(\)/)
-    expect(jsx).toMatch(/src=\{imgCabecera\}[^>]*decoding="sync"/)
+    expect(jsx).toMatch(/src=\{fuente\(claveC, imgCabecera, saludoCab\)\}[^>]*decoding="sync"/)
     expect(jsx).toMatch(/setPreparando\(foto\.abierta\)/)
     expect(jsx).toMatch(/data-mia-preparando=\{foto\.abierta && preparando \? '' : undefined\}/)
     expect(jsx).toMatch(/const PREPARAR_MAX_MS = 250/)
@@ -423,5 +424,23 @@ describe('SOP-1 · el bloque de soporte y el video', () => {
   })
   it('la ventana media: el ancla no se suelta con el desplazamiento de la barrita', () => {
     expect(jsx).toMatch(/const alDesplazar = \(\) => \{\s*if \(ventana\.current && 'miaSuave' in ventana\.current\.dataset\) return/)
+  })
+})
+
+describe('ANI-1 · D-7 · las animaciones de Mia viven en `public/mia/`', () => {
+  it('los tres archivos están, con los nombres de los materiales', async () => {
+    const { RUTAS_MIA } = await import('../src/lib/miaAnim.js')
+    const { existsSync } = await import('node:fs')
+    for (const r of Object.values(RUTAS_MIA)) expect(existsSync(join(RAIZ, 'public', r)), r).toBe(true)
+  })
+})
+
+describe('ANI-1 · A-1 · D-6 · el saludo cortado queda fuera (`Mia.jsx` usa `lib/miaAnim`)', () => {
+  const jsx = leer('src/components/Mia.jsx')
+  it('lo decodificado entra solo si se pidió en el corte vigente, y cortar sube el corte', () => {
+    expect(jsx).toMatch(/const pedido = corte\.current/)
+    expect(jsx).toMatch(/setEstado\(\(e\) => saludoListo\(e, pedido, \{ url, n \}\)\)/)
+    expect(jsx).toMatch(/const cortar = useCallback\(\(\) => setEstado\(cortarSaludo\), \[\]\)/)
+    expect(jsx).not.toMatch(/setSaludo\(\{ url, n \}\)/)
   })
 })
