@@ -28,7 +28,7 @@ import Bautizo from './screens/Bautizo'
 // producción devuelve `null` en su primera línea y desaparece del bundle.
 import { useBilletera } from './hooks/useBilletera'
 import { billeteraApi } from './lib/billeteraApi'
-import { simulacionBilletera, simulacionMesaIA, simulacionConstancia, simulacionVideo, simulacionRanking, simulacionCuenta, simulacionPerfil, simulacionConsulta, simulacionTienda, simulacionAvatares, simulacionPremium, mesaContraHumanosDev } from './dev/billeteraFalsa'
+import { simulacionBilletera, simulacionMesaIA, simulacionConstancia, simulacionVideo, simulacionRanking, simulacionCuenta, simulacionPerfil, simulacionConsulta, simulacionTienda, simulacionAvatares, simulacionPremium, mesaContraHumanosDev, bancoDelBypass } from './dev/billeteraFalsa'
 import { perfilApi } from './lib/perfilApi'
 import { cuentaApi } from './lib/cuentaApi'
 import { limpiarAparato } from './lib/limpiarAparato'
@@ -67,7 +67,7 @@ import MarcoVideo from './components/MarcoVideo'
 import MiaRanura from './components/MiaRanura'
 // LLE-1 · La llegada y el recordatorio: la ranura y el cargador; lo demás, en su trozo.
 import LlegadaRanura from './components/LlegadaRanura'
-import { borrarLlegada, confirmaRegalo, hayLlegada } from './lib/llegada'
+import { borrarLlegada, decideLlegada, hayLlegada, leerLlegadaDelLibro } from './lib/llegada'
 import { BONO_BIENVENIDA } from './config/salas'
 import { escenaLle } from './dev/llegadaDev'
 import { antesDeJugar } from './lib/miaJugar'
@@ -458,7 +458,11 @@ function App() {
   const [filaAvisos, setFilaAvisos] = useState([])
   const avisoSaldo = filaAvisos[0] ?? null
   const [constancia, setConstancia] = useState(null)   // { uid, ficha } | null
+  const cierresAviso = useRef(new Map())                // GEN-1 · id del aviso → lo que corre al terminar
   const finAviso = useCallback((id) => {
+    // GEN-1 · el aviso de los amigos se marca visto al terminar en pantalla (ver `cobroInvitacion`).
+    const alCerrar = cierresAviso.current.get(id)
+    if (alCerrar) { cierresAviso.current.delete(id); alCerrar() }
     setFilaAvisos((f) => sacarAviso(f, id))
     setConstancia(conFicha((ficha) => (ficha?.avisoId === id ? soltarAvisoDeFicha(ficha) : ficha)))
   }, [])
@@ -491,9 +495,35 @@ function App() {
   }
   const [llegada, setLlegada] = useState(() => nacerLlegada(uidCompleto))
   const llegadaAbierta = llegada.fase === 'espera' || llegada.fase === 'regalo'
+  // GEN-1 (D-6, INV-99) · LA LLEGADA LA DECIDE EL LIBRO: con la marca de esta cuenta se pide
+  // `mi_llegada()` una vez, y sale solo si hay `bono_bienvenida` (el saldo, de guarda secundaria:
+  // `decideLlegada`). Si no contesta, no sale: el tope de `LlegadaRanura` la suelta y la marca se
+  // queda (la prudencia de LLE-1). `?lle=` y `?gen=llegada` los contesta el banco imitado.
+  const [clienteLibro] = useState(() => bancoDelBypass() ?? supabase)
+  const [libroLlegada, setLibroLlegada] = useState(null)   // { uid, libro } | null
+  const pideLibro = llegada.fase === 'espera' && llegada.uid !== null && llegada.uid === uidCompleto
+  useEffect(() => {
+    if (!pideLibro) return undefined
+    const uid = llegada.uid
+    let vivo = true
+    leerLlegadaDelLibro(clienteLibro).then((libro) => { if (vivo) setLibroLlegada({ uid, libro }) })
+    return () => { vivo = false }
+  }, [pideLibro, llegada.uid, clienteLibro])
+  const libro = libroLlegada !== null && libroLlegada.uid === uidCompleto ? libroLlegada.libro : null
+  const decision = decideLlegada(libro, billetera.saldo)
+  // La píldora mientras La llegada espera el toque (`MarcoVideo.cifraFija`): 0 si el libro y el
+  // saldo la confirman; «—» (`NaN`) mientras el libro no contesta, para no enseñar el saldo y
+  // bajarlo después a 0; sin cifra fija si no sale.
+  const vista = decideLlegada(libro, billetera.saldo ?? billetera.recordado)
+  const cifraEnEspera = llegada.fase !== 'espera' ? null : vista === true ? 0 : vista === null ? Number.NaN : null
   if (llegada.uid !== uidCompleto) setLlegada(nacerLlegada(uidCompleto))
-  else if (llegada.fase === 'espera' && confirmaRegalo(billetera.saldo) === false) setLlegada({ ...llegada, fase: 'sin-regalo', hubo: false })
+  else if (llegada.fase === 'espera' && decision === false) setLlegada({ ...llegada, fase: 'sin-regalo', hubo: false })
   else if (llegada.hubo && !llegadaAbierta && screen !== 'lobby') setLlegada({ ...llegada, hubo: false })
+  // GEN-1 · la cuenta que nació mientras esta página está abierta. Aparte de `hubo`, que se apaga
+  // al salir del lobby: con una sala pendiente, La llegada se cierra en las salas, y al pisar el
+  // lobby por primera vez la cuenta sigue siendo nueva para el aviso del `?inv=`.
+  const [nacidaAqui, setNacidaAqui] = useState(null)   // uid | null
+  if (llegada.hubo && llegada.uid !== null && llegada.uid !== nacidaAqui) setNacidaAqui(llegada.uid)
   useEffect(() => { if (llegada.fase === 'sin-regalo') borrarLlegada() }, [llegada.fase])
   const [recordatorio, setRecordatorio] = useState(null)   // { uid, dia, fecha } | null
   const finRecordatorio = useCallback(() => setRecordatorio(null), [])
@@ -511,7 +541,17 @@ function App() {
   const darRegalo = useCallback(() => {
     setLlegada((l) => ({ ...l, fase: 'regalo' }))
     encolarAvisoSaldo({ id: nuevoIdAviso(), clave: 'aviso.saldo.bienvenida', monto: BONO_BIENVENIDA, desde: 0, hasta: BONO_BIENVENIDA })
-  }, [encolarAvisoSaldo])
+    // GEN-1 · el segundo tramo, detrás del primero en la misma fila: 2.500 → 3.500, «+1.000 HC
+    // de {invitador}» (sin nombre, si el invitador ya borró su cuenta). Lo dice el libro
+    // (`mi_llegada().invitacion`). Los botones y el ritmo de LLE-1 no cambian.
+    const premio = libro?.invitacion ?? 0
+    if (premio > 0) {
+      encolarAvisoSaldo({
+        id: nuevoIdAviso(), clave: libro.invitador ? 'lob.llegada.invitado' : 'lob.llegada.invitacion', monto: premio,
+        desde: BONO_BIENVENIDA, hasta: BONO_BIENVENIDA + premio, params: libro.invitador ? { invitador: libro.invitador } : undefined,
+      })
+    }
+  }, [encolarAvisoSaldo, libro])
 
   // ── ECO-1g · EL VIDEO DE RECOMPENSA ───────────────────────────────────────
   // Rector ECO-1 1g §2.2. El canal del video (`lib/controlVideo`) se crea UNA
@@ -700,6 +740,20 @@ function App() {
     }).then(() => marcar(uid))
   }, [uidCompleto, apiMesa, tomarSaldo, encolarAvisoSaldo, marcar])
 
+  // GEN-1 (D-2) · los amigos que ya jugaron su primera mano: el servidor YA le pagó al invitador
+  // (el disparador de la primera mano); el trozo `gen` lee las pendientes y el saldo (que ya las
+  // incluye) y aquí, molde de la recogida de arriba, se toma ese saldo y se encola UN aviso
+  // agrupado (`inv.aviso.amigo` o `inv.aviso.amigos`, nunca uno por amigo): la píldora sube el
+  // total de una vez. `alCerrar` (marcarlas vistas en el servidor) corre cuando el aviso termina
+  // en pantalla (`finAviso`); si la fila se vacía antes (entrar en la mesa), no corre y el aviso
+  // vuelve en la próxima entrada al lobby (`cierresAviso` vive junto a la fila, arriba).
+  const cobroInvitacion = useCallback(({ saldo, aviso, alCerrar }) => {
+    tomarSaldo(saldo)
+    const id = nuevoIdAviso()
+    if (typeof alCerrar === 'function') cierresAviso.current.set(id, alCerrar)
+    encolarAvisoSaldo({ id, ...aviso })
+  }, [tomarSaldo, encolarAvisoSaldo])
+
   // Volver a primer plano reintenta lo que la mesa tenga pendiente (un aviso,
   // una recarga, la salida) sin esperar a la cuenta atrás del reintento.
   // ECO-1d · y pregunta por la constancia si cambió el día de Chicago (o el
@@ -762,6 +816,8 @@ function App() {
   // la pantalla por cualquiera de sus tres puertas se olvida, y la siguiente
   // entrada —por navegacion normal— nace con el campo vacio y sin intento.
   const olvidarInvitacion = () => { borrarSalaPendiente(); setInvitacion(null); setIntentarInvitacion(false) }
+  // GEN-1 (D-7) · estable: va en las dependencias del intento de `SalaOpciones`.
+  const apagarIntento = useCallback(() => setIntentarInvitacion(false), [])
 
   // ── PUE-1.2 · La mesa precarga sus efectos al ENCAMINARSE a la mesa ────────
   // Desde esta campaña los `Howl` nacen perezosos: en la puerta no baja un solo
@@ -1000,7 +1056,7 @@ function App() {
   // sitio en la cascada. Lo que cambia es la cara. `screens/Entrada.jsx` salió del
   // árbol en ARN-4 4c; su formulario sigue en `components/FormularioPuerta.jsx`.
   if (auth.estado === SIN_SESION) {
-    return <Portada onEnviarCodigo={auth.enviarCodigo} onVerificar={auth.verificarCodigo} />
+    return <Portada onEnviarCodigo={auth.enviarCodigo} onVerificar={auth.verificarCodigo} onGoogle={auth.entrarConGoogle} />
   }
 
   if (auth.estado === SESION_SIN_PERFIL) {
@@ -1088,7 +1144,7 @@ function App() {
   // propia: todo capítulo empieza en la rama `capitulo`, que ya resolvió el `lazy` (`1.8b`).
   const finCapitulo = () => { setCapitulo(null); setScreen('como-se-juega') }
   const conVideo = (pantalla) => (
-    <MarcoVideo control={video} avisoEnCurso={filaAvisos.length > 0} onMonedas={() => abrirTienda('monedas')} cifraFija={llegada.fase === 'espera' && confirmaRegalo(billetera.saldo ?? billetera.recordado) ? 0 : null}>
+    <MarcoVideo control={video} avisoEnCurso={filaAvisos.length > 0} onMonedas={() => abrirTienda('monedas')} cifraFija={cifraEnEspera}>
       {pantalla}
       {capitulo && <Capitulo key="capitulo" n={capitulo} enApp onPantalla={setScreen} onCerrar={finCapitulo} />}
       {/* ASI-1 · Mia, en TODAS las pantallas con barra (D-3) y en ninguna más: este marco
@@ -1102,7 +1158,7 @@ function App() {
       <LlegadaRanura
         key="llegada"
         abierta={llegadaAbierta}
-        lista={llegada.fase === 'regalo' || confirmaRegalo(billetera.saldo) === true}
+        lista={llegada.fase === 'regalo' || decision === true}
         nombre={auth.perfil?.username ?? ''}
         conSala={invitacion !== null}
         onSoltar={soltarLlegada}
@@ -1143,6 +1199,10 @@ function App() {
         // codigo tecleado a mano lo dispara el jugador con «Entrar».
         // LLE-1 (D-4) · y con La llegada encima espera: unirse cobra la entrada.
         intentar={pedirUnion}
+        // GEN-1 (D-7) · una visita y un solo intento: el automático sale una vez y se apaga
+        // aquí, en `App`, que sobrevive a la tienda. El código se queda escrito en el campo
+        // (`invitacion` no se toca) y el segundo intento es «Entrar», a mano.
+        onIntentado={apagarIntento}
         aviso={llegadaAbierta ? avisoSaldo : null}
         onAvisoFin={finAviso}
         onArmarMesa={() => { olvidarInvitacion(); setScreen('armar-mesa') }}
@@ -1427,6 +1487,9 @@ function App() {
       // ASI-1 A-5 · N-5 · la guiada es jugar: antes, la burbuja de Mia colapsa.
       onGuiada={() => antesDeJugar(() => setScreen('ruta'))}
       onCerrarSesion={cerrarSesion}
+      onCobroInvitacion={cobroInvitacion}
+      // GEN-1 · la cuenta nació en esta visita: un `?inv=` que no pagó no es «ya cobró».
+      cuentaNueva={nacidaAqui !== null && nacidaAqui === uidCompleto}
     />,
   )
 }

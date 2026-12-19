@@ -85,3 +85,119 @@
      celdas angostas —328,39 del correo a 375×812—, no una estimación. */
   .entrada-cuerpo { min-height: 329px; }
 }
+
+/* ── GEN-1 (1a) · el hueco de SUP-3, lleno: «o» y «Entrar con Google» ─────────
+   Aditivo. El botón va DESPUÉS de «Enviar código» y con su clase propia (no
+   `.puerta-btn`): `diagPUE` 1.4f busca el primer `.puerta-btn` de la tarjeta.
+   Piel «oscura» de las pautas de Google (fondo #131314, filete #8E918F, letra
+   #E3E3E3): se lee sobre el verde y no compite con el oro del principal. Mismo
+   ancho que el de enviar; alto 48, suelo táctil 44. */
+.entrada-cuerpo .puerta-o {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  /* `--text-muted` y no `--text-faint` (el del «Próximamente»): la «o» es texto y el contraste
+     de `diagPUE` la mediría; con α 0,25 caería bajo 4,5. Los filetes sí van apagados. */
+  color: var(--text-muted);
+}
+.entrada-cuerpo .puerta-o::before,
+.entrada-cuerpo .puerta-o::after {
+  content: '';
+  flex: 1 1 auto;
+  height: 1px;
+  background: rgba(var(--text-primary-rgb), 0.16);
+}
+.entrada-cuerpo .puerta-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 180px;
+  min-height: 48px;
+  box-sizing: border-box;
+  margin-top: 14px;
+  padding: 0 24px;
+  border: 1px solid #8e918f;
+  border-radius: 14px;
+  background: #131314;
+  color: #e3e3e3;
+  font-family: var(--font-base);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+}
+.entrada-cuerpo .puerta-google:hover:not(:disabled) { filter: brightness(1.15); }
+.entrada-cuerpo .puerta-google:disabled { opacity: 0.45; cursor: default; }
+.entrada-cuerpo .puerta-google:focus-visible { outline: 2px solid var(--gold-brand-hi); outline-offset: 3px; }
+.entrada-cuerpo .puerta-google-g { flex: none; width: 18px; height: 18px; }
+
+/* GEN-1 1b+1c · el toast de «Entrar con Google» mientras Google no está encendido (decisión de
+   Victor: el botón se ve; al tocarlo, «Entrar con Google llega pronto. Por ahora, entra con tu
+   correo»). Flota SOBRE el botón, fuera del flujo: dos renglones en la línea de avisos de la
+   tarjeta la harían crecer (O1). La caja está siempre y solo cambia su visibilidad; el texto
+   solo existe encendida, para que el lector de pantalla lo anuncie al llegar. Anclado al fondo
+   del cuerpo, que es el fondo del botón: la reserva de alto de abajo está medida con él. */
+.entrada-cuerpo.con-google { position: relative; }
+.entrada-cuerpo .puerta-toast {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 6px 14px;
+  border: 1px solid var(--gold-brand-hi);
+  border-radius: 14px;
+  background: #131314;
+  color: #e3e3e3;
+  font-size: 0.82rem;
+  line-height: 1.3;
+  text-align: center;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 160ms ease, visibility 0s linear 160ms;
+  pointer-events: none;
+}
+.entrada-cuerpo .puerta-toast.is-on {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 160ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .entrada-cuerpo .puerta-toast,
+  .entrada-cuerpo .puerta-toast.is-on { transition: none; }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .portada-lienzo .entrada-cuerpo .puerta-toast { min-height: 44px; padding: 4px 12px; line-height: 1.2; }
+}
+
+/* O1 en la Portada: con Google el paso 1 (el correo) pasa a ser el más alto de los dos y la
+   reserva de `portada.css` (318 / 300, la del código) se queda corta. Medido en la lámina:
+   356,22 en 1920×1080 y 339,06 en 1024×768, 412×915, 390×844 y 360×640. La reserva sube al
+   máximo medido de cada banda, así que el alto no cambia entre pasos. */
+.portada-lienzo .entrada-cuerpo.con-google { min-height: 357px; }
+@media (max-width: 680px) {
+  .portada-lienzo .entrada-cuerpo.con-google { min-height: 340px; }
+}
+/* 320×568: el lema se va a un renglón más (como dice `portada.css`) y el paso 1 mide 360,39. */
+@media (max-width: 340px) {
+  .portada-lienzo .entrada-cuerpo.con-google { min-height: 361px; }
+}
+/* El teléfono acostado (`portada.css`: sin reserva y sin el «Próximamente»): el bloque de
+   Google, ceñido, para que la tarjeta no desplace la Portada (+14 px medidos sin ceñir). */
+@media (orientation: landscape) and (max-height: 540px) {
+  .portada-lienzo .entrada-cuerpo.con-google { min-height: 0; }
+  .portada-lienzo .entrada-cuerpo .puerta-o { margin-top: 8px; line-height: 1; }
+  .portada-lienzo .entrada-cuerpo .puerta-google { margin-top: 8px; min-height: 44px; }
+}

@@ -1,0 +1,292 @@
+/* ── GEN-1 · lámina · la invitación en el lobby (AJILEI_GEN-1_Lamina_v1.0.md §2) ─────────
+   Viaja con el trozo `gen` (`components/Invitar.jsx`): la entrada no paga nada de esto.
+   ADITIVO: no toca una regla sellada. Lo de la mesa, la Noche y el ⚙ sigue igual.
+
+   V2 a · LA FILA bajo la frase de la Noche. Vive en la MISMA ranura absoluta (`.noc-ranura`,
+   `lobby.css` §NOC-1): el logo, los dos botones y la frase no se mueven (INV-103, Δ = 0). La
+   ranura pasa a columna solo con la fila dentro (`.gen-ranura`, 0,3,0 > 0,2,0 de `noche.css`);
+   la frase sigue siendo su primer hijo y no baja ni un píxel. */
+.lobby .noc-ranura.gen-ranura {
+  flex-direction: column;
+  align-items: center;
+}
+
+/* La misma familia que la frase (`noche.css` .noc-franja): su letra, su oro apagado, su
+   chevron. Sin pastilla ni latido: es una invitación, no un aviso. */
+.lobby .noc-ranura .gen-fila {
+  position: relative;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  max-width: 100%;
+  margin: calc(var(--u) * 2.4) 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  font-size: max(11px, calc(var(--u) * 3));
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  color: rgba(var(--gold-brand-rgb), 0.92);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.lobby .noc-ranura .gen-fila:focus-visible { outline: 2px solid var(--gold-brand-hi); outline-offset: 3px; border-radius: 4px; }
+/* La zona táctil: 44 de alto, centrada en la línea, sin ocupar sitio. Va por ENCIMA de la de
+   la frase (hermano posterior, posicionado): lo que se toca sobre la fila es la fila. */
+.lobby .noc-ranura .gen-fila::after {
+  content: '';
+  position: absolute;
+  left: -8px;
+  right: -8px;
+  top: 50%;
+  height: 44px;
+  transform: translateY(-50%);
+}
+.lobby .gen-fila-ico { width: 1.15em; height: 1.15em; flex: none; }
+.lobby .gen-fila-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.lobby .gen-chev { flex: none; color: rgba(var(--gold-brand-rgb), 0.85); font-weight: 600; }
+
+/* EL RESPALDO DE LA FILA EN A′ (el apaisado de 750 a 900 de alto: 1024×768, 1366×768). Entre
+   «Jugar contra jugadores» y el filete de la barra de abajo hay 17,5 px y la frase de la Noche
+   ya los llena (`noche.css`): la fila no cabe sin pisar la barra (−21,2 px medidos). Allí la
+   llamada se va a la cabecera, junto al ⚙; fuera de A′ este acceso no existe (`display: none`).
+   Medias de celda, no transitorios. Toma el `margin-left: auto` del ⚙ (que lo pierde detrás de
+   él): el ⚙ no cambia de sitio, «Invitar» se le pone delante. */
+.lobby .lob-top .gen-cab {
+  margin-left: auto;
+  flex: none;
+  display: none;
+  align-items: center;
+  gap: calc(var(--u) * 1.2);
+  /* Alto = el del ⚙ (`--ico-caja`): en 390 y 360 baja de 44 y un `min-height` alargaba la
+     barra y bajaba el bloque central (1,15 y 2,75 px medidos). El suelo táctil va en `::after`. */
+  position: relative;
+  height: var(--ico-caja);
+  padding: 0 calc(var(--u) * 2.6);
+  border: 1px solid rgba(var(--gold-brand-rgb), 0.45);
+  border-radius: 999px;
+  background: none;
+  color: var(--gold-brand);
+  font: inherit;
+  font-size: max(12px, calc(var(--u) * 3.2));
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+.lobby .lob-top .gen-cab::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: max(100%, 44px);
+  transform: translateY(-50%);
+}
+@media (orientation: landscape) and (min-height: 750px) and (max-height: 900px) {
+  .lobby .lob-top .gen-cab:not(html) { display: inline-flex; }
+  .lobby .lob-top .gen-cab + .lob-ajustes { margin-left: 0; }
+  .lobby .noc-ranura.gen-ranura .gen-fila { display: none; }
+}
+.lobby .lob-top .gen-cab:focus-visible { outline: 2px solid var(--gold-brand-hi); outline-offset: 2px; }
+.lobby .gen-cab-ico { width: 1.15em; height: 1.15em; flex: none; }
+
+/* Los avisos de la invitación recibida caben en el toast de siempre: más largos que «Pronto»,
+   se parten en dos líneas como mucho, con la caja ceñida al texto. */
+.lobby .lob-toast.gen-toast {
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  border-radius: 18px;
+  text-align: center;
+  line-height: 1.3;
+}
+
+
+/* ── LA HOJA «Tu enlace» · la de NOC-2: centrada, con el hilo dorado y la ✕ ────────────
+   La caja y el velo son los del ⚙ (`hojaMarco.css`); el anclaje, el de `noche.css`
+   (.noc2-hoja), repetido aquí con su clase: centrada sobre el velo y sube 12 px al abrir.
+   El techo de alto es el del ⚙; si no cabe, se desplaza por dentro. */
+.lobby .lob-hoja.gen-hoja {
+  top: 50%;
+  bottom: auto;
+  left: 50%;
+  right: auto;
+  width: min(calc(100% - 2 * var(--cfg-pad)), calc(var(--u) * 92));
+  transform-origin: center;
+  transform: translate(-50%, calc(-50% + 12px));
+  padding: calc(var(--u) * 4) calc(var(--u) * 4.5);
+  font-size: max(13px, calc(var(--u) * 3.6));
+  line-height: 1.35;
+  color: var(--text-secondary);
+  border-color: rgba(var(--gold-brand-rgb), 0.45);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+.lobby .lob-hoja.gen-hoja.is-on { transform: translate(-50%, -50%); }
+/* Mia y el aviso de la racha se esconden con la hoja abierta (como con la de la Noche). */
+body:has(.lobby .gen-hoja.is-on) .mia-capa,
+body:has(.lobby .gen-hoja.is-on) .lle-rec,
+body:has(.lobby .gen-hoja.is-on) .lle-destello { visibility: hidden; }
+.lobby .gen-hoja > * { margin: 0; flex: none; }
+.lobby .gen-hoja > * + * { margin-top: calc(var(--u) * 2.6); }
+
+.lobby .gen-hoja .mp-cerrar {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 1;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.lobby .gen-hoja .mp-cerrar svg { width: 22px; height: 22px; }
+.lobby .gen-hoja .mp-cerrar:focus-visible { outline: 2px solid var(--gold-brand-hi); outline-offset: -2px; }
+.lobby .gen-hoja > .mp-cerrar + * { margin-top: 0; }
+
+.lobby .gen-cab-hoja { padding-right: max(0px, calc(48px - var(--u) * 4.5)); }
+.lobby .gen-titulo { margin: 0; font-size: 1.2em; font-weight: 600; line-height: 1.2; color: var(--text-primary); }
+.lobby .gen-titulo:focus,
+.lobby .gen-titulo:focus-visible { outline: none; }
+.lobby .gen-sub { margin: calc(var(--u) * 0.8) 0 0; font-size: 0.9em; color: var(--text-muted); }
+
+/* El enlace en su caja: monoespaciado no (la casa no tiene), cifras tabulares y una sola
+   línea que se corta por el final si no cabe. Seleccionable. */
+.lobby .gen-enlace {
+  padding: calc(var(--u) * 2) calc(var(--u) * 3);
+  border: 1px solid var(--lob-linea);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.22);
+  color: var(--text-primary);
+  font-size: 0.95em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  user-select: all;
+}
+
+/* El botón grande: el oro sólido de la casa (la rampa de `.lob-cta-ia`), con su propia clase
+   para no duplicar el selector que mide el arnés. Alto del CTA del lobby, suelo de 44. */
+.lobby .gen-hoja .gen-wa {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 2);
+  width: 100%;
+  height: var(--lob-cta-h, 48px);
+  min-height: 44px;
+  margin-top: calc(var(--u) * 3.4);
+  padding: 0 calc(var(--u) * 4);
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--gold-hover) 0%, var(--gold-brand) 55%, var(--gold-dim) 100%);
+  color: var(--text-dark);
+  font: inherit;
+  font-size: 1em;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(var(--gold-brand-hi-rgb), 0.55);
+}
+.lobby .gen-hoja .gen-wa:disabled { opacity: 0.45; cursor: default; box-shadow: none; }
+.lobby .gen-hoja .gen-wa:focus-visible { outline: 2px solid var(--gold-brand-hi); outline-offset: 3px; }
+.lobby .gen-wa-ico { width: 1.2em; height: 1.2em; flex: none; }
+
+/* «Copiar enlace» y su «Enlace copiado», en una fila de alto fijo (O1). */
+.lobby .gen-hoja .gen-copiar-fila {
+  margin-top: calc(var(--u) * 1.2);
+  /* Tres columnas (1fr · botón · 1fr): «Copiar enlace» queda en el eje de la hoja y el
+     «Enlace copiado» (caja siempre presente, O1) vive en la de la derecha sin empujarlo. */
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  column-gap: calc(var(--u) * 2.4);
+  min-height: 44px;
+}
+.lobby .gen-hoja .gen-copiar-fila > .gen-copiar { grid-column: 2; }
+.lobby .gen-hoja .gen-copiar-fila > .gen-copiado { grid-column: 3; justify-self: start; white-space: nowrap; }
+.lobby .gen-hoja .gen-copiar {
+  min-height: 44px;
+  padding: 0 calc(var(--u) * 2);
+  border: 0;
+  background: none;
+  color: var(--gold-brand);
+  font: inherit;
+  font-size: 0.95em;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.lobby .gen-hoja .gen-copiar:disabled { opacity: 0.45; cursor: default; }
+.lobby .gen-copiado { font-size: 0.85em; color: var(--text-muted); visibility: hidden; }
+.lobby .gen-copiado.is-on { visibility: visible; }
+
+/* El progreso: «3 de 20 amigos» y su barra. */
+.lobby .gen-progreso-t { margin: 0; font-size: 0.95em; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.lobby .gen-barra {
+  margin-top: calc(var(--u) * 1.2);
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(var(--text-primary-rgb), 0.12);
+  overflow: hidden;
+}
+.lobby .gen-barra > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--gold-brand);
+}
+
+/* «Ya juegan: Carmen, Luis, Ana…», bajo la barra: UNA línea; si no cabe (nombres largos), se
+   corta con «…». O1: la caja vive siempre y sin amigos solo se esconde. `min-width: 0` en el
+   bloque para que el `nowrap` no ensanche la columna de la rejilla del acostado. */
+.lobby .gen-progreso { min-width: 0; }
+.lobby .gen-yajuegan {
+  margin: calc(var(--u) * 1.2) 0 0;
+  font-size: 0.85em;
+  line-height: 1.3;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lobby .gen-yajuegan.is-vacia { visibility: hidden; }
+
+/* Sin escalera de cosméticos por ahora (STOP-L): tras el progreso, la regla de D-2. */
+.lobby .gen-regla { font-size: 0.85em; color: var(--text-muted); }
+.lobby .gen-regla.es-tope { color: var(--gold-brand); font-weight: 600; }
+
+/* El teléfono acostado (412 de alto): en una columna la hoja no cabía y había que desplazar.
+   Dos columnas: a la izquierda el enlace y los dos botones, a la derecha el progreso y la regla
+   (o `inv.tope`). Cabe entera sin desplazar. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .lobby .lob-hoja.gen-hoja {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: calc(var(--u) * 5);
+    row-gap: calc(var(--u) * 2);
+    align-items: start;
+    width: min(calc(100% - 2 * var(--cfg-pad)), 720px);
+    overflow: visible;
+  }
+  .lobby .gen-hoja > * + * { margin-top: 0; }
+  .lobby .gen-hoja > .gen-cab-hoja { grid-column: 1 / -1; grid-row: 1; }
+  .lobby .gen-hoja > .gen-enlace { grid-column: 1; grid-row: 2; }
+  .lobby .gen-hoja > .gen-wa { grid-column: 1; grid-row: 3; }
+  .lobby .gen-hoja > .gen-copiar-fila { grid-column: 1; grid-row: 4; }
+  .lobby .gen-hoja > .gen-progreso { grid-column: 2; grid-row: 2; }
+  .lobby .gen-hoja > .gen-regla { grid-column: 2; grid-row: 3 / span 2; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lobby .lob-hoja.gen-hoja { transition: none; }
+}

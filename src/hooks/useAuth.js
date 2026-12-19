@@ -6,6 +6,8 @@ import { ESPERAS_RED_MS } from '../lib/esperasRed'
 import { perfilApi, traducirPerfilPropio, fechaDelServidor, fechaDelFreno } from '../lib/perfilApi'
 import { origenParaPerfil, olvidarOrigen } from '../lib/origen'
 import { marcarLlegada } from '../lib/llegada'
+import { escenaGen } from '../dev/genDev'
+import { GOOGLE_ACTIVO } from '../config/google'
 
 // ── SUP-2b · La puerta: fuente única del estado de sesión ────────────────────
 // Documento rector: docs/AJILEI_SUP-2b_Puerta_v1.0.md §1.1 y §1.2, con la
@@ -175,7 +177,8 @@ export function useAuth({ api = perfilApi } = {}) {
   // Ahora cerrar sesión deja el bypass en SIN_SESION (la Portada) y el
   // formulario vuelve a entrar con cualquier correo y código, SIN RED. Fuera de
   // desarrollo `AUTH_BYPASS` es `false` y esto no hace nada.
-  const [fueraDelBypass, setFueraDelBypass] = useState(false)
+  // GEN-1 · lámina · `?gen=portada-*` nace aquí mismo, en la Portada (sin el mando, `false`).
+  const [fueraDelBypass, setFueraDelBypass] = useState(() => AUTH_BYPASS && escenaGen()?.portada === true)
 
   // ── Efecto A · la sesión. NO consulta nada ────────────────────────────────
   // El callback de `onAuthStateChange` corre CON EL CERROJO DE AUTH TOMADO: una
@@ -448,6 +451,22 @@ export function useAuth({ api = perfilApi } = {}) {
     return { ok: true }
   }, [api, uidPerfil])
 
+  // GEN-1 (1a, D-4) · «Entrar con Google», flujo implícito como hoy: Google → el callback de
+  // Supabase → `https://ajilei.io/#access_token=…`, que `detectSessionInUrl` recoge al arrancar
+  // y el efecto A recibe como SIGNED_IN. El botón se ve desde la 1b+1c, pero mientras
+  // `GOOGLE_ACTIVO` sea `false` (hasta la 1a y el trámite de Google, D-9) NO llama a ningún
+  // proveedor: devuelve `pronto` y la puerta enseña el toast `por.google.pronto`. Con el bypass,
+  // igual: nunca sale a ningún host.
+  const entrarConGoogle = useCallback(async () => {
+    if (!GOOGLE_ACTIVO || AUTH_BYPASS) return { ok: false, pronto: true }
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: `${window.location.origin}/` },
+    })
+    if (!error) return { ok: true }
+    return { ok: false, mensaje: esFalloDeRed(error) ? MENSAJE_RED : 'No se pudo abrir Google — inténtalo de nuevo' }
+  }, [])
+
   // Con bypass no hay sesión que cerrar: llamar al SDK sólo tocaría el
   // almacenamiento sin efecto. CFG-1 1c · lo que hace es ir a la Portada.
   const cerrarSesion = useCallback(async () => {
@@ -457,6 +476,6 @@ export function useAuth({ api = perfilApi } = {}) {
 
   return {
     estado, perfil: perfilVivo, correo: sesion?.user?.email ?? null, proximoCambio,
-    enviarCodigo, verificarCodigo, crearPerfil, cambiarNombre, comprobarNombre, cambiarLugar, cerrarSesion, reintentar,
+    enviarCodigo, verificarCodigo, entrarConGoogle, crearPerfil, cambiarNombre, comprobarNombre, cambiarLugar, cerrarSesion, reintentar,
   }
 }

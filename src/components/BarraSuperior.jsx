@@ -95,6 +95,8 @@ export default function BarraSuperior({
   // (INV-69). `saldoOculto` sin `onOjito` no tapa nada.
   saldoOculto = false,
   onOjito,
+  // GEN-1 · V2-a: lo que va delante del ⚙ (el acceso «Invitar» de A′). Solo el lobby.
+  antesDeAjustes = null,
   // POST-1 · P3 · el «+». Sin `onMas`, abre Monedas por el contexto del video,
   // como siempre. La Sala de espera y la partida entre personas con el asiento
   // vivo pasan el aviso «Disponible fuera de la mesa» (INV-76): ir a la tienda
@@ -113,7 +115,9 @@ export default function BarraSuperior({
   // para que la cápsula lo pinte en oro.
   const pildoraRef = useRef(null)
   const monedaRef = useRef(null)
-  const textoAviso = aviso ? t(aviso.clave, { hc: '{hc}' }) : ''
+  // GEN-1 · lámina · un aviso puede traer más huecos que la cifra (`params`: el invitador
+  // del segundo tramo de La llegada). Sin `params`, lo de siempre.
+  const textoAviso = aviso ? t(aviso.clave, { ...(aviso.params ?? {}), hc: '{hc}' }) : ''
   const avisoVivo = useAvisoSaldo(aviso, vidaAviso(textoAviso.replace('{hc}', montoTexto(aviso?.monto ?? 0))), onAvisoFin)
   // ── ECO-1g · El video de recompensa ────────────────────────────────────
   // El «+» dorado abre la hoja «Conseguir monedas» (G3 b). Llega por contexto
@@ -133,7 +137,9 @@ export default function BarraSuperior({
   const hayHoja = typeof ajustesExpandido === 'boolean'
   const sinCifra = !Number.isFinite(cifra)
   const enCobro = sinCifra && cobrando
-  const conRecuerdo = sinCifra && !cobrando && Number.isFinite(recordado)
+  // GEN-1 · si quien dicta la cifra (la celebración o La llegada, por `MarcoVideo`) dice «sin
+  // cifra» (`NaN`: La llegada espera al libro), tampoco la recordada: el «—».
+  const conRecuerdo = sinCifra && !cobrando && !celebra && Number.isFinite(recordado)
   const numero = enCobro
     ? <span className="pil-puntos" aria-hidden="true"><i /><i /><i /></span>
     : conRecuerdo ? montoTexto(recordado) : sinCifra ? '—' : montoTexto(cifra)
@@ -217,6 +223,10 @@ export default function BarraSuperior({
       </div>
 
       {constancia !== undefined && <FichaConstancia ficha={constancia} posada={posada} />}
+
+      {/* GEN-1 · el acceso «Invitar» del lobby, delante del ⚙: el respaldo de la fila en A′
+          (V2-a), donde el CSS lo enseña. Solo el lobby lo pasa; las demás barras no lo llevan. */}
+      {antesDeAjustes}
 
       {/* <button> pelado y no `SoundButton` por una razón mecánica: en el lobby
           necesita `ref` para devolverle el foco al cerrar la hoja, y

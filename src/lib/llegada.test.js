@@ -1,6 +1,6 @@
 // LLE-1 · La marca de La llegada (ficha de la tanda, D-3).
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { borrarLlegada, confirmaRegalo, hayLlegada, marcarLlegada } from './llegada.js'
+import { borrarLlegada, confirmaRegalo, decideLlegada, hayLlegada, leerLlegadaDelLibro, marcarLlegada } from './llegada.js'
 import { BONO_BIENVENIDA } from '../config/salas.js'
 import { codigo } from '../../scripts/arnes/fuente.mjs'
 
@@ -50,6 +50,41 @@ describe('LLE-1 · el saldo confirma el regalo', () => {
     expect(confirmaRegalo(BONO_BIENVENIDA)).toBe(true)
     for (const s of [0, 1, BONO_BIENVENIDA - 100, BONO_BIENVENIDA + 500]) expect(confirmaRegalo(s), String(s)).toBe(false)
     for (const s of [null, undefined]) expect(confirmaRegalo(s)).toBeNull()
+  })
+})
+
+describe('GEN-1 (D-6) · La llegada la decide el libro', () => {
+  const conBono = { bono: true, invitacion: 0, invitador: null }
+  const invitado = { bono: true, invitacion: 1000, invitador: 'Carmen' }
+  it('sin bono en el libro no sale, diga lo que diga el saldo', () => {
+    for (const s of [0, BONO_BIENVENIDA, BONO_BIENVENIDA + 1000, 5000, null]) {
+      expect(decideLlegada({ bono: false, invitacion: 0, invitador: null }, s), String(s)).toBe(false)
+    }
+  })
+  it('con bono sale si la píldora va a terminar en el saldo: 2.500, o 3.500 con la invitación', () => {
+    expect(decideLlegada(conBono, BONO_BIENVENIDA)).toBe(true)
+    expect(decideLlegada(invitado, BONO_BIENVENIDA + 1000)).toBe(true)
+    // la guarda secundaria: con bono y otro saldo, no
+    expect(decideLlegada(conBono, 5000)).toBe(false)
+    expect(decideLlegada(invitado, BONO_BIENVENIDA)).toBe(false)
+  })
+  it('sin respuesta del libro, o sin saldo todavía, no se sabe', () => {
+    expect(decideLlegada(null, BONO_BIENVENIDA)).toBeNull()
+    expect(decideLlegada(conBono, null)).toBeNull()
+  })
+  it('`mi_llegada`: la respuesta del libro, y `null` ante un error, una forma rara o un cliente que lanza', async () => {
+    const rpc = (data, error = null) => ({ rpc: vi.fn(async () => ({ data, error })) })
+    expect(await leerLlegadaDelLibro(rpc(invitado))).toEqual(invitado)
+    expect(await leerLlegadaDelLibro(rpc({ bono: true, invitacion: '1000', invitador: '' }))).toEqual({ bono: true, invitacion: 1000, invitador: null })
+    expect(await leerLlegadaDelLibro(rpc(null, { message: 'x' }))).toBeNull()
+    expect(await leerLlegadaDelLibro(rpc({ bono: 'si' }))).toBeNull()
+    expect(await leerLlegadaDelLibro({ rpc: () => { throw new Error('sin red') } })).toBeNull()
+  })
+  it('App la decide con `decideLlegada` y el libro, no con la cifra del saldo sola', () => {
+    const app = codigo('src/App.jsx')
+    expect(app).toMatch(/leerLlegadaDelLibro\(clienteLibro\)/)
+    expect(app).toMatch(/fase === 'espera' && decision === false/)
+    expect(app).not.toMatch(/confirmaRegalo\(/)
   })
 })
 

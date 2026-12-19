@@ -5,6 +5,8 @@ import '../styles/portada.css'
 import { Wordmark } from '../components/Wordmark'
 import FormularioPuerta from '../components/FormularioPuerta'
 import { LEMA_PORTADA } from '../config/textosPuerta'
+import { t } from '../config/textos'
+import { GOOGLE_ACTIVO } from '../config/google'
 import { precargarSonidos, SONIDOS_PORTADA } from '../hooks/useSounds'
 import { SoundButton } from '../components/SoundButton'
 
@@ -165,7 +167,10 @@ function useEscenaOculta() {
   return oculta
 }
 
-export default function Portada({ onEnviarCodigo, onVerificar }) {
+export default function Portada({ onEnviarCodigo, onVerificar, onGoogle }) {
+  // GEN-1 · el botón «Entrar con Google» se ve siempre (decisión de Victor en la tanda 1b+1c);
+  // mientras `GOOGLE_ACTIVO` sea `false` enseña su toast de «llega pronto» y el lema es el de
+  // hoy. El lema V1-b (`por.lema`) espera a la 1a.
   const quieto = usePrefiereQuietud()
   const escenaOculta = useEscenaOculta()
 
@@ -524,7 +529,7 @@ export default function Portada({ onEnviarCodigo, onVerificar }) {
 
             <div className="pue-cta-movil pue-sube">
               <SoundButton className="pue-btn-jugar" type="button" onClick={abrirHoja}>JUGAR</SoundButton>
-              <p className="pue-cta-vacuna">Gratis · Sin descargas · Solo tu correo</p>
+              <p className="pue-cta-vacuna">{GOOGLE_ACTIVO ? t('por.lema') : 'Gratis · Sin descargas · Solo tu correo'}</p>
             </div>
           </section>
 
@@ -541,6 +546,7 @@ export default function Portada({ onEnviarCodigo, onVerificar }) {
             <FormularioPuerta
               onEnviarCodigo={onEnviarCodigo}
               onVerificar={onVerificar}
+              onGoogle={onGoogle ?? null}
               lema={LEMA_PORTADA}
             />
           </section>

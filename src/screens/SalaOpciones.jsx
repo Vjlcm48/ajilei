@@ -66,6 +66,9 @@ export default function SalaOpciones({
   onArmarMesa,
   onEntrarSala,
   onLobby,
+  // GEN-1 (D-7) · avisa a `App` de que el intento automático ya salió: la guarda de «uno
+  // solo» no puede vivir aquí (el `useRef` de abajo muere al ir a la tienda), vive allí.
+  onIntentado,
 }) {
   const { t } = useIdioma()
   // ECO-1b · `saldo` es lo que se pinta (o `null` mientras no se sabe);
@@ -190,6 +193,9 @@ export default function SalaOpciones({
     const codigo = normalizarCodigo(codigoInicial)
     if (codigo === null) return
     yaIntentado.current = true
+    // GEN-1 (D-7) · una visita, un intento: `App` apaga `intentar` y la vuelta de la tienda
+    // monta esta pantalla con el código escrito y sin pedir la unión otra vez.
+    onIntentado?.()
 
     api.unirseSala({ codigo }).then(({ data, error }) => {
       if (!montado.current) return
@@ -201,7 +207,7 @@ export default function SalaOpciones({
       }
       onEntrarSala?.(data)
     })
-  }, [intentar, codigoInicial, api, onEntrarSala, alSaldoInsuficiente])
+  }, [intentar, codigoInicial, api, onEntrarSala, alSaldoInsuficiente, onIntentado])
 
   const alTeclear = (e) => {
     setCuerpo(filtrarCodigo(e.target.value))

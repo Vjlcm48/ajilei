@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 // ── EL IMPORT QUE NO SE PUEDE QUITAR ────────────────────────────────────────
 // `welcome.css` la importaba SÓLO `WelcomeScreen.jsx` (Fase 0 §2.3). Al salir la
 // Bienvenida del recorrido, esa hoja saldría del grafo de módulos y con ella:
@@ -36,6 +36,7 @@ import { useSounds, precargarSonidos, SONIDOS_LOBBY } from '../hooks/useSounds'
 import { precargarMesa } from '../lib/cargarMesa'
 import { precargarDelLobby, trozos } from '../lib/trozos'
 import { saldoOculto as ojitoGuardado } from '../lib/saldoOculto'
+import { escenaGen } from '../dev/genDev'
 
 // ── El isotipo del lobby ────────────────────────────────────────────────────
 // `?no-inline` por el mismo motivo que `ChipToken` y `Wordmark`: el nombre del
@@ -77,7 +78,7 @@ import isotipoUrl from '../assets/ajilei-isotipo.svg?no-inline'
 // CFG-1 1a · en la hoja ya sólo dicen «Pronto» Idioma y Eliminar cuenta, y lo
 // dicen con el aviso de la hoja (`HojaConfiguracion`), no con éste.
 
-export default function Lobby({ cuenta, billetera = null, aviso = null, onAvisoFin, constancia = null, guiada = null, onJugarIA, onJugarPvP, onRankings, onTienda, onReglas, onGuiada, onCerrarSesion }) {
+export default function Lobby({ cuenta, billetera = null, aviso = null, onAvisoFin, constancia = null, guiada = null, onJugarIA, onJugarPvP, onRankings, onTienda, onReglas, onGuiada, onCerrarSesion, onCobroInvitacion, cuentaNueva = false }) {
   const { t } = useIdioma()
   const { play } = useSounds()
 
@@ -125,6 +126,32 @@ export default function Lobby({ cuenta, billetera = null, aviso = null, onAvisoF
     return () => { vivo = false }
   }, [])
 
+  // ── GEN-1 · la invitación ─────────────────────────────────────────────────
+  // Al entrar, el trozo `gen` trae la llamada (V2-a: la fila bajo la frase de la Noche, en su
+  // misma ranura absoluta; en A′, su respaldo en la cabecera), la hoja «Tu enlace», el aviso de
+  // la invitación recibida (toast) y el de los amigos que ya jugaron (`onCobroInvitacion`: el
+  // aviso de saldo lo encola `App`). Nada de esto mueve una caja del lobby (INV-103). El mando
+  // `?gen=` de 5173 abre la hoja o fija el `?inv=` de la escena; en un build es `null`.
+  const [gen] = useState(escenaGen)
+  const [Inv, setInv] = useState(null)
+  const [hojaInv, setHojaInv] = useState(() => gen?.hoja === true)
+  const [toastTexto, setToastTexto] = useState(null)
+  const invRef = useRef(null)
+  useEffect(() => {
+    let vivo = true
+    trozos.gen.cargar().then((m) => { if (vivo) setInv(() => m) }).catch(() => {})
+    return () => { vivo = false }
+  }, [])
+  // El foco vuelve a quien abrió: la fila o, en A′, su respaldo de la cabecera.
+  const abrirInv = (e) => { if (e?.currentTarget) invRef.current = e.currentTarget; setHojaInv(true) }
+  const cerrarInv = useCallback(() => setHojaInv(false), [])
+  const avisoInv = useCallback((clave) => {
+    setToastTexto(clave)
+    setToastVivo(true)
+    clearTimeout(relojToast.current)
+    relojToast.current = setTimeout(() => setToastVivo(false), 4000)
+  }, [])
+
   // ── La jaula de 1126px se EXCEPCIONA, no se demuele ───────────────────────
   // Molde EXACTO de `Portada.jsx:217-223`: `index.css` es andamiaje de Vite y
   // esta campaña no lo abre. El lobby se anuncia con una clase en el <body> y
@@ -143,6 +170,7 @@ export default function Lobby({ cuenta, billetera = null, aviso = null, onAvisoF
   // `lobby-hoja-abierta` del <body> viven ahora en `HojaConfiguracion`.
 
   const pronto = () => {
+    setToastTexto(null)
     setToastVivo(true)
     clearTimeout(relojToast.current)
     relojToast.current = setTimeout(() => setToastVivo(false), 1200)
@@ -205,6 +233,9 @@ export default function Lobby({ cuenta, billetera = null, aviso = null, onAvisoF
         // `onOjito`, y sin él la barra no lo pinta.
         saldoOculto={saldoOculto}
         onOjito={alternarOjito}
+        // GEN-1 · V2-a: en A′ la fila no cabe bajo la frase y su respaldo vive aquí (el CSS
+        // solo lo enseña en esa banda).
+        antesDeAjustes={Inv ? <Inv.BotonInvitar onAbrir={abrirInv} /> : null}
       />
 
       {/* ── Centro ─────────────────────────────────────────────────────── */}
@@ -265,7 +296,11 @@ export default function Lobby({ cuenta, billetera = null, aviso = null, onAvisoF
           </SoundButton>
           {/* NOC-1 · la ranura de la franja de la Noche (D-9): absoluta bajo los CTA
               (`lobby.css`), mide lo mismo vacía que llena. Nunca es hija de `main.lobby`. */}
-          <div className="noc-ranura">{Franja && <Franja onJugarPvP={onJugarPvP} />}</div>
+          <div className={`noc-ranura${Inv ? ' gen-ranura' : ''}`}>
+            {Franja && <Franja onJugarPvP={onJugarPvP} />}
+            {/* GEN-1 · V2-a: la fila bajo la frase, en la misma ranura absoluta. */}
+            {Inv && <Inv.FilaInvitar onAbrir={abrirInv} refBoton={invRef} />}
+          </div>
         </div>
       </section>
 
@@ -302,10 +337,13 @@ export default function Lobby({ cuenta, billetera = null, aviso = null, onAvisoF
       {/* Un solo toast para los diez avisos. `role="status"` + `aria-live` lo
           anuncia sin robar el foco; la caja se reserva siempre y sólo se apaga
           con `visibility`, para que aparecer no empuje un píxel (O1). */}
-      <div className={`lob-toast${toastVivo ? ' is-on' : ''}`} role="status" aria-live="polite">
-        {t('lob.toast.pronto')}
+      <div className={`lob-toast${toastVivo ? ' is-on' : ''}${toastTexto ? ' gen-toast' : ''}`} role="status" aria-live="polite">
+        {t(toastTexto ?? 'lob.toast.pronto')}
       </div>
-      {Puerta && <Puerta {...guiada} onJugar={onGuiada} />}
+      {Inv && <Inv.default abierta={hojaInv} onCerrar={cerrarInv} origenRef={invRef} />}
+      {Inv && <Inv.AvisoInvitacion onAviso={avisoInv} onCobro={onCobroInvitacion} nueva={cuentaNueva} invDev={gen?.inv ?? null} />}
+      {/* GEN-1 · lámina: con `?gen=` la oferta de la guiada no tapa la escena (como `?lle=`). */}
+      {Puerta && !gen?.lobby && <Puerta {...guiada} onJugar={onGuiada} />}
     </main>
   )
 }

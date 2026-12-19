@@ -50,6 +50,9 @@ export const trozos = Object.freeze({
   // LLE-1 · La llegada y el recordatorio de la constancia: las dos piezas, su hoja y sus
   // textos. Lo pide `LlegadaRanura` cuando hay algo que enseñar; casi nadie lo baja.
   llegada: trozo(() => import('../components/Llegada')),
+  // GEN-1 · la invitación: la llamada del lobby (V2-a), la hoja «Tu enlace», los avisos, su
+  // API, sus textos y su hoja de estilos. Lo pide el lobby siempre, al entrar.
+  gen: trozo(() => import('../components/Invitar')),
 })
 
 // §3-B · lo que se abre desde el lobby, en el mismo momento que la mesa. Las
