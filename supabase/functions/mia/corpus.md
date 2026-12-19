@@ -128,7 +128,7 @@ Tres tarjetas:
    - No cobra entrada, no mueve tu saldo y no da puntos de ranking. El botón «Salir» está arriba a la derecha.
    - **Premio, una sola vez por persona:**
      - **2.000 HC** si la completas antes de haber jugado ninguna mano real (contra las IAS o contra personas);
-     - **1.000 HC** si ya habías jugado.
+     - **1.000 HC** si ya habías jugado, o si llegaste con el enlace de un amigo (B.14).
      - La tarjeta dice «Gana {monto} HC», o «✓ Hecha» cuando ya la cobraste.
      - Repetirla no paga, y salir a mitad tampoco. Borrar la cuenta y volver con el mismo correo no la cobra otra vez.
    - Al terminar: «¡Ya sabes jugar!», «+{monto} HC», y los botones «Jugar de verdad» y «Volver al lobby».
@@ -157,6 +157,8 @@ Tres tarjetas:
   - El día que cobras sale el aviso «+500 HC por tu constancia.».
   - La primera vez que entras cada día, la moneda te dice en qué día vas.
 - **Partida guiada:** 2.000 o 1.000 HC, una sola vez (B.4).
+- **Invitar a tus amigos:** 1.000 HC por cada amigo que entre con tu enlace y juegue su primera mano, hasta 20 (B.14).
+- **El techo de los premios de entrada:** entre la invitación y la partida guiada son **2.000 HC** como mucho, aparte de los 2.500 de bienvenida. Por eso quien llegó invitado cobra 1.000 en la guiada.
 - **Jugando:** ganando manos contra las IAS o contra personas.
 
 ## B.6 · Tu saldo y los avisos
@@ -365,11 +367,22 @@ El ⋮ («Utilidades») abre un panel de iconos. Sus entradas, en orden:
 - Una mesa abierta solo junta a quienes eligieron la misma entrada.
 - Un jugador nuevo empieza con 2.500 HC. Si la mesa pide más que eso, la app avisa: «Con {hc} HC, un invitado nuevo ({bono} HC de bienvenida) no podrá sentarse. Para invitar gente nueva, usa {alcance} HC.»
 
+**Invitar a un amigo (tu enlace):**
+- **Cómo:** en el lobby, bajo los dos botones, toca **«Invita y gana 1.000 HC por amigo»** (en una pantalla ancha y baja, el botón **«Invitar»** de arriba). Se abre **«Tu enlace»**, con tu enlace y dos botones: **«Invitar por WhatsApp»** (o la hoja de compartir del teléfono) y **«Copiar enlace»**.
+- **Qué gana cada uno:**
+  - tu amigo cobra **1.000 HC** al registrarse con tu enlace, además de los 2.500 de bienvenida: empieza con **3.500 HC**;
+  - tú cobras **1.000 HC** cuando tu amigo juegue su **primera mano**, hasta **20 amigos**. Desde el 21, tu amigo sigue cobrando lo suyo y a ti no te llega nada.
+- **Cuando cobras:** al entrar al lobby te sale un aviso, «+1.000 HC · {amigo} ya jugó su primera mano» (con varios, «+{hc} HC · {n} amigos ya jugaron su primera mano»), y tu saldo sube. Sale una sola vez.
+- **En «Tu enlace»** ves «{n} de 20 amigos» y quién ya juega («Ya juegan: …»).
+- **Lo que no suma:** tu propio enlace («Ese enlace es el tuyo») y una cuenta que ya cobró su bienvenida («Esta cuenta ya cobró su bienvenida: la invitación no suma»). Es una vez por persona: borrar la cuenta y volver con el mismo correo no vuelve a cobrar.
+- El enlace lleva solo un código: ni tu correo ni tu nombre.
+
 ## B.15 · La sala de espera
 - **Arriba:** «Mesa de {n} · {hc} HC por mano». Debajo: «Eres el anfitrión · Privada» o «Anfitrión: {nombre} · Abierta», según el caso.
 - **Mesa privada:**
   - el **«Código de invitación»** (AJ-XXXX), con un botón para copiarlo;
   - **«Compartir»**, que manda «Ven a jugar AJILEI conmigo: mesa de {n} a {hc} HC. Entra por aquí: {enlace}».
+- El código de la mesa invita a **esa mesa**; no es tu enlace de amigos (B.14) y no da HC.
 - **Mesa abierta:** dice «Mesa abierta · visible para todos» y no tiene «Compartir».
 - **En el centro:** el reloj y «{x}/{n} sentados». Alrededor, las sillas: «Tú», «Anfitrión» o «Libre».
 - **Cuándo empieza:**
@@ -562,7 +575,7 @@ El ⋮ («Utilidades») abre un panel de iconos. Sus entradas, en orden:
   - busca tu país («Busca tu país») o elige «Prefiero no decirlo»;
   - si eliges Venezuela, puedes elegir tu estado;
   - se guarda solo;
-  - **solo se muestra**: en tu Perfil, en el mini-perfil, en Rankings y como bandera en Configuración. No sirve para nada más; no hay ranking por país.
+  - **solo se muestra**: en tu Perfil, en el mini-perfil, en Rankings y como bandera en Configuración. No sirve para nada más.
 - **«Correo»** → **«Cambiar correo»:**
   - «Te llegarán dos códigos, uno a cada correo.» Son de 6 cifras.
   - «Si no confirmas en 10 minutos, el cambio se anula solo.»

@@ -4,7 +4,7 @@
 // cuerpo, el orden (los candados ANTES de llamar a Claude), la forma de la petición (el
 // corpus solo y en caché; el nombre del servidor en el turno del jugador), la forma de cada
 // respuesta, la devolución del mensaje cuando falla el servicio (D-12) y que el registro no
-// lleva nunca el texto. Además, el corpus v1.11 (NOC-2) tal como viaja y su copia en `docs/`.
+// lleva nunca el texto. Además, el corpus v1.12 (GEN-1) tal como viaja y su copia en `docs/`.
 // Vive en `scripts/` porque `npm test` y `aislado` solo corren `scripts/` y `src/`.
 import { describe, expect, it, vi } from 'vitest'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
@@ -525,8 +525,8 @@ describe('mia · el token y CORS', () => {
   })
 })
 
-// ── 5 · El corpus v1.11 y lo que viaja con la función ───────────────────────
-describe('mia · el corpus v1.11 (K-1, Ajustes A-2, A-3, A-4 y A-6 de ASI-1; POST-1; ANU-1; LLE-1; SOP-1; NOC-2) y el despliegue', () => {
+// ── 5 · El corpus v1.12 y lo que viaja con la función ───────────────────────
+describe('mia · el corpus v1.12 (K-1, Ajustes A-2, A-3, A-4 y A-6 de ASI-1; POST-1; ANU-1; LLE-1; SOP-1; NOC-2; GEN-1) y el despliegue', () => {
   it('sin líneas `Fuentes:` ni marcas de duda; empieza por la Parte A', () => {
     expect(CORPUS.startsWith('# PARTE A')).toBe(true)
     expect(CORPUS).not.toMatch(/^Fuentes:/m)
@@ -691,8 +691,34 @@ describe('mia · el corpus v1.11 (K-1, Ajustes A-2, A-3, A-4 y A-6 de ASI-1; POS
     expect(b3).not.toMatch(/solo cuando está encendida/)
   })
 
+  it('v1.12 (GEN-1): cómo invitar y qué gana cada uno, el techo de 2.000, la guiada del invitado; sin país ni Google', async () => {
+    const { TEXTOS_GEN_ES } = await import('../src/config/textos.gen.es.js')
+    const b4 = CORPUS.slice(CORPUS.indexOf('## B.4 · '), CORPUS.indexOf('## B.5 · '))
+    const b5 = CORPUS.slice(CORPUS.indexOf('## B.5 · '), CORPUS.indexOf('## B.6 · '))
+    const b14 = CORPUS.slice(CORPUS.indexOf('## B.14 · '), CORPUS.indexOf('## B.15 · '))
+    const b15 = CORPUS.slice(CORPUS.indexOf('## B.15 · '), CORPUS.indexOf('## B.16 · '))
+    const b19 = CORPUS.slice(CORPUS.indexOf('## B.19 · '), CORPUS.indexOf('## B.20 · '))
+    const invitar = b14.slice(b14.indexOf('**Invitar a un amigo (tu enlace):**'))
+    expect(invitar.length).toBeGreaterThan(40)
+    // Lo que cita entre comillas es lo que sale en la pantalla.
+    for (const k of ['lob.invitar.fila', 'lob.invitar.corto', 'inv.hoja.titulo', 'inv.boton.wa', 'inv.boton.copiar', 'inv.progreso', 'inv.aviso.amigo', 'inv.aviso.amigos', 'inv.aviso.propio', 'inv.aviso.cobrada']) {
+      expect(invitar, k).toContain(`«${TEXTOS_GEN_ES[k].replace('{hc}', k === 'inv.aviso.amigo' ? '1.000' : '{hc}')}»`)
+    }
+    // Quién cobra y cuándo: el amigo al registrarse; quien invita, a la primera mano; tope 20.
+    expect(invitar).toMatch(/tu amigo cobra \*\*1\.000 HC\*\* al registrarse con tu enlace.*\*\*3\.500 HC\*\*/)
+    expect(invitar).toMatch(/tú cobras \*\*1\.000 HC\*\* cuando tu amigo juegue su \*\*primera mano\*\*, hasta \*\*20 amigos\*\*/)
+    expect(invitar).toMatch(/ni tu correo ni tu nombre/)
+    expect(b15).toMatch(/no es tu enlace de amigos \(B\.14\) y no da HC/)
+    expect(b5).toMatch(/\*\*El techo de los premios de entrada:\*\* entre la invitación y la partida guiada son \*\*2\.000 HC\*\* como mucho, aparte de los 2\.500 de bienvenida/)
+    expect(b4).toMatch(/\*\*1\.000 HC\*\* si ya habías jugado, o si llegaste con el enlace de un amigo \(B\.14\)/)
+    // El país sin anunciar la 1e, y nada de Google hasta la 1a.
+    expect(b19).not.toMatch(/ranking por país/)
+    // («Ver en Google Play» es de SumaMente, en B.22: no es el acceso.)
+    expect(CORPUS).not.toMatch(/con Google|Google(?! Play)/)
+  })
+
   it('la copia para revisión en docs/ lleva el corpus idéntico al byte tras su cabecera', () => {
-    const copia = leer('docs/AJILEI_ASI-1_Corpus_v1.11.md')
+    const copia = leer('docs/AJILEI_ASI-1_Corpus_v1.12.md')
     // El corte es la línea que EMPIEZA por «# PARTE A» (la cabecera la nombra en medio de una).
     const corte = copia.indexOf('\n# PARTE A · ')
     expect(corte).toBeGreaterThan(0)
