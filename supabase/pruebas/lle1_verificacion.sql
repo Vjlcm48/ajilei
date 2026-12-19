@@ -60,10 +60,13 @@ begin
     -- ── A2 · la lista blanca: los cuatro nuevos, delante ─────────────────
     -- La de ASI-1 sigue letra por letra (fila A7 de «ASI-1 · verificación») y
     -- `anuncio_ia_vuelto` sigue cerrando el paréntesis (fila A2 de «ANU-1 · verificación»).
-    ok1 := src like '%not in (''llegada\_mostrada'', ''llegada\_regalo'', ''llegada\_aprende'', ''llegada\_lobby'', ''pvp\_reconexion'', %';
+    -- GEN-1 1b+1c puso `invitacion_enviada` delante de los cuatro, con el mismo molde
+    -- (`20261218220000_gen1_invitacion.sql` §11): los cuatro siguen juntos y en su orden, justo
+    -- detrás de él; lo que esta fila mide —que nadie los movió ni los partió— no cambia.
+    ok1 := src like '%not in (''invitacion\_enviada'', ''llegada\_mostrada'', ''llegada\_regalo'', ''llegada\_aprende'', ''llegada\_lobby'', ''pvp\_reconexion'', %';
     ok2 := src like '%''pvp\_reconexion'', ''mia\_abrir'', ''mia\_idea'', ''mia\_ocultar'', ''mia\_mostrar'', ''anuncio\_ia\_inicio'', ''anuncio\_ia\_omitido'', ''anuncio\_ia\_vuelto'')%';
     ok3 := src not like '%''constancia\_recordatorio''%' and src not like '%''ingreso''%' and src not like '%''medicion\_invalida''%';
-    v_o := v_o || 2; v_p := v_p || 'A2 · la lista blanca abre con los cuatro llegada_*, sigue letra por letra con la de ASI-1 y ANU-1 y la cierra anuncio_ia_vuelto; sin constancia_recordatorio ni los que escribe el servidor'::text;
+    v_o := v_o || 2; v_p := v_p || 'A2 · la lista blanca abre con invitacion_enviada (GEN-1) y los cuatro llegada_*, sigue letra por letra con la de ASI-1 y ANU-1 y la cierra anuncio_ia_vuelto; sin constancia_recordatorio ni los que escribe el servidor'::text;
     v_r := v_r || case when ok1 and ok2 and ok3 then 'PASA' else 'FALLA' end;
     v_d := v_d || format('los cuatro delante=%s · la de antes=%s · sin los de fuera=%s', ok1, ok2, ok3);
 

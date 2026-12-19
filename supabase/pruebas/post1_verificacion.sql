@@ -32,7 +32,8 @@ language plpgsql
 as $fn$
 declare
   CIERRES constant text[] := array['abandono_ia', 'liberacion_pvp', 'salida_ia'];
-  SUELTOS constant text[] := array['bono_bienvenida', 'constancia', 'pack', 'premio_guiada', 'video'];
+  -- GEN-1 1b+1c · los dos premios de invitación entran como sueltos (`20261218220000_gen1_invitacion.sql` §9).
+  SUELTOS constant text[] := array['bono_bienvenida', 'constancia', 'pack', 'premio_guiada', 'premio_invitacion', 'premio_invitador', 'video'];
   D  constant timestamptz := timestamptz '2026-12-07 06:00:00+00';  -- lunes 00:00 de Chicago
   H  constant timestamptz := timestamptz '2026-12-14 06:00:00+00';
   hr constant interval := interval '1 hour';
@@ -79,7 +80,7 @@ begin
     select array_agg(x[1] order by x[1]) into l_cierres from regexp_matches(coalesce(listas[1], ''), '''([a-z_]+)''', 'g') x;
     select array_agg(x[1] order by x[1]) into l_sueltos from regexp_matches(coalesce(listas[3], ''), '''([a-z_]+)''', 'g') x;
     select array_agg(x[1] order by x[1]) into l_indice  from regexp_matches(coalesce(idx, ''), '''([a-z_]+)''', 'g') x;
-    v_o := v_o || 1; v_p := v_p || 'A1 · el índice y el cuerpo nombran los mismos 8 tipos (3 cierres + 5 sueltos, con bono_bienvenida, sin ajuste_admin); misma firma, interna y sin execute para el cliente'::text;
+    v_o := v_o || 1; v_p := v_p || 'A1 · el índice y el cuerpo nombran los mismos 10 tipos (3 cierres + 7 sueltos, con bono_bienvenida y los dos premios de invitación de GEN-1, sin ajuste_admin); misma firma, interna y sin execute para el cliente'::text;
     v_r := v_r || case when cardinality(listas) = 3 and l_cierres = CIERRES and l_sueltos = SUELTOS
                         and l_indice = array(select unnest(CIERRES || SUELTOS) order by 1)
                         and res = 'TABLE(jugador_id uuid, cifra bigint, llego timestamp with time zone)'

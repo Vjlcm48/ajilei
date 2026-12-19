@@ -145,7 +145,9 @@ declare
                                  -- TUT-1 T3 · el premio de la guiada (`20261121150000_tut1_guiada.sql`).
                                  'premio_guiada',
                                  -- TIE-1b 1b-0 · el pack de PAS-1 (`20261203150000_tie1b_tienda.sql`).
-                                 'pack'];
+                                 'pack',
+                                 -- GEN-1 1b+1c · los dos premios de invitación (`20261218220000_gen1_invitacion.sql`).
+                                 'premio_invitacion', 'premio_invitador'];
 
   v_o integer[] := '{}';
   v_p text[]    := '{}';
@@ -193,9 +195,9 @@ begin
      where conrelid = 'public.movimientos'::regclass and conname = 'movimientos_tipo_chk';
     select count(*) into n1 from unnest(TIPOS) as x(tipo) where t1 like '%''' || x.tipo || '''%';
     select count(*) into n2 from regexp_matches(coalesce(t1, ''), '''[a-z_]+''', 'g');
-    v_o := v_o || 2; v_p := v_p || 'A2 · movimientos_tipo_chk: los 12 tipos de antes, consulta, recarga_pvp (v1.3), premio_guiada (TUT-1) y pack (TIE-1b), ninguno más'::text;
-    v_r := v_r || case when n1 = 16 and n2 = 16 then 'PASA' else 'FALLA' end;
-    v_d := v_d || format('de la lista=%s de 16 · literales en la restricción=%s', n1, n2);
+    v_o := v_o || 2; v_p := v_p || 'A2 · movimientos_tipo_chk: los 12 tipos de antes, consulta, recarga_pvp (v1.3), premio_guiada (TUT-1), pack (TIE-1b), premio_invitacion y premio_invitador (GEN-1), ninguno más'::text;
+    v_r := v_r || case when n1 = 18 and n2 = 18 then 'PASA' else 'FALLA' end;
+    v_d := v_d || format('de la lista=%s de 18 · literales en la restricción=%s', n1, n2);
 
     -- ── A3 · las cifras ──────────────────────────────────────────────────
     t1 := public.precio_consulta('basico') || '/' || public.precio_consulta('avanzado') || '/'

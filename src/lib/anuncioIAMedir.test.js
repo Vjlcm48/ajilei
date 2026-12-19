@@ -45,15 +45,19 @@ describe('ANU-1 · medirAnuncioIA', () => {
 
 describe('ANU-1 · el espejo: cliente, banco imitado y SQL admiten lo mismo', () => {
   const dir = join(RAIZ, 'supabase/migrations')
-  const sql = readFileSync(join(dir, readdirSync(dir).find((f) => f.includes('anu1_eventos'))), 'utf8')
-  const cuerpo = sql.match(/as \$fn\$[\s\S]*?\$fn\$;/)[0]
+  // GEN-1 · el cuerpo VIGENTE (`gen1_invitacion`; que es el último lo mira `llegadaMedir.test.js`).
+  const sql = readFileSync(join(dir, readdirSync(dir).find((f) => f.includes('gen1_invitacion'))), 'utf8')
+  const cuerpo = sql.match(/create or replace function public\.registrar_evento[\s\S]*?as \$fn\$[\s\S]*?\$fn\$;/)[0].replace(/^[\s\S]*?(?=as \$fn\$)/, '')
 
   it('la lista blanca: los cinco de antes, letra por letra, y los tres nuevos detrás', () => {
     const lista = cuerpo.match(/p_tipo not in \(([^)]+)\)/)[1]
-    // LLE-1 · su migración pone los cuatro `llegada_*` delante y no toca los de esta: lo mira
-    // `llegadaMedir.test.js` contra la suya.
-    expect([...lista.matchAll(/'([a-z_]+)'/g)].map((m) => m[1])).toEqual(Object.keys(EVENTOS_CLIENTE_SQL).filter((t) => !t.startsWith('llegada_')))
-    expect(lista.startsWith("'pvp_reconexion', 'mia_abrir', 'mia_idea', 'mia_ocultar', 'mia_mostrar', ")).toBe(true)
+    // LLE-1 y GEN-1 · sus migraciones ponen los cuatro `llegada_*` y `invitacion_enviada`
+    // delante y no tocan los de esta: los aparta aquí y los mira `llegadaMedir.test.js`.
+    const deOtras = (t) => t.startsWith('llegada_') || t === 'invitacion_enviada'
+    const tipos = [...lista.matchAll(/'([a-z_]+)'/g)].map((m) => m[1])
+    expect(tipos.filter((t) => !deOtras(t))).toEqual(Object.keys(EVENTOS_CLIENTE_SQL).filter((t) => !deOtras(t)))
+    expect(tipos.slice(0, 5)).toEqual(Object.keys(EVENTOS_CLIENTE_SQL).filter(deOtras))
+    expect(lista).toContain("'llegada_lobby', 'pvp_reconexion', 'mia_abrir', 'mia_idea', 'mia_ocultar', 'mia_mostrar', ")
     expect(Object.keys(EVENTOS_CLIENTE_SQL).slice(-3)).toEqual([...TIPOS_ANUNCIO_IA])
   })
   it('los retos son los ids de `config/niveles.js`', () => {

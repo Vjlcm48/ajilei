@@ -26,7 +26,8 @@ export const CONSULTAS_MED = Object.freeze([
   consulta('11', 'pausa_anuncio', 'La pausa de anuncio: cuántos omiten y a qué segundo'),
   consulta('12', 'origen_pais', 'Origen y país de las cuentas nuevas'),
   consulta('13', 'vigilancia', 'Vigilancia de la medición'),
-  consulta('14', 'generador', 'Generador: nuevos por cada 100 activos'),
+  // GEN-1 1b+1c · reescrita: la invitación por semana (la de antes, por mes, ya no medía nada de GEN-1).
+  consulta('14', 'generador', 'Generador: la invitación por semana'),
   // ANU-1 · los tres `anuncio_ia_*` del cliente (D-11). La 11 sigue siendo la de personas.
   consulta('15', 'pausa_ias', 'La pausa de anuncio contra las IAS'),
   // LLE-1 · los cuatro `llegada_*` (D-6) y la constancia, que sólo lee `ingreso`.
@@ -290,6 +291,29 @@ export const PRUEBAS_CON_DATOS = Object.freeze([
       ]
     },
   }),
+  // GEN-1 1b+1c · la invitación por semana: dos invitadoras (tres envíos y uno) y siete altas con
+  // código, una por estado más otra registrada. Todo es de esta semana: la primera fila.
+  Object.freeze({
+    archivo: 'med_14_generador.sql',
+    siembra: siembraGen(),
+    comprobar(filas) {
+      const f = filas[0]
+      if (!f) return ['no devolvió ninguna semana']
+      return [
+        ...distinto('semanas', filas.length, 12),
+        ...distinto('invitadores_activos', num(f.invitadores_activos), 2),
+        ...distinto('invitaciones_enviadas', num(f.invitaciones_enviadas), 4),
+        ...distinto('registrados_por_invitacion (registrado, pagada y tope)', num(f.registrados_por_invitacion), 4),
+        ...distinto('pagadas', num(f.pagadas), 1),
+        ...distinto('rechazadas_tope', num(f.rechazadas_tope), 1),
+        ...distinto('rechazadas_misma_huella', num(f.rechazadas_misma_huella), 1),
+        ...distinto('rechazadas_codigo_invalido', num(f.rechazadas_codigo_invalido), 1),
+        ...distinto('rechazadas_ya_cobrada', num(f.rechazadas_ya_cobrada), 1),
+        ...distinto('k (4 / 2)', num(f.k), 2),
+        ...distinto('la semana pasada, en cero', num(filas[1]?.registrados_por_invitacion), 0),
+      ]
+    },
+  }),
   // TIE-1b · los pedidos: una cuenta con f02.animado en t3 (ningún tono hecho), f01.animado en t1 (t1
   // hecho en la siembra de la migración) y el estático m05 (no es animado). 1b-ii A3 (decisión de
   // Victor del 4-dic): un animado pide los cuatro tonos, así que salen siete filas, la compra más
@@ -359,6 +383,26 @@ function cuentasLle(dias) {
         from (values ${[1, 2, 3].map((n) => `('${uidLle(n)}', '${n}')`).join(', ')}) as u(id, n);
       insert into public.profiles (id, username, created_at)
       values ${[1, 2, 3].map((n) => `('${uidLle(n)}', 'llecta_${n}', now() - interval '${dias} days')`).join(', ')};`
+}
+
+// GEN-1 · dos invitadoras (1 y 2) y siete invitados (3 a 9), sin `?inv=`: las filas de
+// `invitaciones` se escriben a mano, una por estado (el alta de verdad la mide gen1_verificacion).
+function siembraGen() {
+  const uid = (n) => `e1a3a000-0000-4000-8000-00000000f00${n}`
+  const estados = ['registrado', 'registrado', 'pagada', 'tope', 'misma_huella', 'codigo_invalido', 'ya_cobrada']
+  return `
+    insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
+                            created_at, updated_at, raw_app_meta_data, raw_user_meta_data)
+    select u.id::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+           'gen14.' || u.n || '@example.invalid', '', now(), now(), '{}', '{}'
+      from (values ${Array.from({ length: 9 }, (_, i) => `('${uid(i + 1)}', '${i + 1}')`).join(', ')}) as u(id, n);
+    insert into public.profiles (id, username)
+    values ${Array.from({ length: 9 }, (_, i) => `('${uid(i + 1)}', 'gen14_${i + 1}')`).join(', ')};
+    insert into public.eventos (jugador_id, tipo, datos) values
+      ('${uid(1)}', 'invitacion_enviada', '{"via":"wa"}'::jsonb), ('${uid(1)}', 'invitacion_enviada', '{"via":"share"}'::jsonb),
+      ('${uid(1)}', 'invitacion_enviada', '{"via":"copiar"}'::jsonb), ('${uid(2)}', 'invitacion_enviada', '{"via":"wa"}'::jsonb);
+    insert into public.invitaciones (invitado_id, invitador_id, codigo, estado, pagada_en)
+    values ${estados.map((e, i) => `('${uid(i + 3)}', ${e === 'codigo_invalido' ? 'null' : `'${uid(1)}'`}, 'K7Q2M9', '${e}', ${e === 'pagada' ? 'now()' : 'null'})`).join(', ')};`
 }
 
 function siembraNoc() {

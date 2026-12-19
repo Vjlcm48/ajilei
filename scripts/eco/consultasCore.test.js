@@ -118,8 +118,8 @@ describe('MED-1a T3 · fallosDeColumnas', () => {
 describe('MED-1a T3 · las pruebas con filas fabricadas', () => {
   const de = (archivo) => PRUEBAS_CON_DATOS.find((p) => p.archivo === archivo)
 
-  it('son la 11, la 13, la 15, la 16, la 17, la auditoría de la Noche, los pedidos de TIE-1b y los tickets de SOP-1, y cada una apunta a una consulta declarada', () => {
-    expect(PRUEBAS_CON_DATOS.map((p) => p.archivo)).toEqual(['med_11_pausa_anuncio.sql', 'med_13_vigilancia.sql', 'med_15_pausa_ias.sql', 'med_16_llegada.sql', 'med_17_constancia.sql', 'noc_01_auditoria.sql', 'tie_01_pedidos.sql', 'sop_01_tickets.sql'])
+  it('son la 11, la 13, la 15, la 16, la 17, la auditoría de la Noche, la 14 (GEN-1), los pedidos de TIE-1b y los tickets de SOP-1, y cada una apunta a una consulta declarada', () => {
+    expect(PRUEBAS_CON_DATOS.map((p) => p.archivo)).toEqual(['med_11_pausa_anuncio.sql', 'med_13_vigilancia.sql', 'med_15_pausa_ias.sql', 'med_16_llegada.sql', 'med_17_constancia.sql', 'noc_01_auditoria.sql', 'med_14_generador.sql', 'tie_01_pedidos.sql', 'sop_01_tickets.sql'])
     for (const p of PRUEBAS_CON_DATOS) expect(CONSULTAS.some((c) => c.archivo === p.archivo)).toBe(true)
   })
 

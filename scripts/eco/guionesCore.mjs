@@ -61,6 +61,10 @@ export const GUIONES_VIGENTES = Object.freeze([
   // NOC-2: sólo el de Victor (lo que toca de la Noche lo deshace; no usa los mandos). La A5 de
   // noc1_verificacion se tradujo a la forma nueva de `noche_estado` en la misma tanda.
   Object.freeze({ archivo: 'noc2_verificacion.sql', filas: 9, migracion: '20261217160000_noc2_proxima_hasta.sql' }),
+  // GEN-1 1b+1c: el de Victor (fabrica cuentas y lo deshace todo, molde de TUT-1) y el de datos
+  // (los borrados de cuenta, el `inv` sin forma, el alta repetida), sólo aquí.
+  Object.freeze({ archivo: 'gen1_verificacion.sql', filas: 24, migracion: '20261218220000_gen1_invitacion.sql' }),
+  Object.freeze({ archivo: 'gen1_datos_verificacion.sql', filas: 5, migracion: '20261218220000_gen1_invitacion.sql' }),
 ])
 
 /**

@@ -40,7 +40,9 @@ declare
                                  'salida_ia', 'abandono_ia', 'compra', 'ajuste_admin', 'garantia_pvp',
                                  'liberacion_pvp', 'resultado_pvp', 'recarga_pvp', 'consulta', 'premio_guiada',
                                  -- TIE-1b 1b-0 · el pack de PAS-1 (`20261203150000_tie1b_tienda.sql`).
-                                 'pack'];
+                                 'pack',
+                                 -- GEN-1 1b+1c · los dos premios de invitación (`20261218220000_gen1_invitacion.sql`).
+                                 'premio_invitacion', 'premio_invitador'];
   INTERNAS constant text[] := array['public.premio_guiada_hc(text)', 'public.guiada_mano_jugada(uuid)',
                                     'public.guiada_premio_invitacion(uuid)', 'public.guiada_tramo(uuid)'];
   f  jsonb := '[]';
@@ -54,8 +56,8 @@ begin
    where conrelid = 'public.movimientos'::regclass and conname = 'movimientos_tipo_chk';
   select count(*) into n1 from unnest(TIPOS) as t(tipo) where x like '%''' || t.tipo || '''%';
   select count(*) into n2 from regexp_matches(coalesce(x, ''), '''[a-z_]+''', 'g');
-  f := f || pg_temp.tut1_fila(1, 'A1 · movimientos_tipo_chk: los 14 tipos de antes, premio_guiada y pack (TIE-1b), ninguno más',
-            n1 = 16 and n2 = 16, format('de la lista=%s de 16 · literales en la restricción=%s', n1, n2));
+  f := f || pg_temp.tut1_fila(1, 'A1 · movimientos_tipo_chk: los 14 tipos de antes, premio_guiada, pack (TIE-1b), premio_invitacion y premio_invitador (GEN-1), ninguno más',
+            n1 = 18 and n2 = 18, format('de la lista=%s de 18 · literales en la restricción=%s', n1, n2));
 
   -- ── A2 · la tabla ──────────────────────────────────────────────────────
   x := (select string_agg(attname || ':' || format_type(atttypid, atttypmod) || ':' || attnotnull, ', ' order by attnum)
@@ -362,17 +364,21 @@ begin
               btrim(t1) = 'cobrado cobrado cobrado cobrado cobrado' and t2::jsonb ->> 'estado' = 'limite' and n1 = 6 and n2 = 1,
               format('1–5: %s · 6.º: %s · intentos=%s · líneas=%s', btrim(t1), t2, n1, n2));
 
-    -- ── B14 · la rama del invitado, hoy vacía ────────────────────────────
-    -- GEN-1 1c estrena el premio del invitado; hasta entonces el tipo que la consulta busca no
-    -- está en el libro y nadie es «invitado».
+    -- ── B14 · la rama del invitado: el tipo existe; sin cobro, nadie es invitado ──
+    -- GEN-1 1b+1c estrenó el premio del invitado (`premio_invitacion` en el libro y su marca por
+    -- huella en `premios_invitacion`). Las cuentas de este guion se dan de alta sin enlace: no
+    -- cobran invitación y ninguna es «invitado». La rama que sí lo es la mide «GEN-1 ·
+    -- verificación» (B4 y B6).
     select pg_get_constraintdef(oid) into t1 from pg_constraint
      where conrelid = 'public.movimientos'::regclass and conname = 'movimientos_tipo_chk';
     select count(*) into n from public.premios_guiada where tramo = 'invitado';
-    f := f || pg_temp.tut1_fila(114, 'B14 · hoy nadie es invitado: premio_invitacion no está en el libro y guiada_premio_invitacion dice no',
-              t1 not like '%premio_invitacion%' and not public.guiada_premio_invitacion(L)
+    select count(*) into n1 from public.premios_invitacion
+     where jugador_id in (L, S, J, P, Q, R, R2);
+    f := f || pg_temp.tut1_fila(114, 'B14 · el tipo premio_invitacion existe; sin cobro de invitación nadie es invitado: guiada_premio_invitacion dice no y ninguna marca dice invitado',
+              t1 like '%''premio_invitacion''%' and n1 = 0 and not public.guiada_premio_invitacion(L)
               and not public.guiada_premio_invitacion(J) and n = 0,
-              format('en el check=%s · L=%s · J=%s · marcas invitado=%s', t1 like '%premio_invitacion%',
-                     public.guiada_premio_invitacion(L), public.guiada_premio_invitacion(J), n));
+              format('en el check=%s · marcas de invitación de estas cuentas=%s · L=%s · J=%s · marcas invitado=%s', t1 like '%''premio_invitacion''%',
+                     n1, public.guiada_premio_invitacion(L), public.guiada_premio_invitacion(J), n));
 
     raise exception 'tut1_deshacer';
   exception when others then

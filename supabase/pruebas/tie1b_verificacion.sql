@@ -76,7 +76,9 @@ declare
   TIPOS constant text[] := array['bono_bienvenida', 'constancia', 'video', 'entrada_ia', 'recarga_ia',
                                  'salida_ia', 'abandono_ia', 'compra', 'ajuste_admin', 'garantia_pvp',
                                  'liberacion_pvp', 'resultado_pvp', 'recarga_pvp', 'consulta',
-                                 'premio_guiada', 'pack'];
+                                 'premio_guiada', 'pack',
+                                 -- GEN-1 1b+1c · los dos premios de invitación (`20261218220000_gen1_invitacion.sql`).
+                                 'premio_invitacion', 'premio_invitador'];
   BASES constant text[] := array['f01', 'f02', 'f03', 'f04', 'f05', 'f06',
                                  'm01', 'm02', 'm03', 'm04', 'm05', 'm06'];
   RANKINGS constant text[] := array['public.ranking_top(text)', 'public.ranking_mio(text)', 'public.mini_perfil(text)',
@@ -279,9 +281,9 @@ begin
      where conrelid = 'public.movimientos'::regclass and conname = 'movimientos_tipo_chk';
     select count(*) into n1 from unnest(TIPOS) as x(tipo) where t1 like '%''' || x.tipo || '''%';
     select count(*) into n2 from regexp_matches(coalesce(t1, ''), '''[a-z_]+''', 'g');
-    v_o := v_o || 14; v_p := v_p || 'A14 · movimientos_tipo_chk: los 15 tipos de antes y pack, ninguno más'::text;
-    v_r := v_r || case when n1 = 16 and n2 = 16 and t1 like '%''pack''%' then 'PASA' else 'FALLA' end;
-    v_d := v_d || format('de la lista=%s de 16 · literales en la restricción=%s', n1, n2);
+    v_o := v_o || 14; v_p := v_p || 'A14 · movimientos_tipo_chk: los 15 tipos de antes, pack, premio_invitacion y premio_invitador (GEN-1), ninguno más'::text;
+    v_r := v_r || case when n1 = 18 and n2 = 18 and t1 like '%''pack''%' then 'PASA' else 'FALLA' end;
+    v_d := v_d || format('de la lista=%s de 18 · literales en la restricción=%s', n1, n2);
 
     -- ── A15 · la semana cuenta el pack ───────────────────────────────────
     select pg_get_indexdef(i.indexrelid) into t1 from pg_index i

@@ -47,7 +47,10 @@ export const MARCA_BANCO_IMITADO = 'ajilei:banco-imitado'
 // `src/lib/anuncioIAMedir.test.js`.
 // LLE-1 (D-6) · los cuatro de La llegada van DELANTE, como en el SQL; su espejo, en
 // `src/lib/llegadaMedir.test.js`.
+// GEN-1 · `invitacion_enviada` va DELANTE de todos, como en `gen1_invitacion.sql`; las dos
+// pruebas de espejo leen ese cuerpo, el vigente.
 export const EVENTOS_CLIENTE_SQL = /* @__PURE__ */ Object.freeze({
+  invitacion_enviada: ['via'],
   llegada_mostrada: ['via'], llegada_regalo: ['via'], llegada_aprende: ['via'], llegada_lobby: ['via'],
   pvp_reconexion: null,
   mia_abrir: ['pantalla'], mia_idea: ['clave'], mia_ocultar: ['via'], mia_mostrar: ['via'],
@@ -79,6 +82,8 @@ export const LIMITES_SQL = /* @__PURE__ */ Object.freeze({
   pedir_boleto: 10, cobrar_boleto: 20,
   // TUT-1 T3 · la `20261121150000_tut1_guiada.sql` la redefine con el cobro de la guiada.
   cobrar_guiada: 5,
+  // GEN-1 1b+1c · la `20261218220000_gen1_invitacion.sql` la redefine con las dos RPC del enlace que escriben.
+  mi_enlace_invitacion: 10, marcar_invitaciones_vistas: 10,
 })
 // TUT-1 T3 · `premio_guiada_hc(tramo)`. El espejo lo lee de la migración.
 export const PREMIO_GUIADA_SQL = /* @__PURE__ */ Object.freeze({ limpio: 2000, jugado: 1000, invitado: 1000 })
@@ -271,6 +276,13 @@ export function crearBanco({
   semanaDe = semanaChicagoSQL,
   // NOC-1 · la fila de `noche_estado()` en ms (`() => fila`), o null: el interruptor apagado.
   noche = null,
+  // GEN-1 · el premio del invitado para la guiada (antes solo `marcarInvitacion`) y lo que
+  // contestan `mi_enlace_invitacion`, `mis_invitaciones` y `mi_llegada`:
+  //   { codigo, n, tope, amigos: string[], llegada: { bono, invitacion, invitador } | null,
+  //     pagos: string[] }
+  // `n` y `amigos` son los que ya le pagaron y ya se vieron; `pagos`, los amigos que juegan
+  // su primera mano al nacer el banco (cada uno, un `premio_invitador` en el libro, sin ver).
+  invitacion = false, gen = null,
 } = {}) {
   const nace = ahora()
   const b = {
@@ -313,7 +325,20 @@ export function crearBanco({
     // banco no modela por sí solo: manos cerradas entre personas y el premio del invitado.
     premioGuiada: null,        // { monto, tramo }
     manosPvp: 0,               // `partida_asientos.manos` de la cuenta (el banco no tiene salas)
-    invitacion: false,         // `guiada_premio_invitacion`: hoy siempre no (GEN-1)
+    invitacion,                // `guiada_premio_invitacion`: hoy siempre no; GEN-1 lo hace mando
+    // GEN-1 · el enlace personal, los amigos que ya le pagaron y La llegada del invitado
+    // (`enlaces_invitacion`, `invitaciones` y lo que `mi_llegada` lee del libro).
+    gen: {
+      codigo: gen?.codigo ?? 'K7Q2M9',
+      // `premio_invitador` de la cuenta: los sembrados (sin línea en el libro) y los pagados aquí
+      n: gen?.n ?? 0,
+      tope: gen?.tope ?? 20,
+      // los nombres de los amigos pagados, del más reciente al más viejo
+      amigos: Array.isArray(gen?.amigos) ? [...gen.amigos] : [],
+      // las pagadas aún no vistas (`visto = false`), del más reciente al más viejo
+      pendientes: [],
+      llegada: gen?.llegada ?? null,
+    },
     // ANU-1 · lo que `registrar_evento` aceptó de la cuenta: { tipo, datos, en }
     eventos: [],
   }
@@ -571,7 +596,9 @@ export function crearBanco({
   }
   const CIERRES = ['salida_ia', 'abandono_ia', 'liberacion_pvp']
   const NETO = ['entrada_ia', 'recarga_ia', 'salida_ia', 'abandono_ia', 'garantia_pvp', 'recarga_pvp', 'liberacion_pvp']
-  const SUELTOS = ['constancia', 'video', 'premio_guiada', 'pack', 'bono_bienvenida']
+  // GEN-1 · los dos premios de la invitación entran sueltos, como en `semana_fortunas` de
+  // `20261218220000_gen1_invitacion.sql`.
+  const SUELTOS = ['constancia', 'video', 'premio_guiada', 'pack', 'bono_bienvenida', 'premio_invitacion', 'premio_invitador']
   function entroPropio(dentro) {
     const lineas = []
     const cierres = new Map()
@@ -1182,7 +1209,7 @@ export function crearBanco({
     }]
   }
 
-  // ── ANU-1 · `registrar_evento` (med1a, asi1, anu1 y lle1_eventos) ──────────
+  // ── ANU-1 · `registrar_evento` (med1a, asi1, anu1, lle1_eventos y gen1_invitacion) ──
   // La misma lista blanca y la misma validación del valor, en el mismo orden: lo que no
   // cumple devuelve `false` y no escribe. El tope de 2 KB se mide aquí sobre el JSON (el
   // SQL, con `pg_column_size`): en los tipos de hoy no hay diferencia que medir.
@@ -1194,6 +1221,7 @@ export function crearBanco({
     if (typeof datos !== 'object' || Array.isArray(datos) || JSON.stringify(datos).length > 2048) return false
     const claves = EVENTOS_CLIENTE_SQL[p_tipo]
     if (claves && Object.keys(datos).sort().join() !== claves.join()) return false
+    if (p_tipo === 'invitacion_enviada' && !['share', 'wa', 'copiar'].includes(datos.via)) return false
     if (p_tipo.startsWith('llegada_') && !['lobby', 'sala'].includes(datos.via)) return false
     if (p_tipo.startsWith('mia_') && !esIdCorto(datos[claves[0]])) return false
     if (p_tipo.startsWith('anuncio_ia_')) {
@@ -1205,8 +1233,57 @@ export function crearBanco({
     return true
   }
 
+  // ── GEN-1 · el enlace personal y la invitación (`20261218220000_gen1_invitacion.sql`) ──
+  // Las cuatro RPC del cliente con la forma de su respuesta. El cobro del invitador NO es una
+  // RPC: lo hace el disparador de la primera mano del amigo (`cobrar_invitador_si_toca`), y aquí
+  // lo hace el mando `pagarInvitador`. Sin escalera de cosméticos (STOP-L de la lámina).
+  const PREMIO_INVITACION_SQL = 1000
+  const miEnlaceInvitacion = () => ({ estado: 'ok', codigo: b.gen.codigo })
+  // `ya_juegan`: los cinco más recientes; `pendientes`: las pagadas sin ver (el aviso agrupado).
+  const misInvitaciones = () => ({
+    n_pagadas: b.gen.n,
+    tope: b.gen.tope,
+    ya_juegan: b.gen.amigos.slice(0, 5),
+    pendientes: {
+      cuenta: b.gen.pendientes.length,
+      total_hc: b.gen.pendientes.length * PREMIO_INVITACION_SQL,
+      nombres: b.gen.pendientes.slice(0, 5),
+    },
+  })
+  function marcarInvitacionesVistas() {
+    if (!cabe('marcar_invitaciones_vistas')) return { estado: 'limite', marcadas: 0 }
+    const marcadas = b.gen.pendientes.length
+    b.gen.pendientes = []
+    return { estado: 'ok', marcadas }
+  }
+  // `cobrar_invitador_si_toca`: el amigo cerró su primera mano. Por debajo del tope, 1.000 HC en
+  // el libro (clave `invitador:<amigo>`, idempotente) y la invitación pagada y sin ver; en el
+  // tope, nada. Devuelve si pagó.
+  function pagarInvitador(amigo) {
+    if (b.gen.n >= b.gen.tope) return false
+    const r = aplicar('premio_invitador', PREMIO_INVITACION_SQL, `invitador:${amigo}`, amigo)
+    if (!(r.aplicado && r.motivo === 'aplicado')) return false
+    b.gen.n += 1
+    b.gen.amigos.unshift(amigo)
+    b.gen.pendientes.unshift(amigo)
+    return true
+  }
+  // La llegada decide por el libro (D-6): ¿hay `bono_bienvenida` para la cuenta? El mando
+  // `fijarLlegada` contesta por el libro cuando la cuenta del arnés no lo tiene sembrado.
+  const miLlegada = () => {
+    const l = b.gen.llegada
+    const bono = l ? l.bono === true : b.libro.some((x) => x.tipo === 'bono_bienvenida')
+    const invitacion = l ? (l.invitacion ?? 0) : b.libro.filter((x) => x.tipo === 'premio_invitacion').reduce((s, x) => s + x.monto, 0)
+    return { bono, invitacion, invitador: l?.invitador ?? null }
+  }
+  for (const amigo of Array.isArray(gen?.pagos) ? gen.pagos : []) pagarInvitador(amigo)
+
   const RPC = {
     mi_billetera: () => b.saldo,
+    mi_enlace_invitacion: miEnlaceInvitacion,
+    mis_invitaciones: misInvitaciones,
+    marcar_invitaciones_vistas: marcarInvitacionesVistas,
+    mi_llegada: miLlegada,
     registrar_evento: registrarEvento,
     marcar_ingreso: marcarIngreso,
     mi_video: miVideo,
@@ -1442,6 +1519,16 @@ export function crearBanco({
     cerrarManoPvp() { b.manosPvp += 1 },
     /** El premio del invitado de GEN-1, que hoy ninguna fila puede llevar. */
     marcarInvitacion() { b.invitacion = true },
+    // ── GEN-1 · mandos de la invitación (los usan `?gen=`, `diagDSK gen` y `lle`) ──
+    /** `n` amigos que ya le pagaron, vistos (0…tope). */
+    fijarInvitaciones(n) { if (Number.isInteger(n) && n >= 0) b.gen.n = Math.min(n, b.gen.tope) },
+    /** La llegada del invitado: `{ bono, invitacion, invitador }` o `null` (decide el libro). */
+    fijarLlegada(l) { b.gen.llegada = l ?? null },
+    /** El disparador de la primera mano de `amigo`: 1.000 HC al invitador, sin ver. Devuelve si pagó. */
+    pagarInvitador(amigo) { return pagarInvitador(amigo) },
+    /** Los nombres de los amigos que ya le pagaron, del más reciente al más viejo. */
+    fijarAmigosInvitacion(lista) { b.gen.amigos = Array.isArray(lista) ? [...lista] : [] },
+    get gen() { return { ...b.gen, amigos: [...b.gen.amigos], pendientes: [...b.gen.pendientes] } },
     // ── ECO-1g · el video ──────────────────────────────────────────────────
     get boletos() { return b.boletos.map((x) => ({ ...x })) },
     /** Lo que el guion hace con `update boletos_video set emitido_en = … - n s`:

@@ -17,7 +17,7 @@ Las abre Victor en el SQL Editor de Supabase. Son texto de solo lectura: no crea
 | MED · 11 · La pausa de anuncio: cuántos omiten y a qué segundo | `med_11_pausa_anuncio.sql` | Por pausa: asientos, omisiones y su segundo, tope, mesa y no volvió |
 | MED · 12 · Origen y país de las cuentas nuevas | `med_12_origen_pais.sql` | Por semana: origen, país por zona (con la zona) y país elegido |
 | MED · 13 · Vigilancia de la medición | `med_13_vigilancia.sql` | `medicion_invalida`, filas por tipo, última fila y tamaños |
-| MED · 14 · Generador: nuevos por cada 100 activos | `med_14_generador.sql` | Por mes: cuentas nuevas, activos y nuevos por cada 100 activos |
+| MED · 14 · Generador: la invitación por semana | `med_14_generador.sql` | Por semana (GEN-1 1b+1c): invitadores activos, invitaciones enviadas, registrados por invitación, pagadas al invitador, rechazadas por estado y k |
 | MED · 15 · La pausa de anuncio contra las IAS | `med_15_pausa_ias.sql` | Por semana, reto y mano: pausas, omisiones y su segundo, vistas enteras y sin cierre |
 | MED · 16 · La llegada | `med_16_llegada.sql` | Por semana de registro: cuántas la vieron, tocaron la moneda, por dónde salieron, si cobraron la guiada y si volvieron al día siguiente |
 | MED · 17 · La constancia día a día | `med_17_constancia.sql` | Por semana y día del ciclo (1, 2 o 3 de 3): ingresos y qué parte volvió al día siguiente |
