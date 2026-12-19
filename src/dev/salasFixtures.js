@@ -40,6 +40,7 @@
 import { crearSalasApi } from '../lib/salasApi'
 import { LLENA_SEG } from '../config/salas'
 import { escenaLle } from './llegadaDev'
+import { escenaGen } from './genDev'
 
 export const PARAM_SAL = 'sal'
 
@@ -94,6 +95,7 @@ export function simulacionSalas() {
   if (typeof window === 'undefined') return null
   const lle = escenaLle()
   if (lle?.sala) return simulacionLle(lle.cuenta.usuario)
+  if (escenaGen()?.unintento) return simulacionUnintento()
 
   let estado
   try {
@@ -132,6 +134,23 @@ function simulacionLle(usuario) {
   const cliente = clienteDe('opciones-3', datos)
   const rpc = (nombre, args) => (nombre === 'unirse_sala' ? Promise.resolve({ data: datos.sala, error: null }) : cliente.rpc(nombre, args))
   return { estado: 'lle-sala', pantalla: 'sala-opciones', api: crearSalasApi({ ...cliente, rpc }), config: null, codigo: 'AJ-7K2M', sala: null }
+}
+
+// GEN-1 · lámina · `?gen=unintento` (D-7): llega por un enlace `AJ-TEST` y la unión falla por
+// saldo. El «+» abre la tienda y «Volver» trae `SalaOpciones` otra vez: con el código escrito y
+// SIN pedir la unión. Cada llamada a `unirse_sala` se cuenta en `window.__genUnirse` (lo lee
+// `diagDSK gen`, gen.unintento: tiene que quedar en 1).
+function simulacionUnintento() {
+  const datos = datosDe('opciones-3')
+  const cliente = clienteDe('opciones-3', datos)
+  let veces = 0
+  const rpc = (nombre, args) => {
+    if (nombre !== 'unirse_sala') return cliente.rpc(nombre, args)
+    veces += 1
+    window.__genUnirse = veces
+    return Promise.resolve({ data: null, error: { code: 'P0001', message: 'saldo_insuficiente' } })
+  }
+  return { estado: 'gen-unintento', pantalla: 'sala-opciones', api: crearSalasApi({ ...cliente, rpc }), config: null, codigo: 'AJ-TEST', sala: null }
 }
 
 /**

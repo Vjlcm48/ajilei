@@ -1,7 +1,7 @@
 // MED-1a T2 · `origen`: de dónde vino la cuenta, hasta el Bautizo.
 import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { normalizarCampana, olvidarOrigen, origenParaPerfil, recogerOrigen } from './origen'
+import { gastarInvDeLaVisita, invDeLaVisita, normalizarCampana, olvidarOrigen, origenParaPerfil, recogerOrigen } from './origen'
 import { insertarPerfil } from '../hooks/useAuth'
 
 const DIA = 24 * 60 * 60 * 1000
@@ -106,9 +106,86 @@ describe('MED-1a T2 · recogerOrigen: primer toque, 30 días', () => {
     expect(recogerOrigen('?utm_campaign=x1', T0).origen).toBe('utm:x1')
   })
 
+  // GEN-1 · lámina · el enlace personal es la excepción al primer toque (Fase 0, B2.5).
+  it('?inv= sin nada previo: invitacion, con el código en datos.inv', () => {
+    expect(recogerOrigen('?inv=k7q2m9', T0)).toMatchObject({ origen: 'invitacion', datos: { inv: 'K7Q2M9' } })
+  })
+
+  it('?inv= tras una visita directo vigente: el origen se queda, datos.inv se escribe', () => {
+    recogerOrigen('', T0)
+    const g = recogerOrigen('?inv=K7Q2M9', T0 + 3 * DIA)
+    expect(g).toMatchObject({ origen: 'directo', datos: { inv: 'K7Q2M9' }, llegada: new Date(T0).toISOString() })
+    expect(origenParaPerfil(T0 + 3 * DIA).origen_datos.inv).toBe('K7Q2M9')
+  })
+
+  it('?inv= fuera de formato se descarta sin tocar nada', () => {
+    recogerOrigen('?utm_campaign=primera', T0)
+    const antes = almacen.getItem('ajilei.origen')
+    for (const malo of ['?inv=K7Q2M', '?inv=K7Q2M90', '?inv=K7Q2MI', '?inv=K7Q2M0', '?inv=%3Cx%3E']) {
+      expect(recogerOrigen(malo, T0 + DIA).datos.inv).toBeUndefined()
+    }
+    expect(almacen.getItem('ajilei.origen')).toBe(antes)
+    expect(recogerOrigen('?inv=AB', T0 + 31 * DIA)).toMatchObject({ origen: 'directo', datos: {} })
+  })
+
+  it('?sala= y ?inv= a la vez (el reto de 1d): los dos, sin pisarse', () => {
+    expect(recogerOrigen('?sala=AJ-7K2M&inv=K7Q2M9', T0)).toMatchObject({ origen: 'invitacion', datos: { sala: 'AJ-7K2M', inv: 'K7Q2M9' } })
+  })
+
+  // GEN-1 1b+1c (ficha B.1 4) · `inv` nunca hace fallar el check del Bautizo, ni dispara el
+  // reintento sin medición (23514).
+  it('inv nunca rompe el CHECK: el origen casa con el de la base y origen_datos queda lejos de 2 KB', () => {
+    const largo = 'x'.repeat(500)
+    recogerOrigen(`?utm_source=${largo}&utm_medium=${largo}&utm_campaign=${largo}&utm_content=${largo}&sala=${largo}&inv=K7Q2M9`, T0)
+    const m = origenParaPerfil(T0)
+    expect(m.origen).toMatch(CHECK)
+    expect(m.origen_datos.inv).toBe('K7Q2M9')
+    expect(new TextEncoder().encode(JSON.stringify(m.origen_datos)).length).toBeLessThan(1024)
+    expect(recogerOrigen('?inv=K7Q2M9', T0 + 40 * DIA).origen).toMatch(CHECK)
+  })
+
+  it('un almacén tocado a mano: un inv sin forma no viaja en el Bautizo', () => {
+    for (const malo of ['x'.repeat(3000), 'K7Q2M90', '<x>', 7, null]) {
+      almacen.setItem('ajilei.origen', JSON.stringify({ origen: 'invitacion', datos: { inv: malo }, llegada: new Date(T0).toISOString() }))
+      const m = origenParaPerfil(T0)
+      expect(m.origen_datos, String(malo).slice(0, 10)).not.toHaveProperty('inv')
+      expect(JSON.stringify(m.origen_datos).length).toBeLessThan(1024)
+    }
+  })
+
+  it('el ?inv= de ESTA visita: se lee una vez y se gasta (el aviso del lobby)', () => {
+    recogerOrigen('?inv=k7q2m9', T0)
+    expect(invDeLaVisita()).toBe('K7Q2M9')
+    expect(gastarInvDeLaVisita()).toBe('K7Q2M9')
+    expect(invDeLaVisita()).toBeNull()
+    // la siguiente carga sin `?inv=` no trae ninguno, aunque el almacén aún lo guarde
+    recogerOrigen('', T0 + DIA)
+    expect(invDeLaVisita()).toBeNull()
+    expect(origenParaPerfil(T0 + DIA).origen_datos.inv).toBe('K7Q2M9')
+  })
+
+  it('al gastarse, el ?inv= sale de la barra y lo demás se queda: recargar no repite el aviso', () => {
+    const replaceState = vi.fn()
+    vi.stubGlobal('location', { href: 'https://ajilei.io/?utm_source=wa&inv=k7q2m9#x' })
+    vi.stubGlobal('history', { state: { n: 1 }, replaceState })
+    recogerOrigen('?utm_source=wa&inv=k7q2m9', T0)
+    expect(replaceState).not.toHaveBeenCalled()      // antes de decidir, «Abrir en Chrome» lo necesita
+    gastarInvDeLaVisita()
+    expect(replaceState.mock.calls).toEqual([[{ n: 1 }, '', '/?utm_source=wa#x']])
+    // sin `?inv=` en la barra no se toca, y una barra que lanza no rompe
+    vi.stubGlobal('location', { href: 'https://ajilei.io/' })
+    gastarInvDeLaVisita()
+    expect(replaceState).toHaveBeenCalledTimes(1)
+    vi.stubGlobal('location', { href: 'https://ajilei.io/?inv=k7q2m9' })
+    vi.stubGlobal('history', { state: null, replaceState() { throw new Error('bloqueado') } })
+    recogerOrigen('?inv=k7q2m9', T0)
+    expect(gastarInvDeLaVisita()).toBe('K7Q2M9')
+  })
+
   it('sin almacén, o con uno que lanza: no rompe', () => {
     vi.stubGlobal('localStorage', { getItem() { throw new Error('bloqueado') }, setItem() { throw new Error('bloqueado') }, removeItem() { throw new Error('bloqueado') } })
     expect(() => recogerOrigen('?utm_campaign=x', T0)).not.toThrow()
+    expect(() => recogerOrigen('?inv=K7Q2M9', T0)).not.toThrow()
     expect(origenParaPerfil(T0).origen).toBe('directo')
     expect(() => olvidarOrigen()).not.toThrow()
   })
@@ -173,6 +250,18 @@ describe('MED-1a T2 · el Bautizo nunca se pierde por la medición (insertarPerf
     const api = { crear: vi.fn(async () => ({ data: null, error: malo })) }
     expect(await insertarPerfil(api, 'u1', 'x', MEDICION)).toEqual({ data: null, error: malo })
     expect(api.crear).toHaveBeenCalledTimes(2)
+  })
+
+  it('GEN-1 · con `inv` el insert sale a la primera: los dos checks de la base pasan y no hay reintento', async () => {
+    recogerOrigen(`?utm_campaign=${'y'.repeat(300)}&sala=AJ-7K2M&inv=K7Q2M9`, T0)
+    const medicion = origenParaPerfil(T0)
+    // la base: el check del origen y el de `pg_column_size(origen_datos) <= 2048`
+    const base = (_u, _n, m) => (m && (!CHECK.test(m.origen) || JSON.stringify(m.origen_datos).length > 2048)
+      ? { data: null, error: CHECK_ORIGEN } : { data: FILA, error: null })
+    const api = { crear: vi.fn(async (...a) => base(...a)) }
+    expect(await insertarPerfil(api, 'u1', 'jugador_1', medicion)).toEqual({ data: FILA, error: null })
+    expect(api.crear).toHaveBeenCalledTimes(1)
+    expect(api.crear.mock.calls[0][2].origen_datos.inv).toBe('K7Q2M9')
   })
 
   it('otro error (23505, red) no se repite aquí: lo trata crearPerfil como siempre', async () => {

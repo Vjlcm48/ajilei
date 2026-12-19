@@ -727,6 +727,19 @@ export const TEXTOS_ES = {
   'mesa.aigualar':            'A igualar',
   'mesa.barajando':           'Barajando…',
   'mesa.repartiendo':         'Repartiendo cartas…',
+
+  // ══ GEN-1 · lámina 1a–1b–1c ═════════════════════════════════════════════
+  // Rector: AJILEI_GEN-1_Lamina_v1.0.md §3.9. `por.*` es la Portada (el prefijo entra con
+  // GEN-1: los literales viejos de la Portada siguen fuera, son de IDI-1). Van en la entrada
+  // porque los pinta la primera pantalla; lo de la hoja «Tu enlace» viaja con su trozo
+  // (`textos.gen.es.js`, INV-84).
+  'por.google.entrar':        'Entrar con Google',
+  'por.google.o':             'o',
+  // GEN-1 1b+1c · el toast del botón mientras Google no está encendido (texto de Victor).
+  'por.google.pronto':        'Entrar con Google llega pronto. Por ahora, entra con tu correo',
+  // V1-b (sellada en el STOP-L): el lema de abajo cuando Google esté encendido (1a; hoy no se pinta).
+  'por.lema':                 'Gratis · Sin descargas · Tu correo o tu Google',
+  // La llamada a invitar del lobby (`lob.invitar.*`) la pinta el trozo `gen`: va con él.
 }
 
 export default TEXTOS_ES

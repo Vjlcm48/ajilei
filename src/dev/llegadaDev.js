@@ -16,6 +16,8 @@
 // queda en su primera línea y lo demás desaparece; la huella la busca
 // `scripts/testDistSinMoldes.test.js`.
 
+import { escenaGen } from './genDev'
+
 export const LLE_PARAM = 'lle'
 
 /**
@@ -28,6 +30,9 @@ export const LLE_PARAM = 'lle'
 export function escenaLle() {
   if (!import.meta.env.DEV) return null
   if (!import.meta.env.VITE_AUTH_BYPASS) return null
+  // GEN-1 · lámina · `?gen=llegada`: La llegada del invitado (3.500 y su segundo tramo).
+  const gen = escenaGen()?.llegada
+  if (gen) return gen
   let id
   try { id = new URLSearchParams(window.location.search).get(LLE_PARAM) } catch { return null }
   const nombre = 'Maximilianoruiz'

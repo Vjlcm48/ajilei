@@ -58,6 +58,7 @@ import { siembraAPU, entradaSembradaAPU, videoSembradoAPU } from './siembraAPU'
 import { AJILEI_CONFIG } from '../config/ajileiConfig'
 import { ESCENAS_NOC2 } from './nocheImitada'
 import { escenaLle } from './llegadaDev'
+import { escenaGen } from './genDev'
 
 // La huella que busca la guardia sobre `dist/`. Si algún día aparece en el
 // bundle de producción, la puerta se ha roto.
@@ -119,6 +120,11 @@ export function bancoDelBypass() {
       ...hoyMarcadoDelArnes(),
       ...cuentaConHistoria(),
       ...cuentaLle(),
+      // GEN-1 · `?gen=`: lo que contestan `mi_enlace_invitacion`, `mis_invitaciones` y
+      // `mi_llegada`, y el premio del invitado para la guiada (D-2). La llegada la decide el
+      // libro (D-6): con `?lle=llegada` o `?lle=sala` el banco dice que hay bono.
+      gen: escenaGen()?.banco ?? (escenaLle()?.llegada ? { llegada: { bono: true, invitacion: 0, invitador: null } } : null),
+      invitacion: (escenaGen()?.banco?.llegada?.invitacion ?? 0) > 0,
     })
     // …y con sus puntos queda en el puesto 7 de Maestros (banda y «· tú» a la vez).
     banco.sumarPuntos('DevLocal', PUNTOS_DEL_BYPASS)

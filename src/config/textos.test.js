@@ -109,7 +109,8 @@ describe('IDI-0 · diccionario es', () => {
     // TUT-1 tanda 1 es la décima: `mesa.*` son los literales de la mesa que el
     // tutorial nombra («Pasar», «Iniciar mano», «Pozo»…), al byte. No pisan a
     // `ia.*`: sirven igual a la mesa contra las IAS y a la de personas.
-    const PREFIJOS = ['lob.', 'sal.', 'ia.', 'app.', 'aviso.', 'video.', 'rnk.', 'perfil.', 'tie.', 'mesa.']
+    // GEN-1 · lámina · `por.`: la Portada (el botón de Google y el lema B).
+    const PREFIJOS = ['lob.', 'sal.', 'ia.', 'app.', 'aviso.', 'video.', 'rnk.', 'perfil.', 'tie.', 'mesa.', 'por.']
     for (const clave of clavesDe('es')) {
       expect(PREFIJOS.some((p) => clave.startsWith(p))).toBe(true)
     }

@@ -34,17 +34,72 @@ function leer(ahora) {
   } catch { return null }
 }
 
-/** Primer toque: si no hay nada vigente, guarda lo de esta visita. Devuelve lo guardado (o `null`). */
+// GEN-1 · lámina · el enlace personal `?inv=<código>`: seis letras del alfabeto de las salas
+// (sin I, O, 0 ni 1). Lo que no case se descarta sin tocar nada.
+export const FORMATO_INV = /^[A-HJ-NP-Z2-9]{6}$/
+
+// GEN-1 · el código `?inv=` de ESTA carga de la página (no el del almacén, que dura 30 días):
+// lo escribe `recogerOrigen` y lo consume el lobby una vez, para el aviso de la invitación
+// recibida («Ese enlace es el tuyo», «Esta cuenta ya cobró…»). En memoria: ninguna clave nueva.
+let invVisita = null
+
+/** GEN-1 · el `?inv=` de esta visita, sin gastarlo. */
+export function invDeLaVisita() {
+  return invVisita
+}
+
+/**
+ * GEN-1 · el aviso ya se decidió: el `?inv=` de esta visita no vuelve a contar. Y sale de la
+ * barra, como `?sala=` (`salaPendiente`): si se quedara, al recargar el recién invitado leería
+ * «la invitación no suma». No antes: «Abrir en Chrome» se lo lleva hasta el Bautizo.
+ */
+export function gastarInvDeLaVisita() {
+  const v = invVisita
+  invVisita = null
+  try {
+    const url = new URL(globalThis.location.href)
+    if (url.searchParams.has('inv')) {
+      url.searchParams.delete('inv')
+      globalThis.history.replaceState(globalThis.history.state, '', `${url.pathname}${url.search}${url.hash}`)
+    }
+  } catch { /* sin barra o sin `replaceState`: solo se pierde la limpieza */ }
+  return v
+}
+
+/** GEN-1 · el código de `?inv=`, normalizado, o `null` si no viene o no tiene la forma. */
+export function codigoInv(search) {
+  try {
+    const v = String(new URLSearchParams(search ?? '').get('inv') ?? '').trim().toUpperCase()
+    return FORMATO_INV.test(v) ? v : null
+  } catch { return null }
+}
+
+/**
+ * Primer toque: si no hay nada vigente, guarda lo de esta visita. Devuelve lo guardado (o `null`).
+ *
+ * GEN-1 · `?inv=` es la EXCEPCIÓN al primer toque: el `origen` sigue siendo el de la primera
+ * visita, pero `datos.inv` se escribe SIEMPRE que llega un código válido —también sobre lo
+ * vigente—. Sin esto, quien ya visitó ajilei.io (y quedó `directo`) y después abre el enlace
+ * de un amigo no quedaría invitado (Fase 0 de GEN-1, B2.5).
+ */
 export function recogerOrigen(search, ahora = Date.now()) {
   try {
+    const inv = codigoInv(search)
+    invVisita = inv
     const vigente = leer(ahora)
-    if (vigente) return vigente
+    if (vigente) {
+      if (!inv || vigente.datos.inv === inv) return vigente
+      const g = { ...vigente, datos: { ...vigente.datos, inv } }
+      almacen()?.setItem(CLAVE, JSON.stringify(g))
+      return g
+    }
     const p = new URLSearchParams(search ?? '')
     const datos = {}
     for (const k of UTM) if (p.get(k)) datos[k] = corto(p.get(k), 60)
     if (p.get('sala')) datos.sala = String(p.get('sala')).trim().slice(0, 20)
+    if (inv) datos.inv = inv
     const campana = normalizarCampana(p.get('utm_campaign')) || normalizarCampana(p.get('utm_source'))
-    const origen = campana ? `utm:${campana}` : datos.sala ? 'invitacion' : 'directo'
+    const origen = campana ? `utm:${campana}` : (datos.sala || datos.inv) ? 'invitacion' : 'directo'
     const g = { origen, datos, llegada: new Date(ahora).toISOString() }
     almacen()?.setItem(CLAVE, JSON.stringify(g))
     return g
@@ -55,6 +110,9 @@ export function recogerOrigen(search, ahora = Date.now()) {
 export function origenParaPerfil(ahora = Date.now()) {
   const g = leer(ahora)
   const datos = { ...(g?.datos ?? {}) }
+  // GEN-1 · `inv` viaja solo con su forma (6 caracteres del alfabeto): un almacén tocado a mano
+  // no puede hacer crecer `origen_datos` hacia el check de 2 KB ni colar otra cosa.
+  if ('inv' in datos && !FORMATO_INV.test(String(datos.inv))) delete datos.inv
   try { datos.zona_horaria = String(Intl.DateTimeFormat().resolvedOptions().timeZone ?? '').slice(0, 60) } catch { /* sin Intl */ }
   try { datos.idioma = String(globalThis.navigator?.language ?? '').slice(0, 35) } catch { /* sin navigator */ }
   for (const k of ['zona_horaria', 'idioma']) if (!datos[k]) delete datos[k]

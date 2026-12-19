@@ -7,8 +7,8 @@ import { BONO_BIENVENIDA } from '../config/salas'
 // UNA clave, `ajilei.llegada = { uid, origen }` (INV-12). LA ESCRIBE EL BAUTIZO
 // (`useAuth.crearPerfil`), antes del `insert`, y nadie más: el Bautizo ocurre una vez por
 // cuenta, así que una cuenta que ya existía nunca la ve, y otro aparato tampoco. Se borra al
-// pulsar un botón de salida, o si el saldo dice que no hay regalo. Quien cierra la app a
-// medias la vuelve a ver (INV-99).
+// pulsar un botón de salida, o si el libro dice que no hay regalo (GEN-1: `mi_llegada`, antes
+// el saldo). Quien cierra la app a medias la vuelve a ver (INV-99).
 //
 // `origen` es el de `profiles.origen`: hoy solo se guarda, para cuando el invitado cobre más.
 
@@ -33,7 +33,41 @@ export function borrarLlegada() {
 /**
  * ¿El saldo confirma el regalo? `null` mientras el servidor no lo ha dicho. Un correo que ya
  * cobró el bono nace con 0 (`ya_otorgado`): la subida de 0 a 2.500 sería mentira.
+ * GEN-1 · ya no decide: es la guarda SECUNDARIA de `decideLlegada` (la cuenta que la píldora va a
+ * enseñar, 0 → 2.500 → 2.500 + el premio del invitado, tiene que ser la del saldo).
  */
-export function confirmaRegalo(saldo) {
-  return typeof saldo === 'number' ? saldo === BONO_BIENVENIDA : null
+export function confirmaRegalo(saldo, premioInvitado = 0) {
+  return typeof saldo === 'number' ? saldo === BONO_BIENVENIDA + premioInvitado : null
+}
+
+/**
+ * GEN-1 (D-6) · `mi_llegada()` del libro: `{ bono, invitacion, invitador }`, o `null` si no
+ * contesta o contesta otra cosa (entonces La llegada no sale: la prudencia de LLE-1). Nunca lanza.
+ * @param {{ rpc: Function }} cliente  `supabase` o el banco imitado
+ */
+export async function leerLlegadaDelLibro(cliente) {
+  try {
+    const { data, error } = await cliente.rpc('mi_llegada')
+    if (error || !data || typeof data.bono !== 'boolean') return null
+    const invitacion = Number(data.invitacion)
+    return {
+      bono: data.bono,
+      invitacion: Number.isFinite(invitacion) && invitacion > 0 ? invitacion : 0,
+      invitador: typeof data.invitador === 'string' && data.invitador ? data.invitador : null,
+    }
+  } catch { return null }
+}
+
+/**
+ * GEN-1 (D-6, INV-99) · ¿Sale La llegada? La decide el LIBRO: sale solo si hay `bono_bienvenida`
+ * de esta cuenta. El saldo queda de guarda secundaria (`confirmaRegalo`): con bono, sale si la
+ * píldora va a terminar donde dice el saldo.
+ *   `true` sale · `false` no sale (se borra la marca) · `null` aún no se sabe (sin libro o sin saldo)
+ * @param {{ bono: boolean, invitacion: number } | null} libro  lo de `leerLlegadaDelLibro`
+ * @param {number|null|undefined} saldo
+ */
+export function decideLlegada(libro, saldo) {
+  if (!libro) return null
+  if (libro.bono !== true) return false
+  return confirmaRegalo(saldo, libro.invitacion ?? 0)
 }

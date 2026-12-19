@@ -14,6 +14,10 @@ export const TEXTOS_LLE_ES = /* @__PURE__ */ Object.freeze({
   'lob.llegada.mesa':         'Ir a tu mesa',
   'lob.llegada.constancia':   'Entra cada día: cada 3 días seguidos te espera otro regalo',
   'aviso.saldo.bienvenida':   '+{hc} HC de bienvenida.',
+  // GEN-1 · el segundo tramo de La llegada del invitado (2.500 → 3.500), con el nombre de quien
+  // invitó; sin nombre si el invitador ya borró su cuenta (`mi_llegada().invitador` nulo).
+  'lob.llegada.invitado':     '+{hc} HC de {invitador}',
+  'lob.llegada.invitacion':   '+{hc} HC por tu invitación',
 
   // El recordatorio y su variante de madrugada (ficha de la tanda, D-2): cuál sale lo decide
   // `hooks/constanciaCore.claveRecordatorio`.
