@@ -231,10 +231,11 @@ if (hacerSolo('contraste')) {
     { id: '915x412', w: 915, h: 412, dpr: 2, movil: true },
     { id: '1920x1080', w: 1920, h: 1080, dpr: 1, movil: false },
   ]
-  // La decisión de Victor en el STOP-V de la 4b: esta queda exenta por escrito.
-  const PUE_DECISIONES = {
-    'entrada-proximamente': 'exenta: aviso apagado a propósito de una función que aún no existe (INV-79)',
-  }
+  // La decisión de Victor en el STOP-V de la 4b eximía por escrito `entrada-proximamente`, el
+  // aviso apagado de Google. GEN-1 1b+1c la traduce al botón que lo sustituye (decisión de
+  // Victor, tanda 1b+1c): «Entrar con Google» (`.puerta-google-txt`) se mide siempre, y EXIGE
+  // el piso, porque no es un texto apagado. Aquí no queda ninguna exención.
+  const PUE_DECISIONES = {}
   const decisionDe = (clase) => Object.entries(PUE_DECISIONES).find(([k]) => clase.split(/\s+/).includes(k))?.[1] ?? null
   const lecturaDe = (x, clase) => x.filas.find((f) => f.clase.split(/\s+/).includes(clase))?.contraste ?? 'no visible'
   console.log(`\n── pue.contraste · la Portada bajo su tinta, piso ${PISO_WCAG} ──`)
@@ -278,7 +279,7 @@ if (hacerSolo('contraste')) {
     for (const f of bajo) console.log(`  ·     · ${decisionDe(f.clase) ?? `BAJO ${PISO_WCAG}`} · ${v.id} · ${f.contraste} sobre ${f.fondo} · .${f.clase || '(sin clase)'} «${f.txt}» (${f.escena})`)
   }
   // Lo decidido se mide siempre: un texto que deja de verse no es un aprobado.
-  for (const clase of [...Object.keys(PUE_DECISIONES), 'pue-cta-vacuna', 'pue-lema-categoria']) {
+  for (const clase of [...Object.keys(PUE_DECISIONES), 'puerta-google-txt', 'pue-cta-vacuna', 'pue-lema-categoria']) {
     anota(`pue.contraste .${clase}`, informe.some((x) => lecturaDe(x, clase) !== 'no visible'),
       `${PUE_DECISIONES[clase] ?? `exige ${PISO_WCAG}`} · ${informe.map((x) => `${x.vista} ${lecturaDe(x, clase)}`).join(' · ')}`)
   }

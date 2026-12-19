@@ -27,9 +27,16 @@
 //                 vez hasta pulsarlo, y entonces sí. Recargar con La llegada delante no pierde la
 //                 invitación, y una vez pedida la unión no se repite. En 5173 la unión sale y se
 //                 llega a la sala
-//   lle.vieja     sin marca, con saldo 0, con saldo 5.000 o con la marca de otra cuenta: no
-//                 sale ni un cuadro, Mia nace, y la marca de un saldo que no es se borra. Con esos
-//                 dos saldos Mia nace antes de que el tope de `LlegadaRanura` pudiera soltarla
+//   lle.vieja     GEN-1 (D-6): LA DECIDE EL LIBRO (`mi_llegada().bono`). Sin marca; con la marca
+//                 y SIN BONO EN EL LIBRO, con saldo 2.500 (el caso que la regla vieja del saldo
+//                 dejaba salir) o con saldo 0; con bono y saldo 5.000 (la guarda secundaria); o
+//                 con la marca de otra cuenta: no sale ni un cuadro, Mia nace, y la marca que no
+//                 es se borra. Con la marca de esta cuenta Mia nace antes de que el tope de
+//                 `LlegadaRanura` pudiera soltarla
+//   lle.invitado  GEN-1 · el Bautizo de un invitado (el libro: bono y 1.000 de «Carmen»; saldo
+//                 3.500): la píldora enseña 0 hasta el toque y cuenta 0 → 2.500 → 3.500 sin bajar,
+//                 con «+2.500 HC de bienvenida.» y «+1.000 HC de Carmen»; el libro no cambia. Sin
+//                 nombre del invitador (borró su cuenta), «+1.000 HC por tu invitación»
 //   lle.dia       el recordatorio: racha 2, racha nueva y día 1 de otro ciclo, cada uno con su
 //                 texto y unos 3 s; no sale el día del cobro, ni en la segunda entrada del día,
 //                 ni tras La llegada. De madrugada (el reloj del teléfono, un día delante)
@@ -43,6 +50,8 @@
 // LOS CONTROLES ROJOS: LLE_CONTROL=
 //   mia-antes   el `App.jsx` servido en 5173 no le dice a Mia que se espere → lle.mia en rojo
 //   se-repite   el aparato no borra la marca                                → lle.bautizo en rojo
+//   por-saldo   GEN-1 · `mi_llegada` contesta lo que diría la cifra (2.500 ⇒ bono), no el libro:
+//               La llegada sale sin bono en el libro                          → lle.vieja en rojo
 // Con un control solo corre la celda de su puerta. Capturas en `capturas-dsk/lle/`.
 
 import { mkdirSync, readFileSync } from 'node:fs'
@@ -73,11 +82,12 @@ const INTERMEDIAS = 10                   // medidas: más de 80
 // El tope que suelta La llegada cuando no hay regalo que enseñar: se lee de su fuente.
 const TOPE_RANURA = Number(readFileSync(new URL('../../src/components/LlegadaRanura.jsx', import.meta.url), 'utf8').match(/const TOPE_MS = (\d+)/)?.[1])
 const RUIDO = /Failed to load resource/
-const PUERTAS = ['bautizo', 'regalo', 'botones', 'mia', 'tarjeta', 'sala', 'vieja', 'dia', 'o1']
+const PUERTAS = ['bautizo', 'regalo', 'botones', 'mia', 'tarjeta', 'sala', 'vieja', 'invitado', 'dia', 'o1']
 
 const CONTROLES = {
   'mia-antes': { puerta: 'mia', archivo: '**/src/App.jsx*', de: 'capitulo !== null || llegadaAbierta', a: 'capitulo !== null' },
   'se-repite': { puerta: 'bautizo' },
+  'por-saldo': { puerta: 'vieja' },
 }
 
 // ── En la página ────────────────────────────────────────────────────────────
@@ -237,9 +247,16 @@ async function recorrer(browser, { base, baseDev }) {
   const junta = () => { const m = []; const f = (ok, que) => { if (!ok) m.push(que) }; f.motivos = m; return f }
 
   // ── Un contexto de 4173 ───────────────────────────────────────────────────
-  async function abrir(tam, { saldo = BONO, marca = null, racha = null, nombre = ANCHO, sinPerfil = false, vista = true, adelantado = false, reducido = false, ruta = '/' } = {}) {
+  async function abrir(tam, { saldo = BONO, marca = null, racha = null, nombre = ANCHO, sinPerfil = false, vista = true, adelantado = false, reducido = false, ruta = '/', bono = true, invitado = null } = {}) {
     const vp = VP[tam]
     const banco = crearBanco({ saldo, usuario: nombre })
+    // GEN-1 (D-6) · lo que el libro de la cuenta dice a `mi_llegada`: por defecto, el bono de la
+    // cuenta nueva; `invitado` = { monto, invitador }. El control `por-saldo` contesta en su lugar
+    // lo que diría la cifra.
+    banco.fijarLlegada(nombreControl === 'por-saldo'
+      ? { bono: saldo === BONO, invitacion: 0, invitador: null }
+      : { bono, invitacion: invitado?.monto ?? 0, invitador: invitado?.invitador ?? null })
+    if (nombreControl === 'por-saldo' && saldo === BONO && !bono) cambios.push('por-saldo')
     if (racha) banco.constanciaAdmin(racha[0], sumarDias(banco.hoy(), -racha[1]))
     const perfil = { id: PERFIL_CAP.id, username: nombre }
     const cuenta = sinPerfil ? { perfilVacio: true, perfilRetrasoMs: 600 } : null
@@ -491,10 +508,13 @@ async function recorrer(browser, { base, baseDev }) {
   })
 
   // ── 5 · Quien no la ve ────────────────────────────────────────────────────
+  // GEN-1 (D-6) · traducido de «el saldo no es el bono» a «el libro no tiene bono»: el caso que
+  // decide es el segundo (la regla vieja de la cifra lo dejaba salir).
   const viejas = [
     ['sin marca', { saldo: BONO }, true],
-    ['saldo 0', { saldo: 0, marca: PERFIL_CAP.id }, true],
-    ['saldo 5000', { saldo: 5000, marca: PERFIL_CAP.id }, true],
+    ['sin bono en el libro · saldo 2.500', { saldo: BONO, marca: PERFIL_CAP.id, bono: false }, true],
+    ['sin bono en el libro · saldo 0', { saldo: 0, marca: PERFIL_CAP.id, bono: false }, true],
+    ['con bono · saldo 5.000 (guarda secundaria)', { saldo: 5000, marca: PERFIL_CAP.id }, true],
     ['la marca de otra cuenta', { saldo: BONO, marca: OTRA_CUENTA }, false],
   ].map(([caso, opciones, borrada]) => celda(`vieja · ${caso}`, ['vieja'], async (nombre, con) => {
     const e = junta()
@@ -514,6 +534,42 @@ async function recorrer(browser, { base, baseDev }) {
     e(eventosDe(banco).length === 0, 'hubo eventos de La llegada')
     if (borrada) e(await marcaDe(page) === null, 'la marca sigue en el aparato')
     anota('vieja', nombre, e.motivos, { cifras, miaMs })
+  }))
+
+  // ── 5 bis · GEN-1 · La llegada del invitado: 0 → 2.500 → 3.500 ────────────
+  const invitados = [
+    ['con su invitador', { monto: 1000, invitador: 'Carmen' }, '+1.000 HC de Carmen'],
+    ['el invitador ya no está', { monto: 1000, invitador: null }, '+1.000 HC por tu invitación'],
+  ].map(([caso, invitado, linea]) => celda(`invitado · ${caso} 390x844`, ['invitado'], async (nombre, con) => {
+    const e = junta()
+    const s = await con(abrir('390x844', { sinPerfil: true, vista: false, saldo: BONO + invitado.monto, invitado }))
+    const { page, vp, banco } = s
+    await bautizar(s, 'Recien_Llegado')
+    await fase(page, 'espera', 20000)
+    await page.waitForTimeout(800)
+    await pulsar(page, vp, '[data-accion="llegada-moneda"]')
+    await fase(page, 'botones')
+    // Los dos tramos, uno detrás del otro, y que la píldora se quede en 3.500.
+    await page.waitForFunction((t) => (window.__lle ?? []).some((x) => x.aviso?.includes(t)), linea, { timeout: 12000 }).catch(() => {})
+    await page.waitForFunction(() => !document.querySelector('.avs'), null, { timeout: 12000 }).catch(() => {})
+    await page.waitForTimeout(400)
+    await page.screenshot({ path: `${OUT}/invitado_${caso.replace(/\W+/g, '_')}.png` })
+    const m = await muestras(page)
+    const i = m.findIndex((x) => x.capa === 'regalo')
+    const antes = [...new Set(m.slice(0, i).map((x) => cifra(x.pildora)).filter((v) => v !== null))]
+    const cuenta = m.slice(i).map((x) => cifra(x.pildora)).filter((v) => v !== null)
+    const avisos = [...new Set(m.map((x) => x.aviso).filter(Boolean))]
+    e(i > 0, 'no hubo fase «regalo»')
+    e(iguales(antes, [0]), `antes del toque la píldora enseñó ${JSON.stringify(antes)}`)
+    e(cuenta.every((v, k) => k === 0 || v >= cuenta[k - 1]), 'la píldora bajó')
+    e(cuenta.includes(BONO), 'la píldora no pasó por 2.500')
+    e(cuenta.at(-1) === BONO + invitado.monto, `la píldora terminó en ${cuenta.at(-1)}`)
+    e(new Set(cuenta.filter((v) => v > BONO && v < BONO + invitado.monto)).size >= 3, 'el segundo tramo no contó')
+    const iB = avisos.findIndex((a) => a.includes('+2.500 HC de bienvenida.'))
+    const iI = avisos.findIndex((a) => a.includes(linea))
+    e(iB >= 0 && iI > iB, `los avisos: ${JSON.stringify(avisos)}`)
+    e(banco.libro.length === 0, `el libro cambió: ${JSON.stringify(banco.libro)}`)
+    anota('invitado', nombre, e.motivos, { avisos, ultima: cuenta.at(-1) })
   }))
 
   // ── 6 · El recordatorio ───────────────────────────────────────────────────
@@ -651,8 +707,8 @@ async function recorrer(browser, { base, baseDev }) {
   ])
 
   // ── La corrida ────────────────────────────────────────────────────────────
-  const todas = [elBautizo, aprende, sala, salaDev, mia, ...viejas, ...diaCon, trasLlegada, ...diaDev, reducida, ...o1]
-  const suyas = nombreControl === 'mia-antes' ? [mia] : nombreControl === 'se-repite' ? [elBautizo] : todas
+  const todas = [elBautizo, aprende, sala, salaDev, mia, ...viejas, ...invitados, ...diaCon, trasLlegada, ...diaDev, reducida, ...o1]
+  const suyas = nombreControl === 'mia-antes' ? [mia] : nombreControl === 'se-repite' ? [elBautizo] : nombreControl === 'por-saldo' ? viejas : todas
   const exigidas = control ? [control.puerta] : PUERTAS
   await enParalelo(suyas.map((c) => c.corre), A_LA_VEZ)
   if (control && !cambios.length) errores.push(`el control «${nombreControl}» no cambió nada: no midió`)

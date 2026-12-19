@@ -95,6 +95,9 @@ const LLE = diag('diagDSK', 'lle', 'lle', 8)
 // SOP-1 · el ticket de soporte desde Mia, y Mia con el video (`scripts/sop/sop.mjs`), en
 // `commit`: es la única vara que abre la ventana de Mia con la función imitada.
 const SOP = diag('diagDSK', 'sop', 'sop', 8)
+// GEN-1 1b+1c · el enlace personal y la invitación (`scripts/gen/gen.mjs`), en `commit`: el
+// dinero de la invitación pasa por la llegada y el lobby de cada cuenta.
+const GEN = diag('diagDSK', 'gen', 'gen', 8)
 // TUT-1 tanda 2 · la partida guiada entera desde el lobby (`scripts/tut/guiada.mjs`): pasa del
 // minuto (≈ 85 s), así que va aparte y en `completo` (ficha T2 §1.6); `tut` sigue en `commit`.
 const TUT_GUIADA = diag('diagDSK', 'tut.guiada', 'tut', 10, ['guiada'])
@@ -152,8 +155,8 @@ const sueltos = (arnes, mapa) => Object.entries(mapa).map(([m, tope]) => diag(ar
 
 export const PERFILES = Object.freeze({
   rapido: [...BASE],
-  commit: [...BASE, PESO, PUE_ESPERA, ...PVP, LEC, TUT, LLE, SOP, HUMO],
-  completo: [...BASE, PESO, PUE_ESPERA, ...PVP, LEC, TUT, LLE, SOP, TUT_GUIADA, TUT_PUERTA, TUT_TEMAS, TUT_MENU, TUT_RUTA, HUMO, ...sueltos('diagDSK', SUELTOS_DSK), ...PARTIDOS, ...APU, ...TAB, ...sueltos('diagPUE', SUELTOS_PUE), PUE_CONTRASTE, ...OTRAS],
+  commit: [...BASE, PESO, PUE_ESPERA, ...PVP, LEC, TUT, LLE, SOP, GEN, HUMO],
+  completo: [...BASE, PESO, PUE_ESPERA, ...PVP, LEC, TUT, LLE, SOP, GEN, TUT_GUIADA, TUT_PUERTA, TUT_TEMAS, TUT_MENU, TUT_RUTA, HUMO, ...sueltos('diagDSK', SUELTOS_DSK), ...PARTIDOS, ...APU, ...TAB, ...sueltos('diagPUE', SUELTOS_PUE), PUE_CONTRASTE, ...OTRAS],
 })
 
 const unica = (lista) => [...new Map(lista.map((v) => [v.id, v])).values()]

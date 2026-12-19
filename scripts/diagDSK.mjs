@@ -62,8 +62,16 @@
 //            `ANU_CONTROL=omitir-ya|sin-guarda-premium|frase-larga`. Ver `scripts/anu/anu.mjs`.
 //   lle    → LLE-1: La llegada (INV-99, INV-100) y el recordatorio de la constancia (INV-101).
 //            El Bautizo entero, el regalo, los botones, Mia, la tarjeta de la guiada, la sala,
-//            quien no la ve, el recordatorio y O1 en los cinco tamaños.
-//            `LLE_CONTROL=mia-antes|se-repite`. Ver `scripts/lle/lle.mjs`.
+//            quien no la ve, el recordatorio y O1 en los cinco tamaños. GEN-1: la decide el
+//            libro (`mi_llegada`); `lle.vieja` sin bono en el libro y `lle.invitado` (3.500).
+//            `LLE_CONTROL=mia-antes|se-repite|por-saldo`. Ver `scripts/lle/lle.mjs`.
+//   gen    → GEN-1 1b+1c: el enlace personal y la invitación. El enlace (código, nunca el
+//            correo ni el nombre), compartir (share, wa.me, copiar y su evento), el primer
+//            toque con `?inv=`, un intento de unión por visita, La llegada del invitado y el
+//            aviso agrupado de los amigos (uno y varios; visto; no se repite; O1). Y el toast
+//            de «Entrar con Google» apagado, que deja el foco en el correo.
+//            `GEN_CONTROL=enlace-correo|primer-toque|se-repite|sin-premio|sin-foco`. Ver
+//            `scripts/gen/gen.mjs`.
 //   sop    → SOP-1: el bloque de soporte de Mia y su ticket (INV-102). La respuesta normal, el
 //            botón, el envío con su petición entera, el error, Δ = 0 entre los cuatro estados en
 //            cinco tamaños, Mia y el video, los tiempos del nacimiento y la barrita.
@@ -404,6 +412,7 @@ import { runAva } from './tie/ava.mjs'
 import { runAnu } from './anu/anu.mjs'
 import { runNoc } from './noc/noc.mjs'
 import { runLle } from './lle/lle.mjs'
+import { runGen } from './gen/gen.mjs'
 import { runSop } from './sop/sop.mjs'
 import { runTut } from './tut/tut.mjs'
 import { runTutGuiada } from './tut/guiada.mjs'
@@ -525,7 +534,7 @@ const VC_SIN_RESERVA = (() => {
 // NOC-1 T1 · y `noc`: la franja contra el bundle real; la mesa, en su 5173 auxiliar.
 // LLE-1 · y `lle`: el Bautizo entero y La llegada, contra el bundle real.
 // SOP-1 · y `sop`: el bloque de soporte de Mia, contra el bundle real.
-const MODOS_PREVIEW = ['lob', 'msg', 'saldo', 'mesaia', 'constancia', 'video', 'tam', 'webkit', 'tab', 'rnk', 'suma', 'cfg', 'tienda', 'noc', 'lle', 'sop']
+const MODOS_PREVIEW = ['lob', 'msg', 'saldo', 'mesaia', 'constancia', 'video', 'tam', 'webkit', 'tab', 'rnk', 'suma', 'cfg', 'tienda', 'noc', 'lle', 'sop', 'gen']
 const BASE_PROD = MODOS_PREVIEW.includes(process.argv[2])
   ? (EXTERNO ? (process.env.AJILEI_BASE || 'http://localhost:4173') : `http://localhost:${OPC.puerto || 4173}`)
   : (EXTERNO ? (process.env.AJILEI_BASE_PROD || 'http://localhost:4173') : `http://localhost:${OPC.puertoAux || 4173}`)
@@ -15615,7 +15624,7 @@ try {
   // ECO-1g · `video` también: sus tres mandos (`?apu=video:`) sólo existen en
   // desarrollo con bypass, y los comprueba su punto auxiliar.
   // CFG-1 1e · y `cfg`: el caso «contra humanos» de cfg.menu (`?cfg=mesa-humanos`).
-  if (!EXTERNO && (MODE === 'saldo' || MODE === 'mesaia' || MODE === 'video' || MODE === 'cfg' || MODE === 'noc' || MODE === 'lle' || MODE === 'sop')) {
+  if (!EXTERNO && (MODE === 'saldo' || MODE === 'mesaia' || MODE === 'video' || MODE === 'cfg' || MODE === 'noc' || MODE === 'lle' || MODE === 'sop' || MODE === 'gen')) {
     await servidorArnes({ tipo: 'dev', puerto: OPC.puertoAux || 5173, bypass: true })
   }
   if (!EXTERNO && (MODE === 'luz' || MODE === 'rev')) {
@@ -15777,6 +15786,11 @@ try {
   // Ver `scripts/lle/lle.mjs`.
   if (MODE === 'lle') {
     report.lle = await runLle(browser, { base: BASE_PROD, baseDev: BASE_SALDO_DEV })
+  }
+  // GEN-1 1b+1c · `gen`: el enlace personal y la invitación. Casi todo en el bundle real (4173)
+  // con el banco imitado; el intento de unión (`?gen=unintento`), en 5173. Ver `scripts/gen/gen.mjs`.
+  if (MODE === 'gen') {
+    report.gen = await runGen(browser, { base: BASE_PROD, baseDev: BASE_SALDO_DEV })
   }
   // SOP-1 · `sop`: el ticket de soporte desde Mia, en el bundle real (4173) con la función `mia`
   // imitada; el video entero (3 s) y los controles rojos, en 5173. Ver `scripts/sop/sop.mjs`.

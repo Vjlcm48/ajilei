@@ -219,6 +219,7 @@ export const VEREDICTO_DSK = Object.freeze({
   anu: ARRIBA('verde'),         // ANU-1 · la pausa de anuncio contra las IAS
   lle: ARRIBA('verde'),         // LLE-1 · La llegada y el recordatorio de la constancia (INV-99–101)
   sop: ARRIBA('verde'),         // SOP-1 · el bloque de soporte de Mia, su ticket y el video (INV-102)
+  gen: ARRIBA('verde'),         // GEN-1 1b+1c · el enlace personal, la invitación y sus avisos
   tut: ARRIBA('verde'),         // TUT-1 tanda 1 · la capa de señalización nunca mueve una caja (INV-89)
   noc: ARRIBA('verde'),         // NOC-1 T1 · la franja, su temporizador, la pastilla y la victoria de la Noche (INV-92)
   // `matrixOk`
@@ -235,7 +236,7 @@ export const VEREDICTO_DSK = Object.freeze({
 export const MODOS_DSK = Object.freeze([
   'humo', 'd1d2', 'd3', 'bug', 'shots', 'gate', 'lob', 'retar', 'apu', 'b1', 'tactil', 'p1', 'p2',
   'r1', 'r2', 'o1', 'h1', 'm1', 'a1', 'f1', 'z1', 'o2', 'a2', 'u1', 'menu-movil', 'u2', 'u3',
-  'vc', 'msg', 'tapetes', 'vuelo', 'luz', 'rev', 'rec', 'congelado', 'saldo', 'mesaia', 'revive', 'constancia', 'video', 'tam', 'webkit', 'tab', 'rnk', 'suma', 'cfg', 'tienda', 'pvp', 'lec', 'tut', 'noc', 'ava', 'anu', 'lle', 'sop',
+  'vc', 'msg', 'tapetes', 'vuelo', 'luz', 'rev', 'rec', 'congelado', 'saldo', 'mesaia', 'revive', 'constancia', 'video', 'tam', 'webkit', 'tab', 'rnk', 'suma', 'cfg', 'tienda', 'pvp', 'lec', 'tut', 'noc', 'ava', 'anu', 'lle', 'sop', 'gen',
 ])
 const CLAVES_META = new Set(['mode', 'ts', 'commit', 'arnes', 'error', 'veredicto', 'codigo'])
 
