@@ -1,3 +1,5 @@
+> Sustituido por v1.7 — 2026-12-18
+
 # AJILEI · Tutorial · Normativo v1.6 · El guion
 
 **La v1.6** (LLE-1, Victor, 2026-12-12) solo cambia una línea del §1.2: con La llegada delante (ECO-1 v1.4 §12), la tarjeta espera a la siguiente visita. Todo lo demás es la v1.5, con su numeración; el código que cita «Tutorial v1.5» por su sección sigue valiendo. Vive en `docs/AJILEI_Tutorial_v1.6.md`.

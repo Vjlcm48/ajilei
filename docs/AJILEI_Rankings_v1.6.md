@@ -1,3 +1,5 @@
+> Sustituido por v1.7 — 2026-12-18
+
 # AJILEI · Rankings · Normativo v1.6
 
 **Estado:** v1.6, escrita en la tanda de ANU-1 el 2026-12-11 sobre la decisión que Victor selló ese día (v1.5: 2026-12-10; v1.4: 2026-12-01; v1.3: 2026-11-28; v1.2: 2026-10-28; v1.1: 2026-10-26; v1.0: 2026-10-24) · **Decisor:** Victor · **Rector:** Claude (chat) · **Ejecutor:** Claude Code
