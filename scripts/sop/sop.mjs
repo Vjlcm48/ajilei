@@ -35,6 +35,10 @@
 //   ancla-suelta    el `Mia.jsx` servido lee el desplazamiento de la barrita como si
 //                   fuera del jugador                                                 → sop.media
 // Con un control solo corre la celda de su puerta. Capturas en `capturas-dsk/sop/`.
+//
+// ANI-1 · ES LA VARA DE MIA: también corre las celdas `mia.anim.*` (las dos animaciones de Mia
+// (su invariante se numera en ANI-1 · cierre)), que viven en `scripts/sop/anim.mjs` con su
+// control `MIA_CONTROL`. Con un control de los dos, solo corre el suyo.
 
 import { mkdirSync, readFileSync } from 'node:fs'
 import process from 'node:process'
@@ -43,6 +47,7 @@ import { contextoCap } from '../cap/capMesa.mjs'
 import { validarTicket } from '../../supabase/functions/mia/nucleo.js'
 import { TEXTOS_MIA_ES } from '../../src/config/textos.mia.es.js'
 import { CORREO_SOPORTE } from '../../src/config/soporte.js'
+import { runAnim } from './anim.mjs'
 
 const OUT = 'capturas-dsk/sop'
 const VP = {
@@ -479,8 +484,10 @@ export async function runSop(browser, { base, baseDev }) {
   // ── La corrida ────────────────────────────────────────────────────────────
   const todas = [envio, ...cajas, normal, tiempos, error, media, videoCerrado, videoEntero, videoVentana]
   const suyas = { 'boton-siempre': [normal], 'mia-con-video': [videoEntero], 'ancla-suelta': [media] }[nombreControl] ?? todas
-  const exigidas = control ? [control.puerta] : PUERTAS
-  await enParalelo(suyas.map((c) => c.corre), A_LA_VEZ)
+  // ANI-1 · con `MIA_CONTROL`, solo las celdas de las animaciones; con `SOP_CONTROL`, solo las de aquí.
+  const soloAnim = !!process.env.MIA_CONTROL
+  const exigidas = soloAnim ? [] : control ? [control.puerta] : PUERTAS
+  if (!soloAnim) await enParalelo(suyas.map((c) => c.corre), A_LA_VEZ)
   if (control && !cambios.length) errores.push(`el control «${nombreControl}» no cambió nada: no midió`)
 
   const resumen = {}
@@ -488,11 +495,19 @@ export async function runSop(browser, { base, baseDev }) {
     const l = puertas[p] ?? []
     resumen[p] = l.length > 0 && l.every((x) => x.ok)
   }
-  resumen.consola = errores.length === 0
-  const verde = Object.values(resumen).every(Boolean)
+  if (!soloAnim) resumen.consola = errores.length === 0
   const ms = Date.now() - t0
-  console.log(`── SOP${control ? ` · control ${nombreControl}` : ''} · ${verde ? 'VERDE' : 'ROJO'} · ${Object.entries(resumen).map(([k, v]) => `${k} ${v ? '✓' : '✗'}`).join(' · ')} · ${(ms / 1000).toFixed(0)} s`)
-  for (const p of exigidas) for (const x of (puertas[p] ?? []).filter((c) => !c.ok)) console.log(`    ✗ sop.${p} · ${x.celda}: ${x.motivos.join(' | ')}`)
-  for (const x of errores.slice(0, 12)) console.log(`    ✗ consola · ${x}`)
-  return { verde, ms, control: nombreControl || null, resumen, puertas, errores }
+  if (!soloAnim) {
+    const verdeSop = Object.values(resumen).every(Boolean)
+    console.log(`── SOP${control ? ` · control ${nombreControl}` : ''} · ${verdeSop ? 'VERDE' : 'ROJO'} · ${Object.entries(resumen).map(([k, v]) => `${k} ${v ? '✓' : '✗'}`).join(' · ')} · ${(ms / 1000).toFixed(0)} s`)
+    for (const p of exigidas) for (const x of (puertas[p] ?? []).filter((c) => !c.ok)) console.log(`    ✗ sop.${p} · ${x.celda}: ${x.motivos.join(' | ')}`)
+    for (const x of errores.slice(0, 12)) console.log(`    ✗ consola · ${x}`)
+  }
+  const anim = control ? null : await runAnim(browser, { baseDev })
+  if (anim) {
+    Object.assign(resumen, anim.resumen)
+    for (const [p, l] of Object.entries(anim.puertas)) puertas[`anim.${p}`] = l
+  }
+  const verde = Object.values(resumen).every(Boolean)
+  return { verde, ms: Date.now() - t0, control: nombreControl || anim?.control || null, resumen, puertas, errores: [...errores, ...(anim?.errores ?? [])] }
 }
